@@ -137,14 +137,14 @@ final class DictionaryManagerUITests: XCTestCase {
 
         // Drag row 3's reorder control above row 1. The control is the list's own button, inside the row's inset.
         let thirdMid = element(app, "dictionaries.row.3").frame.midY
-        let firstTop = element(app, "dictionaries.row.1").frame.minY
+        let firstMid = element(app, "dictionaries.row.1").frame.midY
         let controls = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Reorder'")).allElementsBoundByIndex
         let control = controls.min { abs($0.frame.midY - thirdMid) < abs($1.frame.midY - thirdMid) }
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let handleX = control.map { $0.frame.midX } ?? element(app, "dictionaries.row.3").frame.maxX - 22
         let handle = origin.withOffset(CGVector(dx: handleX, dy: thirdMid))
-        let target = origin.withOffset(CGVector(dx: handleX, dy: firstTop - 4))
-        // A fast drag released at once leaves the list's drop place where it started (CI 46150787593).
+        let target = origin.withOffset(CGVector(dx: handleX, dy: firstMid - 8))
+        // Drop inside row 1: a drop on the "Installed" header line is sometimes refused and the row snaps back.
         handle.press(forDuration: 0.5, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 1)
         let moved = UITestSupport.wait(timeout: 10) { third.frame.minY < first.frame.minY }
         if !moved {
