@@ -1091,3 +1091,9 @@
 - Left: CI run (nothing compiled). Classes: ClipDeckTests (PopupGeometryTests), UI LookupPopupMoveResizeUITests (shard 4) + LookupPopupUITests
 - Files: ios/ClipDeck/Features/Lookup/{PopupGeometry,LookupPopupLayer,LookupPopup,LookupPopupPlacement}.swift, Player/PlayerView.swift, App/ClipDeckApp.swift, ios/ClipDeckTests/PopupGeometryTests.swift, ios/ClipDeckUITests/LookupPopupMoveResizeUITests.swift, docs, CLAUDE.md
 - Gotchas: drags checked within 10 pt (XCUITest lag), clamps within 1.5 pt; landscape bars cover the popup's top row, tests hide them first; a maximised portrait popup covers ↺📄
+
+## 2026-11-28 · loop-tester · T-029b · round 2
+- Verdict: Fail. Round-2 unit fix is right by hand (305); 46167978055 still pending
+- Should fix: portrait popup covers the controls row and centre overlay (PlayerView.swift:238), against spec "every control stays usable"; smallest fix bounds it below the controls, Brent to choose vs a spec change
+- Should fix: UI drag tolerance 10 pt vs AC-6 ±3; check the move-tree attachments in 46159567593 first
+- Files: .loop/tasks/T-029b-popup-move-resize-reset.md (report only, no tests added)

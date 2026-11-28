@@ -230,17 +230,17 @@ struct PlayerView: View {
                         .padding(Spacing.m)
                 }
                 CuePanel(model: model)
+                    .overlay { lookupPopupLayer(insets: EdgeInsets(), isLandscape: false) }
             }
             .background(Theme.panel, in: UnevenRoundedRectangle(topLeadingRadius: Radius.panel, topTrailingRadius: Radius.panel, style: .continuous))
             .padding(.top, Spacing.s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .overlay { lookupPopupLayer(insets: EdgeInsets(), isLandscape: false) }
     }
 
-    /// The dictionary popup inside `insets` of the host (the whole host in portrait, the video column in landscape), at the
-    /// place and size remembered for this orientation. Landscape draws it from `videoScreen`, under the centre overlay and the
-    /// bars; portrait has no bars over it.
+    /// The dictionary popup inside `insets` of the host, at the place and size remembered for this orientation. Landscape
+    /// draws it from `videoScreen`, under the centre overlay and the bars; portrait keeps it on the subtitle list, below the
+    /// controls, so it can never cover them.
     @ViewBuilder
     private func lookupPopupLayer(insets: EdgeInsets, isLandscape: Bool) -> some View {
         if let lookup {

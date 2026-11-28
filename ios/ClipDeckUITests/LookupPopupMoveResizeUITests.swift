@@ -4,11 +4,10 @@ import XCTest
 /// and no dictionaries (the popup's chrome doesn't depend on its content, and nothing here plays the video).
 ///
 /// The popup labels itself "Dictionary area x y w h" in UI-test launches: the area it may use, in screen points. Drags
-/// use `press(forDuration:thenDragTo:withVelocity:thenHoldForDuration:)`. XCUITest drags lag about 7 pt at the start
-/// (MoveTextUITests), so a drag's result is checked within `tolerance`; a result the area or the minimum size decides
-/// (a clamp) is exact and is checked within `exact`.
+/// use `press(forDuration:thenDragTo:withVelocity:thenHoldForDuration:)`. A drag's result is checked within AC-6's 3 pt
+/// (run 46159567593 moved it by the drag exactly); a result the area or the minimum size decides (a clamp) within `exact`.
 final class LookupPopupMoveResizeUITests: XCTestCase {
-    private let tolerance: CGFloat = 10
+    private let tolerance: CGFloat = 3
     private let exact: CGFloat = 1.5
 
     private enum Edge { case left, right, top, bottom }
@@ -122,9 +121,10 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         UITestSupport.attachText("frame \(popup(app).frame)\narea \(popupArea(app))\n\n\(app.debugDescription)", name: "\(name)-tree", to: self)
     }
 
-    /// A move that has room in both orientations: up in portrait (the default sits at the bottom), left and down in landscape.
-    private func roomyMove(landscape: Bool) -> CGVector {
-        landscape ? CGVector(dx: -80, dy: 40) : CGVector(dx: 0, dy: -80)
+    /// A move from `start` that has room: left and down in landscape; in portrait up to 6 pt short of the area's top (the
+    /// default sits at the bottom of the subtitle list, which leaves little room above it).
+    private func roomyMove(_ start: CGRect, in area: CGRect, landscape: Bool) -> CGVector {
+        landscape ? CGVector(dx: -80, dy: 40) : CGVector(dx: 0, dy: -(start.minY - area.minY - 6))
     }
 
     // MARK: Move
@@ -138,7 +138,7 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         let area = popupArea(app)
         let start = waitFrame(app, "The popup sits at its default place") { near($0, defaultFrame(in: area, landscape: landscape), exact) }
 
-        let move = roomyMove(landscape: landscape)
+        let move = roomyMove(start, in: area, landscape: landscape)
         dragHandle(app, by: move)
         let moved = waitFrame(app, "Dragging the handle by \(move) moves the popup by the drag (±\(tolerance))") {
             abs($0.minX - (start.minX + move.dx)) <= tolerance && abs($0.minY - (start.minY + move.dy)) <= tolerance
@@ -195,9 +195,9 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
             dragEdge(app, .bottom, by: CGVector(dx: 0, dy: -300))
             waitFrame(app, "The popup can't shrink below its minimum height") { abs($0.height - start.height) <= exact }
         } else {
-            dragEdge(app, .top, by: CGVector(dx: 0, dy: -60))
+            dragEdge(app, .top, by: CGVector(dx: 0, dy: -30))
             waitFrame(app, "The top edge makes the popup taller by about the drag, keeping the bottom edge") {
-                abs($0.height - (start.height + 60)) <= tolerance && abs($0.maxY - start.maxY) <= exact
+                abs($0.height - (start.height + 30)) <= tolerance && abs($0.maxY - start.maxY) <= exact
             }
             dragEdge(app, .bottom, by: CGVector(dx: 0, dy: -150))
             waitFrame(app, "The popup can't shrink below its minimum height") { abs($0.height - start.height) <= exact }
@@ -230,7 +230,7 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         let area = popupArea(first)
         let start = waitFrame(first, "The popup sits at its default place") { near($0, defaultFrame(in: area, landscape: landscape), exact) }
         dragEdge(first, .right, by: CGVector(dx: 60, dy: 0))
-        dragHandle(first, by: roomyMove(landscape: landscape))
+        dragHandle(first, by: roomyMove(start, in: area, landscape: landscape))
         let saved = waitFrame(first, "The popup moved and grew") { !self.near($0, start, 20) }
         UITestSupport.settle()
 
@@ -258,7 +258,7 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         let landscapeStart = waitFrame(app, "Landscape starts at its default place") {
             near($0, defaultFrame(in: landscapeArea, landscape: true), exact)
         }
-        dragHandle(app, by: roomyMove(landscape: true))
+        dragHandle(app, by: roomyMove(landscapeStart, in: landscapeArea, landscape: true))
         let landscapeMoved = waitFrame(app, "The landscape popup moved") { !self.near($0, landscapeStart, 20) }
         UITestSupport.settle()
 
@@ -267,7 +267,7 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         let portraitStart = waitFrame(app, "Portrait starts at its own default place, not the landscape frame") {
             near($0, defaultFrame(in: portraitArea, landscape: false), exact)
         }
-        dragHandle(app, by: roomyMove(landscape: false))
+        dragHandle(app, by: roomyMove(portraitStart, in: portraitArea, landscape: false))
         let portraitMoved = waitFrame(app, "The portrait popup moved") { !self.near($0, portraitStart, 20) }
         UITestSupport.settle()
 
@@ -301,7 +301,7 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         let standard = defaultFrame(in: area, landscape: landscape)
         waitFrame(app, "The popup sits at its default place") { near($0, standard, exact) }
         dragEdge(app, .right, by: CGVector(dx: 60, dy: 0))
-        dragHandle(app, by: roomyMove(landscape: landscape))
+        dragHandle(app, by: roomyMove(standard, in: area, landscape: landscape))
         waitFrame(app, "The popup moved") { !self.near($0, standard, 20) }
         UITestSupport.settle()
 

@@ -4,7 +4,7 @@ title: "Dictionary popup: move, resize and reset"
 lane: frontend
 depends_on: [T-021, T-029a]
 status: testing
-round: 1
+round: 3
 base_sha: ad8c444
 issue: 35
 spec: .loop/specs/player-lookup-timeline.md
@@ -76,3 +76,51 @@ _by loop-frontend · 2026-11-28 10:20_
 ## Fix round 2 · orchestrator
 - Test only: the right-edge case drags +5 (width 305), which stays inside the area.
 - CI: run 46167978055 (6f625b6, only_testing ClipDeckTests/PopupGeometryTests). Pending, not watched.
+
+## Test report (round 2)
+_by loop-tester · 2026-11-28_
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-1 handle `lookup.popup.move` top left, drag moves live | Pass | UI `testHandleMovesThePopupAndStaysInside{Portrait,Landscape}` green in 46159567593; GestureState in `.global` space (LookupPopupLayer.swift) |
+| AC-2 16 pt edge zones resize; min = default size; max = area | Pass | `PopupGeometryTests` (all green in 46159567593 except the line fixed in round 2); UI `testEdgesResizeThePopupWithinItsLimits*` green |
+| AC-3 bounds, re-clamp, corner, pure `PopupGeometry` tested | Pass | unit move/corner/max/re-clamp tests; clamp runs at every draw from `popupInsets` (panel-open wiring read, maths unit-tested) |
+| AC-4 per-orientation JSON, re-clamped on read, `-uiTesting` clears unless keep flag | Pass | UI `testThePlaceSurvivesARelaunch*` (3 launches) and `testEachOrientationKeepsItsOwnFrame` green; ClipDeckApp.swift clears both keys |
+| AC-5 ↺📄 after ✥A in portrait + every landscape variant, only while open, restores default | Pass, with Should fix 1 | `testResetPutsThePopupBackAtTheDefault*`, `testResetShowsOnlyWhilePopupIsOpen*` green; in `transportButtons` (used by portrait and both landscape rows) |
+| AC-6 unit + UI tests, DESIGN.md | Fail (partly) | unit: round-2 line checked by hand (min(max(305,300), 410−100)=305); verify run 46167978055 pending. UI: drags checked within 10 pt, AC-6 says ±3 pt (Should fix 2). DESIGN.md updated, one stale sentence |
+| Feel on Brent's iPhone | Unverified | needs device |
+
+### Findings
+Should fix
+Where: ios/ClipDeck/Features/Player/PlayerView.swift:238 (portrait `.overlay { lookupPopupLayer(...) }` on the whole layout)
+Problem: in portrait the popup draws above the video's centre overlay and the controls row. Once moved up or enlarged it covers Play, Make a Card and ↺📄 itself, and the frame is remembered, so it stays covering on every reopen. The spec says "Bars and the centre overlay always draw above the popup, so every control stays usable" and "Make a Card and every other control work while the popup is open". No Done-when line is broken word for word, but AC-5's reset can't be reached when it's needed most.
+Proof: Read it: PlayerView.swift:210-238; builder's own note (round 1).
+Trigger: portrait, drag the handle up over the controls row, or drag the top edge up.
+Fix (smallest): attach the portrait popup layer to the area under the controls row (e.g. `.overlay` on `CuePanel`, or pass the controls block's measured maxY as `insets.top`, like `videoMaxY`), so the video and controls are never covered. This narrows "portrait lets it use the whole screen", so Brent picks: this fix, or amend the spec to accept the covering. Update DESIGN.md:135 ("clear of the popup") to match either way.
+
+Should fix
+Where: ios/ClipDeckUITests/LookupPopupMoveResizeUITests.swift:11
+Problem: AC-6 asks "moves the popup by the drag (±3 pt)"; the test allows 10 pt. The "about 7 pt lag" isn't shown anywhere in MoveTextUITests (its straight-drag check uses 3 pt, line 325), and SwiftUI's `translation` is measured from touch-down, so the product should hit ±3.
+Proof: Read it.
+Fix: read the `lookup-move-{portrait,landscape}-tree` attachments from 46159567593 (frame vs start + (0,−80) / (−80,40)). If within 3 pt, set `tolerance = 3`; if not, Brent amends AC-6.
+
+Could fix
+Where: ios/ClipDeckUITests/LookupPopupMoveResizeUITests.swift (openPlayer, popup, popupArea, attach)
+Problem: private copies of LookupPopupUITests helpers with slightly different shapes.
+Fix: move `popup`/`popupArea` into a shared `UITestSupport` extension when T-030a touches these tests; not worth a round alone.
+
+Geometry read in full and is right: clamp gives size in [min, area] with the area winning, origin inside the area; resize clamps first then moves only the dragged edge; JSON rejects zero, negative and non-finite sizes.
+
+```text
+VERDICT: Fail
+SPEC: AC-1..AC-5 met; AC-6 partly (UI drag tolerance 10 vs ±3); spec "every control stays usable" broken in portrait
+CHECKS_RUN: none locally (Swift can't build on Windows); CI 46159567593 read by orchestrator (478/479, the failure fixed in 6f625b6); 46167978055 pending
+UNVERIFIED: drag/resize feel on iPhone; 46167978055 result
+REVIEWED_AT: 07c47cd
+```
+
+## Fix round 3 · orchestrator
+- Brent (2026-11-28): keep the controls clear. The portrait popup layer moved from an overlay on the whole portrait layout to an overlay on `CuePanel`, so its area is the subtitle list under the controls. It can never cover the video, Play, Make a Card or ↺📄. DESIGN.md "Place" and "Move and resize" now say so.
+- Tolerance: the move attachments of run 46159567593 show exact moves (portrait (16, 564) → (16, 484) for (0, −80); landscape (496, 16) → (416, 56) for (−80, +40)), so `tolerance` is AC-6's 3 pt and the "7 pt lag" comment is gone.
+- Portrait tests fit the smaller area (about 46 pt above the default on the iPhone 17 Pro): `roomyMove` moves up to 6 pt short of the area's top, worked out from the start frame and the reported area, and the top-edge resize drags 30 pt.
+- Could fix (the duplicated private helpers) is left for T-030a, which touches these tests next.
