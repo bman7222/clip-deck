@@ -185,7 +185,6 @@ struct SelectableText: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
         view.delegate = context.coordinator
-        context.coordinator.installTap(on: view)
         view.isEditable = false
         view.isSelectable = true
         view.isScrollEnabled = false
@@ -194,6 +193,8 @@ struct SelectableText: UIViewRepresentable {
         view.textContainer.lineFragmentPadding = 0
         view.adjustsFontForContentSizeCategory = true
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        // Last: the text view adds its own double-tap only once it is selectable, and the single tap must wait for it.
+        context.coordinator.installTap(on: view)
         return view
     }
 

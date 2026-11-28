@@ -9,11 +9,11 @@ struct SelectableTextLookupTests {
     private func makeView(_ coordinator: SelectableText.Coordinator) -> (view: UITextView, doubleTapsAtInstall: [UIGestureRecognizer]) {
         let view = UITextView()
         view.delegate = coordinator
-        coordinator.installTap(on: view)
-        let doubleTaps = (view.gestureRecognizers ?? []).filter { ($0 as? UITapGestureRecognizer)?.numberOfTapsRequired == 2 }
         view.isEditable = false
         view.isSelectable = true
         view.isScrollEnabled = false
+        let doubleTaps = (view.gestureRecognizers ?? []).filter { ($0 as? UITapGestureRecognizer)?.numberOfTapsRequired == 2 }
+        coordinator.installTap(on: view)
         return (view, doubleTaps)
     }
 
