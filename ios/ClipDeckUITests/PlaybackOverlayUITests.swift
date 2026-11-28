@@ -202,11 +202,7 @@ final class PlaybackOverlayUITests: XCTestCase {
         // A 120 s clip, so a slow runner can't play it to its end (which pauses it and brings the overlay back)
         // while a test is still waiting. The default 6 s sample is too short for tests that play.
         app.launchArguments += ["-uiTesting", "-uiTestingSampleSeconds", "120"]
-        let showTile = UITestSupport.launchSeeded(app)
-        showTile.tap()
-        let episodeRow = app.buttons["episode.row.Episode 1"]
-        XCTAssertTrue(episodeRow.waitForExistence(timeout: 5))
-        episodeRow.tap()
+        UITestSupport.launchAndOpenSampleEpisode(app)
         // With the idle-stall guard (T-034): a stalled app is relaunched once and opened again.
         if landscape { UITestSupport.rotateToLandscape(app) }
         XCTAssertTrue(video(app).waitForExistence(timeout: 10))
