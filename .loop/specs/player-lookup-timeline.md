@@ -182,7 +182,7 @@ The lane is shown in brackets. Each task adds `accessibilityIdentifier`s (`featu
   - Top right: **"Use for a card"** (`lookup.popup.useForCard`) and **✕** (`lookup.popup.close`).
   - Pressing and dragging the left, right, top or bottom border (a 16 pt hit zone) resizes from that side.
   - The minimum is the default size: 300×200 pt in landscape, full width minus 32 by 260 pt in portrait. The maximum is the whole allowed area.
-- **Bounds:** landscape keeps the popup inside the video area; portrait lets it use the whole screen. It never goes off-screen; a maximum-size popup dragged into a corner stays clamped in the corner.
+- **Bounds:** landscape keeps the popup inside the video area; portrait lets it use the whole screen (changed by Brent, 2026-11-28: in portrait it stays on the subtitle list under the controls, so every control stays usable). It never goes off-screen; a maximum-size popup dragged into a corner stays clamped in the corner.
 - Bars and the centre overlay always draw above the popup, so every control stays usable.
 - Position and size are remembered **per orientation** (UserDefaults JSON, kept across launches).
 - **↺📄 popup reset** (`player.lookupReset`): a reset arrow with a document, in the bar spot from Fix 2, shown only while a popup is open. It restores the default size and position.

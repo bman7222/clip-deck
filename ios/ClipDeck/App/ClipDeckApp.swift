@@ -37,6 +37,10 @@ struct ClipDeckApp: App {
             if !arguments.contains("-uiTestingKeepTimelineSnap") {
                 UserDefaults.standard.removeObject(forKey: ClipTimelineView.snapKey)
             }
+            if !arguments.contains("-uiTestingKeepLookupPopup") {
+                UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.portraitKey)
+                UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.landscapeKey)
+            }
             if let seed = SubtitleStyle.seedJSON(in: arguments) {
                 UserDefaults.standard.set(SubtitleStyle.seeded(from: seed).json, forKey: SubtitleStyle.storageKey)
             }
