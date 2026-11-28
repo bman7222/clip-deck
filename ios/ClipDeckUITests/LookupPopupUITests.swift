@@ -110,7 +110,7 @@ final class LookupPopupUITests: XCTestCase {
 
     // MARK: Placement
 
-    /// Portrait: x = 16, width = the safe area's width − 32, 260 pt tall, its bottom 16 pt above the safe area's bottom.
+    /// Portrait: x = 16, width = the area's width − 32, 260 pt tall, its bottom 16 pt above the area's bottom.
     @MainActor
     func testPortraitDefaultFrameAndPlayPauseStaysHittable() throws {
         let app = openPlayer(text: "元気", dictionaries: true, landscape: false)
@@ -122,11 +122,11 @@ final class LookupPopupUITests: XCTestCase {
         XCTAssertEqual(frame.minX, area.minX + 16, accuracy: 1, "x is 16 pt in")
         XCTAssertEqual(frame.width, area.width - 32, accuracy: 1, "full width less 16 pt each side")
         XCTAssertEqual(frame.height, 260, accuracy: 1, "260 pt tall")
-        XCTAssertEqual(frame.maxY, area.maxY - 16, accuracy: 1, "the bottom is 16 pt above the safe area's bottom")
+        XCTAssertEqual(frame.maxY, area.maxY - 16, accuracy: 1, "the bottom is 16 pt above the area's bottom")
         XCTAssertGreaterThanOrEqual(area.minX, window.minX, "The area is inside the window")
         XCTAssertLessThanOrEqual(area.maxX, window.maxX)
         XCTAssertLessThanOrEqual(area.maxY, window.maxY)
-        XCTAssertGreaterThanOrEqual(frame.minY, area.minY, "The popup is inside the safe area")
+        XCTAssertGreaterThanOrEqual(frame.minY, area.minY, "The popup is inside its area")
 
         let playPause = app.buttons["player.playPause"]
         XCTAssertTrue(UITestSupport.wait(timeout: 20) { playPause.exists && playPause.isHittable }, "Play/pause stays hittable with the popup open")

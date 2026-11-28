@@ -53,6 +53,7 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
 - `-uiTestingLookup <text>` (Debug, with `-uiTesting`; add `-uiTestingDictionary` for fixtures): the player runs an exact lookup of `<text>` when it appears and opens the dictionary popup
   (`lookup.popup`). With `-uiTestingDictionary` it also imports the `popup-frequency` fixture (a frequency badge for 元気). In UI-test launches the popup's accessibility label is
   "Dictionary area x y w h" (the area it may use, in screen points); its value is the top entry's "expression reading".
+- The dictionary popup's place and size (`lookup.popupFrame.portrait` and `.landscape` in the standard defaults) are cleared on every `-uiTesting` launch unless `-uiTestingKeepLookupPopup` is passed.
 - The Make a Card timeline's Snap chip (`cardEditor.timelineSnap` in the standard defaults) is cleared on every `-uiTesting` launch unless `-uiTestingKeepTimelineSnap` is passed.
 - `-uiTestingExpiry <ISO-8601 date>` (Debug, with `-uiTesting`) overrides the install-expiry date from the signing profile,
   so the library's expiry banner and the Anki settings expiry line can be tested. `-uiTestingKeepExpiryDismissal` keeps the

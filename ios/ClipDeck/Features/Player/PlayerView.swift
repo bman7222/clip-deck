@@ -37,6 +37,9 @@ struct PlayerView: View {
     @State private var videoMaxY: CGFloat = 0
     /// The dictionary popup; nil while it is closed. Landscape draws it inside the video column, portrait over the lower screen.
     @State private var lookup: LookupPopupState?
+    /// Where the user left the popup, per orientation (JSON; empty is the default place). ↺📄 empties the current one.
+    @AppStorage(LookupPopupPlacement.portraitKey) private var popupFramePortrait = ""
+    @AppStorage(LookupPopupPlacement.landscapeKey) private var popupFrameLandscape = ""
     @State private var miningRange: ClipRange?
     @State private var miningError: String?
     @State private var draft: CardDraft?
@@ -227,44 +230,25 @@ struct PlayerView: View {
                         .padding(Spacing.m)
                 }
                 CuePanel(model: model)
+                    .overlay { lookupPopupLayer(insets: EdgeInsets(), isLandscape: false) }
             }
             .background(Theme.panel, in: UnevenRoundedRectangle(topLeadingRadius: Radius.panel, topTrailingRadius: Radius.panel, style: .continuous))
             .padding(.top, Spacing.s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .overlay { lookupPopupLayer(insets: EdgeInsets(), isLandscape: false) }
     }
 
-    /// The dictionary popup at its default place inside `insets` of the host (the whole host in portrait, the video column
-    /// in landscape). Landscape draws it from `videoScreen`, under the centre overlay and the bars; portrait has no bars.
+    /// The dictionary popup inside `insets` of the host, at the place and size remembered for this orientation. Landscape
+    /// draws it from `videoScreen`, under the centre overlay and the bars; portrait keeps it on the subtitle list, below the
+    /// controls, so it can never cover them.
     @ViewBuilder
     private func lookupPopupLayer(insets: EdgeInsets, isLandscape: Bool) -> some View {
         if let lookup {
-            GeometryReader { proxy in
-                let area = CGRect(
-                    x: insets.leading, y: insets.top,
-                    width: max(0, proxy.size.width - insets.leading - insets.trailing),
-                    height: max(0, proxy.size.height - insets.top - insets.bottom))
-                let frame = LookupPopupPlacement.defaultFrame(in: area, isLandscape: isLandscape)
-                let global = proxy.frame(in: .global)
-                LookupPopupView(
-                    state: lookup, label: popupLabel(area: area.offsetBy(dx: global.minX, dy: global.minY)),
-                    onClose: { self.lookup = nil }
-                )
-                .frame(width: frame.width, height: frame.height)
-                .offset(x: frame.minX, y: frame.minY)
-            }
+            LookupPopupLayer(
+                state: lookup, insets: insets, isLandscape: isLandscape,
+                storedFrame: isLandscape ? $popupFrameLandscape : $popupFramePortrait,
+                onClose: { self.lookup = nil })
         }
-    }
-
-    /// "Dictionary". In UI tests it also holds the allowed area in screen coordinates, which the tests can't see otherwise.
-    private func popupLabel(area: CGRect) -> String {
-        #if DEBUG
-        if LaunchFlags.isUITesting {
-            return String(format: "Dictionary area %.1f %.1f %.1f %.1f", area.minX, area.minY, area.width, area.height)
-        }
-        #endif
-        return "Dictionary"
     }
 
     /// Where the portrait video ends, so the style sheet's first detent can stay under it (the sheet measures itself
@@ -872,8 +856,16 @@ struct PlayerView: View {
             .accessibilityLabel("Move subtitles")
             .accessibilityValue(position.positionText)
             .accessibilityIdentifier("player.moveText")
-        // Reserved, in this order, in portrait and in every landscape row (later tasks insert them here):
-        // T-029b: the popup reset (player.lookupReset), right after the Move-Text button.
+        // Only while a popup is open: puts it back at the default size and place for this orientation.
+        if lookup != nil {
+            Button {
+                if landscape { popupFrameLandscape = "" } else { popupFramePortrait = "" }
+                restartHideTimer()
+            } label: { LookupResetGlyph() }
+                .buttonStyle(DeckIconButtonStyle())
+                .accessibilityLabel("Reset dictionary position and size")
+                .accessibilityIdentifier("player.lookupReset")
+        }
     }
 
     private func makeCardButton(
