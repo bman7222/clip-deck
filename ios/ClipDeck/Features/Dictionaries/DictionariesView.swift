@@ -11,6 +11,10 @@ struct DictionariesView: View {
     @State private var pendingDelete: DictionaryInfo?
 
     var body: some View {
+        #if DEBUG
+        let _ = LaunchFlags.isUITesting ? print(String(format: "T-037 diag %.3f body", Date().timeIntervalSinceReferenceDate)) : ()
+        let _ = LaunchFlags.isUITesting ? Self._printChanges() : ()
+        #endif
         NavigationStack {
             List {
                 if let message = model.errorMessage {

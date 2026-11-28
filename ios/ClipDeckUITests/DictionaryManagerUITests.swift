@@ -162,6 +162,39 @@ final class DictionaryManagerUITests: XCTestCase {
         UITestSupport.attachScreenshot(app, name: "dictionaries-06-reopened", to: self)
     }
 
+    // T-037 diag (temporary): drags the bottom row to the top 10 times in one launch and records each attempt.
+    @MainActor
+    func testDiagReorderRepeatedly() throws {
+        let app = launch(seeded: true)
+        openSheet(app)
+        XCTAssertTrue(app.staticTexts["dictionaries.title.3"].waitForExistence(timeout: 20))
+        UITestSupport.tap(app.buttons["dictionaries.reorder"], patience: 10) { app.buttons["Stop reordering"].exists }
+        UITestSupport.settle()
+        let titles = [1: "Clip Test Words", 2: "Second Test Words", 3: "Test Frequency"]
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        var log: [String] = []
+        var failures = 0
+        for attempt in 1...10 {
+            let rows = (1...3).map { (id: $0, frame: element(app, "dictionaries.row.\($0)").frame) }.sorted { $0.frame.minY < $1.frame.minY }
+            let top = rows[0], bottom = rows[2]
+            let x = app.buttons["Reorder \(titles[bottom.id] ?? "")"].frame.midX
+            let start = Date().timeIntervalSinceReferenceDate
+            origin.withOffset(CGVector(dx: x, dy: bottom.frame.midY))
+                .press(forDuration: 0.5, thenDragTo: origin.withOffset(CGVector(dx: x, dy: top.frame.midY - 8)),
+                       withVelocity: .slow, thenHoldForDuration: 1)
+            let released = Date().timeIntervalSinceReferenceDate
+            let moved = UITestSupport.wait(timeout: 5) {
+                app.staticTexts["dictionaries.title.\(bottom.id)"].frame.minY < app.staticTexts["dictionaries.title.\(top.id)"].frame.minY
+            }
+            if !moved { failures += 1 }
+            log.append("attempt \(attempt) press \(String(format: "%.3f", start)) released \(String(format: "%.3f", released)) row \(bottom.id) to the top: \(moved ? "moved" : "SNAPPED BACK")")
+        }
+        UITestSupport.attachText(log.joined(separator: "
+"), name: "t037-reorder-attempts", to: self)
+        XCTAssertEqual(failures, 0, log.joined(separator: "
+"))
+    }
+
     @MainActor
     func testSourcesAreInTheSheetAndLinkedFromAbout() throws {
         let app = launch(seeded: true)
