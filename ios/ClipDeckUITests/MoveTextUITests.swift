@@ -375,7 +375,8 @@ final class MoveTextUITests: XCTestCase {
     @MainActor
     private func dragOutline(_ outline: XCUIElement, dy: CGFloat) {
         let centre = outline.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        centre.press(forDuration: 0.3, thenDragTo: centre.withOffset(CGVector(dx: 0, dy: dy)))
+        // Slow, with a hold before release: a fast drag lost 7 to 15 pt at its start (run 46192341412).
+        centre.press(forDuration: 0.3, thenDragTo: centre.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
     /// How far one Up tap moves the line from the default place, in points (5 % of the region). Taps Down to go back.
