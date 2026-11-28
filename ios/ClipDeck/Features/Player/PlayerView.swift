@@ -152,6 +152,7 @@ struct PlayerView: View {
             restartHideTimer()
         }
         .onChange(of: model?.currentCueIndex) { lookupHighlight = nil }
+        .onChange(of: lookupMode) { if !lookupMode { lookupHighlight = nil } }
         .onChange(of: keepsControlsUp) { restartHideTimer() }
         .onChange(of: moveTextOpen) { wasOpen, isOpen in
             guard wasOpen, !isOpen else { return }
@@ -258,7 +259,18 @@ struct PlayerView: View {
             LookupPopupLayer(
                 state: lookup, insets: insets, isLandscape: isLandscape,
                 storedFrame: isLandscape ? $popupFrameLandscape : $popupFramePortrait,
-                onClose: { closeLookup(resuming: true) })
+                onClose: { closeLookup(resuming: true) },
+                onUseForCard: useForCardAction(for: lookup))
+        }
+    }
+
+    /// Use for a card: Make a Card for the current line, with Word and Definition from the entry shown now. Nil unless the
+    /// popup shows an entry; ignored while a card is already being recorded.
+    private func useForCardAction(for state: LookupPopupState) -> (() -> Void)? {
+        guard case .entries(let result) = state, let model else { return nil }
+        return {
+            guard miningRange == nil else { return }
+            Task { await makeCard(model, from: result) }
         }
     }
 
@@ -685,7 +697,7 @@ struct PlayerView: View {
                     text: text, textStyle: .title3, weight: .bold, color: .white, outlined: true,
                     font: style.uiFont(regionHeight: regionHeight), hugsWidth: true,
                     identifier: isSample ? "moveText.sample" : "player.subtitle",
-                    highlight: lookupHighlight,
+                    highlight: isSample ? nil : lookupHighlight,
                     lookup: lookupMode && !isSample && !outlined ? lookupHandlers(for: text) : nil)
                 .opacity(isSample ? 0.5 : 1)
                 .measuredSize($subtitleLineSize)
@@ -934,7 +946,8 @@ struct PlayerView: View {
     private func startLookup(highlightingIn text: String? = nil, _ query: @escaping () async -> LookupPopupState) {
         lookupTask?.cancel()
         lookupHighlight = nil
-        if lookupPause.lookupMade(isPlaying: model?.isPlaying ?? false) { model?.pause() }
+        // A lookup while Make a Card's recording plays must not pause it: pausing ends the recording early.
+        if miningRange == nil, lookupPause.lookupMade(isPlaying: model?.isPlaying ?? false) { model?.pause() }
         if lookup == nil { lookup = .loading }
         lookupTask = Task {
             let state = await query()
@@ -953,7 +966,7 @@ struct PlayerView: View {
         lookupTask = nil
         lookup = nil
         lookupHighlight = nil
-        if lookupPause.closed(), resuming { model?.play() }
+        if lookupPause.closed(), resuming, miningRange == nil { model?.play() }
     }
 
     // MARK: Actions
@@ -1001,7 +1014,7 @@ struct PlayerView: View {
 
     /// Make a Card: jump to the line's start, play it to the end while cutting the audio and
     /// screenshot from the file, then open the card editor.
-    private func makeCard(_ model: PlayerModel) async {
+    private func makeCard(_ model: PlayerModel, from result: LookupResult? = nil) async {
         miningError = nil
         guard let cue = model.cueForCard else {
             miningError = "There's no subtitle line at this point. Play to a line, or tap one in the list."
@@ -1031,7 +1044,9 @@ struct PlayerView: View {
                 episodeTitle: episode.title,
                 range: range,
                 sentence: ClipMath.sentence(for: range, track: model.track, offsetMs: model.offsetMs),
-                hasImage: hasImage
+                hasImage: hasImage,
+                word: result.map(LookupCardFields.word) ?? "",
+                definition: result.map(LookupCardFields.definition) ?? ""
             )
         case .failure(let error):
             miningError = error.localizedDescription

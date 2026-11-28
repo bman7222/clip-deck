@@ -17,4 +17,29 @@ extension UITestSupport {
         }
         XCTAssertEqual(marker.exists, shown, shown ? "The bars show" : "The bars hide")
     }
+
+    /// Portrait player (already launched with `-uiTestingDictionary`): Lookup Mode on, 元気ですか on the video, then a tap on
+    /// 元気 until the popup reads "元気 げんき".
+    static func lookUpGenki(_ app: XCUIApplication) {
+        let toggle = app.buttons["player.lookupMode"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "The Lookup Mode toggle shows")
+        XCTAssertTrue(tapStep(toggle, reader: toggle, from: "Off", to: "On"), "Lookup Mode turns on")
+
+        let line = app.textViews["player.subtitle"]
+        let cue = app.descendants(matching: .any)["cue.row.1"]
+        XCTAssertTrue(cue.waitForExistence(timeout: 20), "The list shows line 1")
+        let showsLine: () -> Bool = {
+            guard let read = readTogether(line) else { return false }
+            return read.value == "元気ですか" || read.label == "元気ですか"
+        }
+        tap(cue, patience: 8, until: showsLine)
+        XCTAssertTrue(showsLine(), "The video shows 元気ですか")
+
+        let popup = lookupPopup(app)
+        for _ in 0..<3 where !popup.exists {
+            line.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+            _ = waitForValue(popup, "元気 げんき", timeout: 20)
+        }
+        XCTAssertEqual(popup.value as? String, "元気 げんき", "The tap looks up 元気")
+    }
 }

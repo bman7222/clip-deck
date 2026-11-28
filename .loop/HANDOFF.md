@@ -1109,3 +1109,9 @@
 - No Must/Should fix; Could fix: installTap before text view configuration, highlight on sample/after mode off, lookup during recording ends the preview
 - AC-6 portrait です deviation accepted; engine cache safe (store is a let); -uiTestingLongLine Debug-only
 - Files: ios/ClipDeckTests/SelectableTextLookupTests.swift, ios/ClipDeckUITests/LookupModeTesterUITests.swift (tests only, uncommitted)
+
+## 2026-11-28 15:45 · loop-frontend · T-030b · round 1 (sonnet)
+- Done: `lookup.popup.useForCard` (entries only) runs Make a Card with the shown result; `LookupCardFields` + `GlossaryHTML.plainText` fill Word and Definition ("1. …"); carried-over fixes (a lookup or ✕ no longer stops the recording; highlight skips the Move-Text sample and clears when the mode turns off)
+- Left: CI run (nothing compiled). Classes: ClipDeckTests (LookupCardFieldsTests), UI LookupUseForCardUITests (shard 4) + LookupModeUITests, LookupModeTesterUITests, MiningFlowUITests, MoveTextUITests
+- Files: ios/ClipDeck/{Features/{Player/PlayerView,Lookup/{LookupCardFields,LookupPopup,LookupPopupLayer},CardEditor/{CardDraft,CardEditorView}},Services/Dictionary/GlossaryHTML}.swift, ClipDeckTests/LookupCardFieldsTests.swift, ClipDeckUITests/{LookupUseForCardUITests,UITestSupport+Lookup}.swift, docs
+- Gotchas: no parsed glossary model exists, so the plain-text walk sits beside the HTML walk; Definition omits dictionary tags; the UI test is portrait only

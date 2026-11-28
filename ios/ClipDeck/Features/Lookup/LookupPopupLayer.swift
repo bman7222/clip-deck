@@ -11,6 +11,7 @@ struct LookupPopupLayer: View {
     let isLandscape: Bool
     @Binding var storedFrame: String
     let onClose: () -> Void
+    var onUseForCard: (() -> Void)?
 
     /// The drag in progress. A GestureState, so a cancelled drag puts the popup back and only a finished one is saved.
     @GestureState private var live: Live? = nil
@@ -35,6 +36,7 @@ struct LookupPopupLayer: View {
             let global = proxy.frame(in: .global)
             LookupPopupView(
                 state: state, label: label(area: place.area.offsetBy(dx: global.minX, dy: global.minY)), onClose: onClose,
+                onUseForCard: onUseForCard,
                 mover: LookupPopupView.Mover(
                     gesture: { gesture($0, place) },
                     nudge: { save(PopupGeometry.moved(place.base, by: $0, minSize: place.minSize, in: place.area)) })

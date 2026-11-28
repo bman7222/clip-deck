@@ -3,9 +3,9 @@ id: T-030b
 title: "Lookup Mode in the player: Use for a card"
 lane: frontend
 depends_on: [T-030a]
-status: todo
-round: 0
-base_sha:
+status: building
+round: 1
+base_sha: af8e5e4
 issue: 37
 spec: .loop/specs/player-lookup-timeline.md
 model:
@@ -38,5 +38,37 @@ CI only: the orchestrator pushes, then runs `gh workflow run ios-simulator.yml -
 - Code: `makeCard(_:)` is at PlayerView.swift:739-774; the draft is created at 763-770. Give `CardDraft` (CardDraft.swift) optional starting values for word and definition. CardEditorView's init (32-46) seeds `values` from the draft. `CardField` has `.word` and `.definition` (Models.swift:67-86).
 - Flatten structured content with T-029a's parsed model, so there's one tree walk. T-031 reuses this builder.
 
+- Carried over from T-030a's review (orchestrator, 2026-11-28):
+  - A lookup while Make a Card's recording plays calls `pause()`, which ends the recording preview early (PlayerView.swift, the lookup's pause path). Use for a card runs the Make a Card path with the popup open, so make sure a lookup or the popup never stops the recording.
+  - `lookupHighlight` also reaches the Move-Text sample line, and the highlight stays after Lookup Mode is turned off; clear it when the mode turns off.
+- T-030a's verify-only run (SelectableTextLookupTests, LookupModeTesterUITests) is still pending; if it needs a fix in Components.swift, it will be merged into this branch.
+
 ### Out of scope
 - Lookups in the editor (T-031), choosing among several entries, adding the reading or pitch, changing the Anki field mapping.
+
+## Implementation notes (round 1) · sonnet
+_by loop-frontend · 2026-11-28 15:40_
+- Changed:
+  - **Use for a card** (`PlayerView.useForCardAction(for:)`): the popup's existing `lookup.popup.useForCard` button now has a handler. It is Nil (button hidden) unless the popup shows `.entries`; it does nothing while `miningRange != nil`. It calls `makeCard(_:from:)`, the Make a Card path with the shown `LookupResult` (captured at the tap, so a later lookup can't change the card). `LookupPopupLayer` passes the handler through; `LookupPopupView` shows the button only for `.entries`.
+  - **Fields**: `CardDraft` gets `var word`/`var definition` (default ""), `CardEditorView` seeds `.word`/`.definition` from them. `LookupCardFields` (pure) builds them: Word = top entry's expression; Definition = the first section (priority order) with any text, one "n. …" line per definition, a single definition is "1. …", no text anywhere gives "".
+  - **Text walk**: `GlossaryHTML.plainText(_:)` (next to the HTML walk, same `maxDepth`, `dropped` tags): text items and block tags (ul/ol/li/table parts/details/summary/div/p/br) are pieces, joined with "; ", whitespace collapsed; `rt`/`rp` (ruby readings), `img`, `script`, `style` give nothing; unknown tags (a link) keep their text.
+  - **Carried over**: `startLookup` skips the pause while `miningRange != nil` (pausing ended the recording early); ✕ doesn't `play()` while recording either. `lookupHighlight` is not passed to the Move-Text sample line, and is cleared when Lookup Mode turns off (`onChange(of: lookupMode)`).
+- Files:
+  - New: `ios/ClipDeck/Features/Lookup/LookupCardFields.swift`, `ios/ClipDeckTests/LookupCardFieldsTests.swift`, `ios/ClipDeckUITests/LookupUseForCardUITests.swift`.
+  - Edited: `ios/ClipDeck/Features/{Player/PlayerView,Lookup/LookupPopup,Lookup/LookupPopupLayer,CardEditor/CardDraft,CardEditor/CardEditorView}.swift`, `ios/ClipDeck/Services/Dictionary/GlossaryHTML.swift`, `ios/ClipDeckUITests/UITestSupport+Lookup.swift` (new `lookUpGenki`); `docs/{DESIGN,PRODUCT_SPEC,ARCHITECTURE,DEVELOPMENT}.md`.
+- Checked: nothing compiled (Windows). Read every API by hand; scanned the changed Swift files for lines with an odd number of `"` (none outside raw strings); worked each `LookupCardFieldsTests` expectation through by hand against `plainText` and `definition` (a mistake in the first draft, a `"rt"` string where an rt tag was meant, was found this way).
+- Covered by: unit `LookupCardFieldsTests` (ClipDeckTests); UI `LookupUseForCardUITests` (new class, shard 4: Save and Discard variants). Regression: `LookupModeTesterUITests.testMakeACardRecordingKeepsThePopup`, `LookupModeUITests`, `MiningFlowUITests` (Make a Card path, editor seeding), `MoveTextUITests` (the sample line's highlight).
+- Not verified here (needs the CI compile and run):
+  - `.accessibilityElement` / identifier lookup of `card.field.word` and `card.field.definition` by `descendants(matching: .any).matching(identifier:).firstMatch` (a `TextField(axis: .vertical)` may report as text field or text view); the value is read as the field's text.
+  - That the "Recording clip" badge is seen before it vanishes (the clip is 2 s plus padding); the check polls every 0.2 s inside `UITestSupport.tap`.
+  - `popup.exists` while the editor sheet is closing; the test waits 10 s.
+- Tester, look at:
+  - A lookup or ✕ during the recording, in landscape and portrait (code only; no UI test taps a word while Use for a card records).
+  - Landscape: the bars cover the popup's top row, so Use for a card is reachable only with the bars hidden; the UI test is portrait only.
+  - "Both fields stay editable" is true by construction (the same `TextField` bindings as Sentence); no test types into them (keyboard on CI).
+  - Use for a card hidden for "No entries"/"No dictionaries yet"/failed states: code only.
+- Gotchas:
+  - T-029a has no parsed glossary model (its HTML is rendered straight from the JSON), so "one tree walk" became a second small walk in the same file, with the same tag lists, instead of rewriting the tested HTML renderer.
+  - The Definition leaves out dictionary tags (like "adj-na") and term tags; the senses only, as AC-2 reads.
+  - After Use for a card, if the lookup had paused a playing video, ✕ still resumes it (`pausedByLookup` stays set); only ✕ during the recording itself is ignored.
+  - A card recorded from Use for a card keeps the line that was current when the button was tapped (`cueForCard`), which can differ from the word's line if the video moved on; a lookup pauses, so normally it is the same.
