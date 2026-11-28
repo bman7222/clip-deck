@@ -264,8 +264,7 @@ struct PlayerView: View {
         }
     }
 
-    /// Use for a card: Make a Card for the current line, with Word and Definition from the entry shown now. Nil unless the
-    /// popup shows an entry; ignored while a card is already being recorded.
+    /// Make a Card with Word and Definition from the shown entry; nil unless the popup shows one.
     private func useForCardAction(for state: LookupPopupState) -> (() -> Void)? {
         guard case .entries(let result) = state, let model else { return nil }
         return {

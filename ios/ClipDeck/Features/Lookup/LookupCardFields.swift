@@ -7,8 +7,7 @@ nonisolated enum LookupCardFields {
         result.entries.first?.expression ?? ""
     }
 
-    /// The senses of the first dictionary (in priority order) that has any for the top entry, as "1. …" lines, one per
-    /// definition. Empty when no dictionary has one.
+    /// The first dictionary (by priority) with senses for the top entry, as numbered lines; empty when none has one.
     static func definition(_ result: LookupResult) -> String {
         for section in result.entries.first?.sections ?? [] {
             let senses = section.definitions.map { GlossaryHTML.plainText($0.glossary) }.filter { !$0.isEmpty }

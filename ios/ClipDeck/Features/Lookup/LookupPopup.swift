@@ -43,7 +43,6 @@ struct LookupPopupView: View {
     /// The spoken name of the popup.
     var label = "Dictionary"
     let onClose: () -> Void
-    /// Nil hides the button, which also shows only while the popup has an entry.
     var onUseForCard: (() -> Void)?
     var mover: Mover?
 

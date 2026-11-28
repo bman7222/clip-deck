@@ -123,3 +123,4 @@ CHECKS_RUN: CI 46198193053 (fcb5fa3, scope=tests, 4 shards) success, read by the
 UNVERIFIED: a card made with Use for a card arriving in desktop Anki with the right Word and Definition (Brent); Use for a card in landscape with the bars up (no UI test)
 REVIEWED_AT: e7a0e44 (T-030b change = af8e5e4..d13ae49 + 74a92fd)
 ```
+- Comment pass (orchestrator): one restating comment deleted and three two-line docs shortened to one line; added comments now about 8%, comment lines only, so no CI. 87 product lines: no ponytail review (under 150).

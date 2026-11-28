@@ -36,8 +36,7 @@ nonisolated enum GlossaryHTML {
         return render(root, depth: 0)
     }
 
-    /// One definition's glossary as one line of plain text, for a card field: every text item and every block (list item,
-    /// row, div) is a piece, and the pieces are joined with "; ". Ruby readings, images and styles are left out.
+    /// One definition's glossary as plain text for a card field, pieces joined with "; " (no ruby readings or images).
     static func plainText(_ items: [GlossaryItem]) -> String {
         var pieces = [""]
         for item in items {
