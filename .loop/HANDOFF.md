@@ -1109,3 +1109,6 @@
 - No Must/Should fix; Could fix: installTap before text view configuration, highlight on sample/after mode off, lookup during recording ends the preview
 - AC-6 portrait です deviation accepted; engine cache safe (store is a let); -uiTestingLongLine Debug-only
 - Files: ios/ClipDeckTests/SelectableTextLookupTests.swift, ios/ClipDeckUITests/LookupModeTesterUITests.swift (tests only, uncommitted)
+
+## 2026-11-28 · loop-tester · T-030a · round 3 addendum
+- Verdict: Pass (46192286513 green). Both bugs my tests found are fixed: the tap installed before the double-tap existed, and a highlight change closed the edit menu. Two Could fix items remain open (highlight on the Move-Text sample, a lookup during the recording)

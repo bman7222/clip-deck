@@ -139,3 +139,29 @@ REVIEWED_AT: ca74c53
 ## Fix round 3 · orchestrator
 - `SelectableText` builds its attributed text without the highlight and replaces `attributedText` only when the text or its style changes. The highlight is added or removed in place on `textStorage` (the coordinator remembers the applied range), so a selection and its edit menu survive the highlight going away.
 - CI: run 46192286513 (only_testing SelectableTextLookupTests + LookupModeUITests + LookupModeTesterUITests). Pending, not watched.
+
+### Round 3 addendum
+_by loop-tester · 2026-11-28 · reviewed `git diff edc23c7 HEAD -- ios` (7071a0c, f4b1094)_
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-3 tap waits for the double-tap to fail | Pass | SelectableTextLookupTests.theSingleTapWaitsForADoubleTapTheTextViewStillHas failed in 46182284919 (no 2-tap recognizer before the view is selectable), so the test catches the bug. It passed in 46185554925 and 46192286513 after round 2 moved `installTap` after the setup. The test helper follows the same order as `makeUIView` |
+| AC-4 Copy and Look Up stay, also after a tap's highlight | Pass | testHoldAfterATapShowsCopyAndLookUp failed in 46185554925 (replacing `attributedText` closed the menu) and passed in 46192286513 after round 3. testHoldShowsCopyAndLookUp is green |
+| AC-5 scrubber release closes, recording keeps the popup | Pass | testAScrubberReleaseClosesThePopup and testMakeACardRecordingKeepsThePopup green (46185554925, 46192286513) |
+| AC-2 selection survives re-renders | Pass | as round 1. The text is set only when the clean string changes, and the highlight is changed in `textStorage` |
+| AC-3 highlight colour | Unverified | screenshot only |
+
+Regression checks (round 3, Components.swift updateUIView, traced):
+- A style change still re-applies the highlight: a new clean string sets `highlighted = nil`, so the `highlighted != highlight` branch adds it again.
+- A highlight that no longer fits the new text is guarded by `NSMaxRange <= storage.length`, so it can't crash. One harmless edge remains: an old range that does fit the new line can show for one pass, until PlayerView's `currentCueIndex` onChange clears it.
+- `isApplying` now covers both the text replacement and the `textStorage` edit. Changing attributes doesn't move the selection, so no lookup can come from it.
+
+Could fix items from round 1 still open, and neither blocks: the highlight reaches the Move-Text sample and stays after the mode is turned off (PlayerView.swift:688), and a lookup during the recording ends the preview early (PlayerView.swift:932).
+
+```text
+VERDICT: Pass
+SPEC: AC-1..AC-6 met; carried items met
+CHECKS_RUN: CI 46182284919 (verify, caught the double-tap bug), 46185554925 (14/15, caught the edit-menu bug), 46192286513 (f4b1094, only_testing SelectableTextLookupTests + LookupModeUITests + LookupModeTesterUITests: all green); 46174294333 round-1 full run. All as relayed by the orchestrator; not run or downloaded by me
+UNVERIFIED: highlight colour (lookup-mode-highlight-* screenshots), real device + real JMdict, VoiceOver, airplane mode
+REVIEWED_AT: 6dedc14
+```
