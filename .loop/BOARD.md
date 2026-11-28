@@ -20,8 +20,8 @@ Goal: player controls, Move-Text, offline dictionary, clip timeline · Branch: l
 | T-027 | Deinflection and lookup engine #32 | backend | T-026 | done | 2 | 1949022 |
 | T-028 | Dictionary manager #33 | frontend | T-026 | done | 3 | 54e9cf0 |
 | T-029a | Dictionary popup: formatted entries #34 | frontend | T-027, T-028 | done | 1 | c2eb079 |
-| T-029b | Dictionary popup: move, resize and reset #35 | frontend | T-021, T-029a | testing | 3 | round 3 green (46170064287); tester running |
-| T-030a | Lookup Mode in the player: tap or hold a word #36 | frontend | T-021, T-029b | building | 1 | branch loop/T-030a-lookup-mode-tap-and-hold (from T-029b 47760ca) |
+| T-029b | Dictionary popup: move, resize and reset #35 | frontend | T-021, T-029a | done | 3 | 62a3248 |
+| T-030a | Lookup Mode in the player: tap or hold a word #36 | frontend | T-021, T-029b | testing | 1 | branch loop/T-030a-lookup-mode-tap-and-hold; CI 46174294333 (all tests) pending |
 | T-030b | Lookup Mode in the player: Use for a card #37 | frontend | T-030a | todo | | |
 | T-031 | Lookup in Make a Card #38 | frontend | T-030b | todo | | |
 

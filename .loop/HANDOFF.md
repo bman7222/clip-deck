@@ -1101,3 +1101,26 @@
 - Done: T-028 54e9cf0 and T-029a c2eb079, both proven by T-029a's landing run 46168146519 (loop branch + T-028 + T-029a, all green). T-028 applied as a patch; T-029a by tree from its branch, which then matched the loop tree exactly outside .loop
 - Moved to T-030a: cache the lookup engine; cancel the lookup Task on close; share the popup UI-test helpers
 - In flight: T-029b round 3 (CI 46170064287 green) with its tester; T-030a building on a branch from T-029b
+
+## 2026-11-28 10:21 · loop-frontend · T-029b · round 1 (sonnet)
+- Done: `PopupGeometry` (pure move/resize/clamp), `LookupPopupLayer` (per-orientation remembered frame, live drag), move handle and 4 edge zones in `LookupPopupView`, ↺📄 `player.lookupReset`, `-uiTestingKeepLookupPopup`
+- Left: CI run (nothing compiled). Classes: ClipDeckTests (PopupGeometryTests), UI LookupPopupMoveResizeUITests (shard 4) + LookupPopupUITests
+- Files: ios/ClipDeck/Features/Lookup/{PopupGeometry,LookupPopupLayer,LookupPopup,LookupPopupPlacement}.swift, Player/PlayerView.swift, App/ClipDeckApp.swift, ios/ClipDeckTests/PopupGeometryTests.swift, ios/ClipDeckUITests/LookupPopupMoveResizeUITests.swift, docs, CLAUDE.md
+- Gotchas: drags checked within 10 pt (XCUITest lag), clamps within 1.5 pt; landscape bars cover the popup's top row, tests hide them first; a maximised portrait popup covers ↺📄
+
+## 2026-11-28 · loop-tester · T-029b · round 2
+- Verdict: Fail. Round-2 unit fix is right by hand (305); 46167978055 still pending
+- Should fix: portrait popup covers the controls row and centre overlay (PlayerView.swift:238), against spec "every control stays usable"; smallest fix bounds it below the controls, Brent to choose vs a spec change
+- Should fix: UI drag tolerance 10 pt vs AC-6 ±3; check the move-tree attachments in 46159567593 first
+- Files: .loop/tasks/T-029b-popup-move-resize-reset.md (report only, no tests added)
+
+## 2026-11-28 · loop-tester · T-029b · round 3
+- Verdict: Fail on docs only. Both round-2 findings fixed (portrait popup on `CuePanel`, can't cover controls; tolerance 3 pt, green in 46170064287)
+- Should fix: stale docs, ARCHITECTURE.md:214 (portrait area "the safe area") and DEVELOPMENT.md ("within 10 pt")
+- Could fix: LookupPopupPlacement.swift:9 comment, LookupPopupUITests "safe area" wording, spec line 185
+- Files: .loop/tasks/T-029b-popup-move-resize-reset.md (report only, no tests added)
+
+## 2026-11-28 · orchestrator · T-029b landed; lost-tap fix
+- Done: T-029b 62a3248 (landing run 46173271443: every T-029b test green; round 3 tester's stale-doc finding fixed at landing; ponytail Ship; comment pass to 9.7%)
+- Separate: 7190c12 makes `UITestSupport.openSampleEpisode` retry its taps, and PlaybackOverlayUITests uses it (the run lost a plain tap on "Episode 1"). Other UI classes still open the sample with their own plain taps; move them to the helper when they're next touched
+- Next: a loop-branch test run proves T-029b + 7190c12; T-030a's run 46174294333 is in progress
