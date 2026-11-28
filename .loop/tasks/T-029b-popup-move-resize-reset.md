@@ -75,3 +75,4 @@ _by loop-frontend · 2026-11-28 10:20_
 
 ## Fix round 2 · orchestrator
 - Test only: the right-edge case drags +5 (width 305), which stays inside the area.
+- CI: run 46167978055 (6f625b6, only_testing ClipDeckTests/PopupGeometryTests). Pending, not watched.
