@@ -37,3 +37,4 @@ The order is the lookup priority, so a reorder that quietly undoes itself leaves
 - Product: in reorder mode each row shows up and down arrows in place of its switch (`dictionaries.moveUp.<id>`, `dictionaries.moveDown.<id>`, off at the ends), using the same `move(_:by:)` as the VoiceOver actions. The drag stays.
 - Tests: `testAReorderSurvivesReopeningTheSheet` reorders with the arrows (two Up taps take row 3 to the top) and checks the ends are off and the order survives a reopen. `testDraggingARowToTheTop` keeps a drag check: a snap-back is dragged once more and logged as `reorder-snapback-guard`, which `test-ios.sh` turns into a "Dictionary reorder snapped back" warning on the run page (`UITestSupport.logGuard` is now internal).
 - AC-2 changed by Brent's choice: the fix is the always-working arrows, not a fix of the drag itself.
+- CI: run 46193218890 (only_testing DictionaryManagerUITests). Pending, not watched.
