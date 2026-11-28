@@ -144,11 +144,12 @@ final class DictionaryManagerUITests: XCTestCase {
         XCTAssertFalse(app.buttons["dictionaries.moveDown.3"].isEnabled, "The bottom row can't move down")
         XCTAssertFalse(element(app, "dictionaries.enabled.1").exists, "Reorder mode shows the arrows instead of the switch")
 
-        let up = app.buttons["dictionaries.moveUp.3"]
         let second = app.staticTexts["dictionaries.title.2"]
-        UITestSupport.tap(up, patience: 5) { third.frame.minY < second.frame.minY }
+        UITestSupport.tap(app.buttons["dictionaries.moveDown.2"], patience: 5) { second.frame.minY > third.frame.minY }
+        XCTAssertTrue(UITestSupport.wait(timeout: 5) { second.frame.minY > third.frame.minY }, "Down moves row 2 below row 3")
+        let up = app.buttons["dictionaries.moveUp.3"]
         UITestSupport.tap(up, patience: 5) { third.frame.minY < first.frame.minY }
-        XCTAssertTrue(UITestSupport.wait(timeout: 5) { third.frame.minY < first.frame.minY }, "Two Up taps move row 3 to the top")
+        XCTAssertTrue(UITestSupport.wait(timeout: 5) { third.frame.minY < first.frame.minY }, "Up moves row 3 to the top")
         XCTAssertFalse(up.isEnabled, "At the top, Up is off")
         UITestSupport.attachScreenshot(app, name: "dictionaries-05-reordered", to: self)
 

@@ -1124,3 +1124,9 @@
 - Done: T-029b 62a3248 (landing run 46173271443: every T-029b test green; round 3 tester's stale-doc finding fixed at landing; ponytail Ship; comment pass to 9.7%)
 - Separate: 7190c12 makes `UITestSupport.openSampleEpisode` retry its taps, and PlaybackOverlayUITests uses it (the run lost a plain tap on "Episode 1"). Other UI classes still open the sample with their own plain taps; move them to the helper when they're next touched
 - Next: a loop-branch test run proves T-029b + 7190c12; T-030a's run 46174294333 is in progress
+
+## 2026-11-28 · loop-tester · T-037 · round 1
+- Verdict: Pass; arrows meet AC-2 (Brent's choice), AC-3 met, AC-1 cause still unknown
+- Checked: bash -n and heredoc py_compile ok; CI 46193218890 read by orchestrator; no logging left in the diff
+- Could fix: no test taps Move down; VoiceOver sees actions plus buttons
+- Files: .loop/tasks/T-037-reorder-snapback.md (report only)
