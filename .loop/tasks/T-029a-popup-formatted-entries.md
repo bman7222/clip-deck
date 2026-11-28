@@ -128,4 +128,9 @@ CHECKS_RUN: CI 46155569943 (read by the orchestrator: 453/453); fixture rebuild 
 UNVERIFIED: dark-mode colours, real JMdict entries, airplane mode
 REVIEWED_AT: ad8c444 (+ uncommitted ios/ClipDeckTests/LookupWebViewTests.swift)
 ```
-- CI: verify-only run 46159011178 (only_testing ClipDeckTests/LookupWebViewTests). Pending, not watched.
+- CI: verify-only run 46159011178 (33f28f4, only_testing ClipDeckTests/LookupWebViewTests): green.
+
+### Round 1 addendum · orchestrator
+- The verify run 46159011178 is green: the tester's three LookupWebViewTests pass (JavaScript off, a store that keeps nothing, a script in the page never runs, only about:blank allowed). That was the only missing evidence, and the report has no Must or Should fix, so the verdict is Pass.
+- Ponytail review (net product lines over 150): Ship. Nice to have, moved to T-030a: `makeEngine()` re-reads the bundled deconjugation rules on every lookup, so cache the engine when taps start doing lookups. Comments are 8%, so no comment pass.
+- Could fix moved to T-030a: cancel the lookup Task when ✕ closes the popup (today a slow Debug `-uiTestingLookup` lookup can reopen it).
