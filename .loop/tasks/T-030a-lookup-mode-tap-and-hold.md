@@ -130,3 +130,4 @@ NEEDED: verify-only pass: ClipDeckTests/SelectableTextLookupTests and ClipDeckUI
 UNVERIFIED: highlight colour (lookup-mode-highlight-* screenshots), real device + real JMdict, VoiceOver, airplane mode
 REVIEWED_AT: ca74c53
 ```
+- CI: verify-only run 46182284919 (only_testing ClipDeckTests/SelectableTextLookupTests + ClipDeckUITests/LookupModeTesterUITests). Pending, not watched.
