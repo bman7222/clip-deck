@@ -3,7 +3,7 @@ id: T-029b
 title: "Dictionary popup: move, resize and reset"
 lane: frontend
 depends_on: [T-021, T-029a]
-status: building
+status: testing
 round: 1
 base_sha: ad8c444
 issue: 35
@@ -68,3 +68,7 @@ _by loop-frontend · 2026-11-28 10:20_
   - No VoiceOver resize; reset is the way back to the default.
   - T-029a's `LookupPopupUITests` helpers are `private`, so the new class has its own small copies (open, area, attach) instead of editing T-029a's file.
   - Both bar markers rely on `player.panelToggle` being in the landscape top bar (`setBars`).
+
+### Orchestrator gate (round 1)
+- +221/-31 product lines, comments 12%: ponytail review and a comment pass after a Pass. Builder checks: odd-quote scan, hand-worked PopupGeometryTests.
+- CI: run 46159567593 (c95a502, only_testing ClipDeckTests + LookupPopupMoveResizeUITests + LookupPopupUITests). Pending, not watched.
