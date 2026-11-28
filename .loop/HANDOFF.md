@@ -1085,3 +1085,8 @@
 - Left: CI run (nothing compiled). Classes: ClipDeckTests (GlossaryHTMLTests, LookupPageTests), UI LookupPopupUITests (shard 4); T-029b moves/resizes from `LookupPopupPlacement.defaultFrame`
 - Files: ios/ClipDeck/Features/Lookup/*, Services/Dictionary/GlossaryHTML.swift, PlayerView.swift, ios/ClipDeckTests/{GlossaryHTMLTests,LookupPageTests}.swift, ios/ClipDeckUITests/LookupPopupUITests.swift
 - Gotchas: UI-test popup label is "Dictionary area x y w h"; landscape inset is measured from the safe-area-inset column edge
+
+## 2026-11-28 10:40 · loop-tester · T-029a · round 1
+- Verdict: Blocked, NEEDED verify-only pass of ClipDeckTests/LookupWebViewTests (AC-3: JS off, non-persistent store, delegate allows only about:blank)
+- No Must/Should fix; Could fix: the portrait frame test trusts the app-reported area; the Debug lookup Task can reopen after ✕
+- Files: ios/ClipDeckTests/LookupWebViewTests.swift (tests only, uncommitted)

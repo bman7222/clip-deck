@@ -86,3 +86,45 @@ _by loop-frontend · 2026-11-28 09:35_
 ### Orchestrator gate (round 1)
 - 388 added product lines across 8 Swift files, comments 8%: no comment pass; ponytail review after a Pass (over 150 lines). Fixture script compiles; the builder rebuilt the 11 existing zips byte-identical.
 - CI: run 46155569943 (3379643, only_testing ClipDeckTests + LookupPopupUITests + DictionaryManagerUITests). Pending, not watched.
+
+## Test report (round 1)
+_by loop-tester · 2026-11-28 10:40_
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-1 converter: escaped text, tag and style allow-lists, link as text, images dropped; tests for ruby, nested lists, table, details, link, script/onclick, image, special characters | Pass | GlossaryHTMLTests (15 tests) green in CI 46155569943; read GlossaryHTML.swift: only `style` is emitted as an attribute, its values come only from allow-lists (em parsed to Double, 0.1–5) |
+| AC-2 popup: ✕ and the Use for a card slot, one WKWebView with furigana, badges, sections in priority order, value "expression reading" | Pass | LookupPopupUITests checkEntryAndClose (portrait + landscape: value "元気 げんき", "healthy", "energetic", "1,234", "Popup Frequency", "Clip Test Words", no useForCard); LookupPageTests (section order, summary, furigana) |
+| AC-2 Theme colours, light and dark | Unverified (dark) | `thePageUsesThePaletteColours`; the palette is resolved from Theme in the environment. CI can't switch to dark, and I didn't look at the screenshots |
+| AC-3 JS off, non-persistent store, CSP inline styles only, delegate allows only about:blank | Blocked (verify-only) | CSP string: `thePageBlocksEverythingButInlineStyles` (green). Config + delegate have no run evidence yet: new LookupWebViewTests (3 tests) decides it |
+| AC-4 "No entries for <text>", "No dictionaries yet" + pointer | Pass | testAWordWithNoEntryShowsNoEntriesFor, testAnEmptyStoreShowsNoDictionariesYet (CI 46155569943) |
+| AC-5 default sizes and places, in one place; bars and overlay above | Pass | `LookupPopupPlacement.defaultFrame` is the only rule (3 unit tests). Landscape popup is a `videoScreen` overlay before the centre overlay, badge and bar overlays, so all of them draw above it; both default-frame UI tests green, including play/pause hittable |
+| AC-6 `-uiTestingLookup`, documented; UI tests in both orientations; frames within 1 pt; DESIGN.md | Pass | 6/6 LookupPopupUITests green in 46155569943; CLAUDE.md and DESIGN.md "Dictionary popup" updated |
+
+### Findings
+Could fix
+Where: ios/ClipDeckUITests/LookupPopupUITests.swift:120-127
+Problem: the portrait test checks the frame against the area the app reports, and only that the area is inside the window, so "bottom = safe-area bottom − 16" rests on the portrait layout being the safe area (it is today: only landscape calls `ignoresSafeArea`).
+Proof: Read it, PlayerView.swift:203-235, :388
+Trigger: a later `ignoresSafeArea` on the portrait layout would still pass.
+Fix: also assert `area.maxY < window.maxY` on a device with a home indicator.
+
+Could fix
+Where: ios/ClipDeck/Features/Player/PlayerView.swift:906-912
+Problem: the Debug lookup Task writes `lookup` after it resolves, so ✕ tapped while "Looking up" is undone. Debug-only; T-030a replaces this path.
+Proof: Read it.
+Fix: none needed now; T-030a should cancel the task on close.
+
+Notes (no finding):
+- Landscape "16 pt in" is measured from the safe-area-inset column edge (62 pt trailing inset, or the 32 pt handle clearance with the panel open). This is the only reading where "16 pt in" and "inside the safe area" can both hold. DESIGN.md says the same.
+- Network/script: glossary text can never become markup (everything is escaped, only allow-listed tags, `style` is the only attribute and no value can hold `url(`), and the CSP is `default-src 'none'`. The page has no links, so nothing can trigger a navigation.
+- The label hook ("Dictionary area …") sits under `#if DEBUG` and `LaunchFlags.isUITesting`. Release and normal launches say "Dictionary".
+- Fixture: `popup-frequency` is imported only when `-uiTestingLookup` is passed. Unit tests load zips by name, and `make-test-media.sh` only copies them. Rebuilding with `python -I scripts/make-dictionary-fixtures.py` leaves `git status` clean (every zip byte-identical). DictionaryManagerUITests 6/6 green.
+
+```text
+VERDICT: Blocked
+NEEDED: verify-only pass — ClipDeckTests/LookupWebViewTests (javaScriptIsOffAndTheStoreKeepsNothing, aScriptInThePageNeverRuns, onlyTheInlineLoadIsAllowed)
+SPEC: AC-1, AC-4, AC-5, AC-6 met; AC-2 met except dark (unverified); AC-3 waits for LookupWebViewTests
+CHECKS_RUN: CI 46155569943 (read by the orchestrator: 453/453); fixture rebuild locally → byte-identical. Not run here: test-ios.sh (no Mac); the revert-to-fail check of the new test (can't compile)
+UNVERIFIED: dark-mode colours, real JMdict entries, airplane mode
+REVIEWED_AT: ad8c444 (+ uncommitted ios/ClipDeckTests/LookupWebViewTests.swift)
+```
