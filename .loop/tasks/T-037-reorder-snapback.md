@@ -27,3 +27,4 @@ The order is the lookup priority, so a reorder that quietly undoes itself leaves
 ### Agent notes
 - Brent (2026-11-28): investigate rather than add a test retry or Move buttons.
 - Diagnostic round 1 (orchestrator): `-uiTesting`-only prints with `Date().timeIntervalSinceReferenceDate` (the same clock as the xcresult Activities) in `move(fromOffsets:toOffset:)`, in `reload()`, and `Self._printChanges()` in `DictionariesView.body`; a temporary test drags the bottom row to the top 10 times in one launch and records each attempt.
+- CI: diagnostic run 46181841080 (only_testing DictionaryManagerUITests + AboutUITests; AboutUITests also checks e71c829). Pending, not watched.
