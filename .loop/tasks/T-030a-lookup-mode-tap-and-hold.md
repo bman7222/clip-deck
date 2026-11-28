@@ -3,7 +3,7 @@ id: T-030a
 title: "Lookup Mode in the player: tap or hold a word"
 lane: frontend
 depends_on: [T-021, T-029b]
-status: building
+status: testing
 round: 1
 base_sha: 47760ca
 issue: 36
@@ -82,3 +82,8 @@ _by loop-frontend · 2026-11-28 13:10_
   - **Lookup pause and the bars**: in landscape a lookup pause leaves the bars hidden; ✕ and the play button are reached by a tap on the video first.
   - **Selection and re-renders**: the popup opening re-renders the line; `updateUIView` must not reset the text (the attributes are equal), or the selection would drop. Look at `lookup-mode-selection-*` and `lookup-mode-selection-tree`.
 - Gotchas: tap with Lookup Mode on and no dictionaries gives "No dictionaries yet" and still pauses the video (the lookup ran). A popup opened by the Debug flag has no pause to undo, so ✕ doesn't resume.
+
+### Orchestrator gate (round 1)
+- +234/-20 product lines across 8 Swift files, comments 18%: ponytail review and a comment pass after a Pass. Builder checks: odd-quote scan, hand-worked LookupModeTests.
+- This branch started from T-029b 47760ca, before T-028's reorder test fix; that 3-line test change is taken (3a50580) so the run doesn't trip on the old drop point. T-030a lands later as a patch of its own diff onto the loop branch.
+- CI: run 46174294333 (3a50580, scope=tests: every test, no IPA). Pending, not watched.
