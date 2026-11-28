@@ -4,7 +4,7 @@ title: "Lookup Mode in the player: tap or hold a word"
 lane: frontend
 depends_on: [T-021, T-029b]
 status: testing
-round: 1
+round: 3
 base_sha: 47760ca
 issue: 36
 spec: .loop/specs/player-lookup-timeline.md
@@ -130,4 +130,12 @@ NEEDED: verify-only pass: ClipDeckTests/SelectableTextLookupTests and ClipDeckUI
 UNVERIFIED: highlight colour (lookup-mode-highlight-* screenshots), real device + real JMdict, VoiceOver, airplane mode
 REVIEWED_AT: ca74c53
 ```
-- CI: verify-only run 46182284919 (only_testing ClipDeckTests/SelectableTextLookupTests + ClipDeckUITests/LookupModeTesterUITests). Pending, not watched.
+- CI: verify-only run 46182284919 (edc23c7): 5 of 6 passed (the hold and edit-menu, scrubber, recording and selection tests). `theSingleTapWaitsForADoubleTapTheTextViewStillHas` failed: installTap saw no double-tap, because the text view adds its `UITextTapRecognizer` (2 taps) only once it is selectable. The tester's Could fix 1 was right, and it is a Must fix for AC-3.
+
+## Fix round 2 · orchestrator
+- `SelectableText.makeUIView` installs the tap last, after `isEditable`/`isSelectable`, so `require(toFail:)` finds the text view's double-tap. The tester's helper follows the same order and reads the double-taps just before the install.
+- CI: run 46185554925 (7071a0c): 14 of 15 passed, SelectableTextLookupTests included (the double-tap fix works). `testHoldAfterATapShowsCopyAndLookUp` failed with no edit menu. Its tree shows the hold's selection lookup ran ("No entries for か"), just as in the passing plain-hold test, which did show Copy and Look Up. The difference is the earlier tap's highlight: the selection clears it, and `updateUIView` applied that by replacing `attributedText`, which closes the edit menu.
+
+## Fix round 3 · orchestrator
+- `SelectableText` builds its attributed text without the highlight and replaces `attributedText` only when the text or its style changes. The highlight is added or removed in place on `textStorage` (the coordinator remembers the applied range), so a selection and its edit menu survive the highlight going away.
+- CI: run 46192286513 (only_testing SelectableTextLookupTests + LookupModeUITests + LookupModeTesterUITests). Pending, not watched.
