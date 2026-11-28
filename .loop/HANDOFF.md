@@ -1115,3 +1115,9 @@
 - Left: CI run (nothing compiled). Classes: ClipDeckTests (LookupCardFieldsTests), UI LookupUseForCardUITests (shard 4) + LookupModeUITests, LookupModeTesterUITests, MiningFlowUITests, MoveTextUITests
 - Files: ios/ClipDeck/{Features/{Player/PlayerView,Lookup/{LookupCardFields,LookupPopup,LookupPopupLayer},CardEditor/{CardDraft,CardEditorView}},Services/Dictionary/GlossaryHTML}.swift, ClipDeckTests/LookupCardFieldsTests.swift, ClipDeckUITests/{LookupUseForCardUITests,UITestSupport+Lookup}.swift, docs
 - Gotchas: no parsed glossary model exists, so the plain-text walk sits beside the HTML walk; Definition omits dictionary tags; the UI test is portrait only
+
+## 2026-11-28 18:31 · loop-tester · T-030b · round 2
+- Verdict: Pass (AC-1..5) on CI 46198193053; the carried-over pause and highlight fixes were traced in code
+- Could fix: no UI test taps a word mid-recording; a double-tap race shared with Make a Card
+- Unverified: Word/Definition in desktop Anki; Use for a card in landscape with the bars up
+- Files: none added (task file and HANDOFF only)

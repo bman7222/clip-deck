@@ -81,3 +81,45 @@ _by loop-frontend · 2026-11-28 15:40_
 - Merged T-030a rounds 2 and 3 (tap installed last; highlight changed in place). LookupPopupUITests now expects Use for a card on an entry.
 - CI: run 46192341412 (74a92fd): shards 1 and 2 green (T-030a's fixes work here). Shard 3, 36 of 37: `MoveTextUITests.testDraggingTheOutlineMovesTheLinePortrait` moved the line 64.7 pt for an 80 pt drag (a fast-drag start loss). Shard 4 hit the 60 min job limit. Both fixed on the loop branch (4ce0e45 moves two long classes out of shard 4; 6060d5e drags the outline slowly with a hold) and cherry-picked here.
 - CI: run 46198193053 (fcb5fa3, scope=tests, rebalanced shards): all four shards green.
+
+## Test report (round 2)
+_by loop-tester · 2026-11-28 18:31_
+
+Scope: `git diff af8e5e4 d13ae49` + `git show 74a92fd` (T-030a merge and the cherry-picks left out). Swift can't compile here, so the evidence is CI 46198193053 (fcb5fa3, scope=tests, four shards, all green), as the orchestrator read it. The step that reverts code to watch the test fail wasn't possible here (no compiler). Instead, run 46182797318 is the before/after: the old LookupPopupUITests check, "no Use for a card", went red once the handler existed.
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-1 `lookup.popup.useForCard` appears at the top right of the player's popup, next to ✕, whenever the popup shows an entry. It runs the same path as Make a Card for the current line (`cueForCard`, the recording playback, the extraction). The popup stays open during the recording (spec G default 1) and behind the editor. | Pass | LookupPopup.swift:65 (Spacer, button, ✕); `useForCardAction` calls `makeCard(model, from:)`, so it goes through the same `cueForCard`, `playSegment` and `recordMedia`; it is ignored while `miningRange != nil`. LookupPopupUITests (portrait and landscape, button on an entry) and LookupUseForCardUITests (sawBadge and popupDuringRecording) passed in 46198193053 |
+| AC-2 When the draft is ready, the editor opens with: Word = the top entry's expression, in dictionary form; Definition = the top entry's section from the first enabled words dictionary (in priority order) that has one, as plain text: "1. …", then "2. …" on the next line, one line per definition. Each definition's glossary items are flattened to text and joined with "; ", and ruby readings are dropped. Both fields stay editable. Sentence, audio, screenshot and Source are filled as today. | Pass | LookupCardFieldsTests (13); LookupUseForCardUITests: Word "元気", Definition "1. healthy; energetic". The fields use the same `values` bindings as Sentence (CardEditorView.swift:41-46); MiningFlowUITests is green (Sentence/Source/media unchanged) |
+| AC-3 Make a Card and every other control keep working while the popup is open. After Save or Discard, the popup is still there. | Pass | LookupModeTesterUITests.testMakeACardRecordingKeepsThePopup; LookupUseForCardUITests Save and Discard (popup still reads "元気 げんき"); LookupModeUITests, all in 46198193053 |
+| AC-4 Unit tests for the field-text builder: plain strings; structured content with ruby, lists and tags; several definitions numbered; a single definition ("1. …"); a higher-priority dictionary without that entry skipped; no definitions → an empty field. | Pass | LookupCardFieldsTests covers each listed case (plainStrings…, rubyReadings…, listItems…, tagsKeepTheirText…, severalDefinitions…, aSingleDefinition…, aDictionaryWithNothingToSay…/onlyTheFirst…, noDefinitions…), green in 46198193053 |
+| AC-5 A UI test with `-uiTestingDictionary` and Lookup Mode on: tap 元気, then Use for a card. The recording badge shows while the popup stays open. The editor opens with `card.field.word` "元気" and `card.field.definition` starting with "1. ". Save works, and the popup is still open after the editor closes. DESIGN.md and PRODUCT_SPEC are updated (auto-filling Word and Definition is no longer "not implemented"). | Pass | LookupUseForCardUITests.testUseForACardFillsWordAndDefinitionAndSaveKeepsThePopup (46198193053); DESIGN.md "Use for a card" bullet added; PRODUCT_SPEC: the "not implemented" line removed and a flow line added |
+| Carried: a lookup or ✕ during Make a Card's recording doesn't stop it | Pass (traced) | PlayerView.swift:950 and :969 guard on `miningRange == nil`; `lookupPause.closed()` still runs first, so ✕ mid-recording clears the pause flag. No UI test taps a word mid-recording (Could fix below) |
+| Carried: the highlight stays off the Move-Text sample and clears when Lookup Mode turns off | Pass (traced) | `highlight: isSample ? nil : lookupHighlight`; `onChange(of: lookupMode)` clears it. MoveText classes are green. The highlight colour can't be seen through XCUITest |
+
+Review notes (Part 1/2):
+- `GlossaryHTML.plainText`/`collect` shares `maxDepth` and `dropped`, and both walks count depth the same way. Tags without a "tag" key (the structured-content wrapper, image objects) are walked through for their content, so images give no text. `pieces` always starts as `[""]`, so the index can't go out of range. Bad JSON gives no text instead of a crash (`try?`).
+- Plain Make a Card: `makeCard(model)` uses `from: nil` by default, so Word and Definition stay "". `CardDraft`'s new `var` fields default to "", so the memberwise init still compiles everywhere (CI built).
+- Use for a card stays hidden for loading/noEntries/noDictionaries/failed (`case .entries = state` in both places), checked by reading only. That is beyond what the AC asks.
+
+### Findings
+Could fix
+Where: ios/ClipDeckUITests (no test)
+Problem: the carried-over "a lookup mid-recording doesn't pause it" guard has no test that runs it.
+Proof: Read it, PlayerView.swift:950
+Trigger: tapping a word while the "Recording" badge shows
+Fix: in LookupModeTesterUITests, tap 元気 during the recording and assert the editor opens with the full range. Optional, since the guard is one condition.
+
+Could fix
+Where: ios/ClipDeck/Features/Player/PlayerView.swift:270-274
+Problem: two taps on Use for a card before the first Task sets `miningRange` would both start makeCard. Make a Card's button already has the same race, so this is not a regression.
+Proof: Read it
+Fix: none needed now.
+
+```text
+VERDICT: Pass
+SPEC: AC-1..AC-5 met; carried-over items met (traced)
+CHECKS_RUN: CI 46198193053 (fcb5fa3, scope=tests, 4 shards) success, read by the orchestrator; no local build possible (ci_only)
+UNVERIFIED: a card made with Use for a card arriving in desktop Anki with the right Word and Definition (Brent); Use for a card in landscape with the bars up (no UI test)
+REVIEWED_AT: e7a0e44 (T-030b change = af8e5e4..d13ae49 + 74a92fd)
+```
