@@ -1063,3 +1063,9 @@
 ## 2026-11-28 · orchestrator · T-036 landed; T-027 landing run
 - Done: T-036 07be1ab (CI 46137995899 + 46144815509). T-027's branch diff applied as a patch onto the loop branch (it shares PlayerLandscapeBehaviourUITests with T-036; the patch merged cleanly)
 - Next: the loop-branch full run is T-027's landing run and T-036's first run on the combined tree; then T-028 rebases onto the loop branch
+
+## 2026-11-28 · loop-tester · T-028 · round 3
+- Verdict: Pass on 3ba9352 (product = 5416fa7). Evidence: CI 46157296089 (UI 7/7) and 46155569943 (ClipDeckTests 100 %)
+- Download (https constant, temp file deleted in defer, silent cancel), SourceAccess import, DEBUG-only seeder, temp DB under -uiTesting and the CLAUDE.md network note all check out
+- Could fix: a failed write's reload runs before the queued writes; late progress hops; no https check on the redirect
+- Watch: the reorder test has passed once with the inside-row-1 drop; Brent checks the real JMdict download and import on the iPhone

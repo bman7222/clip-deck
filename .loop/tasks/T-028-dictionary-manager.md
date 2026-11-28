@@ -78,3 +78,47 @@ CI 46124158721 (296a26d, scope=all): shards 1 and 2 and the ipa green (Dictionar
 - The to-the-top drag now drops inside row 1 (its midY - 8) instead of 4 pt above it, away from the "Installed" header, which is a cell of its own in the iOS 26 list.
 - CI: diagnostic run 46157296089 (5043680): all 7 DictionaryManagerUITests passed. The log shows `onMove from [2] to 0: [1, 2, 3] -> [3, 1, 2]` (the to-the-top drag) and `from [2] to 1` (the middle move). Cause of the earlier failures: dropped 4 pt above row 1, on the "Installed" header line, the drop is sometimes refused and the row snaps back without `onMove`. That's why it failed twice and passed once (T-029a's run 46155569943) with that target. The product code was right.
 - Cleanup: the print and `testDiagMoveRowThreeAboveRowTwo` are removed. The test keeps the drop inside row 1 (its midY - 8) and the slow drag with a 1 s hold, which is the gesture proven in 46157296089.
+
+## Test report (round 3)
+_by loop-tester · 2026-11-28_
+
+Reviewed `git diff b77f030 3ba9352`. HEAD's product code is the same as 5416fa7's. Its tests match 5043680 minus the diagnostic test and a comment. So the evidence is CI 46157296089 (DictionaryManagerUITests 7/7) plus 46155569943 (ClipDeckTests 100 %, the 6 manager UI tests). I compiled and ran nothing: this machine has no Swift. The odd-quote scan of the changed Swift files is clean.
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-1 toolbar button leftmost, id/label | Pass | testTheButtonIsLeftmostInTheTrailingGroup (46157296089); LibraryView.swift:61-63 |
+| AC-2 rows, kind/count/size, drag reorder saved, VoiceOver Move up/down, toggle, swipe delete + confirm, empty text | Pass | testTheSheetListsTheFixturesInOrderWithKindAndCount, testSwitchingOffAndDeletingWithConfirmation, testAReorderSurvivesReopeningTheSheet, testAnEmptySheet… (46157296089); reorderEnableAndDeleteAreSavedInOrder covers `move(_:by:)` (46155569943). The VoiceOver actions themselves were only read, not tested (DictionariesView.swift:135-136) |
+| AC-3 Files import, security-scoped + coordinated read, progress/Cancel, errors in banner, new last | Pass | importingAFileAddsItLastAndABadFileShowsAnError; `SourceAccess` (scope at init, coordinated hold in `acquire`, `close` in defer), DictionaryManagerModel.swift:117-124 |
+| AC-4 JMdict HTTPS download, progress, Cancel, then import; already-installed message | Pass | the 5 download tests with a stub URLProtocol (46155569943). The URL is a constant https; the temp file is removed in a `defer` on every path; cancel is silent and stops either phase |
+| AC-5 Sources (EDRDG, CC BY-SA 4.0 links, per-dictionary attribution), About link | Pass | testSourcesAreInTheSheetAndLinkedFromAbout (46157296089). The wording follows the EDRDG licence page |
+| AC-6 `-uiTestingDictionary` seeds 3 fixtures via the real importer into a temp DB; never the real DB | Pass | The seed call is inside `#if DEBUG` (RootView.swift:13-20); every `-uiTesting` launch gets `tmp/uiTestingDictionaries-<UUID>/` (ClipDeckApp.swift:47-51); CLAUDE.md documents it; the seeded UI tests pass |
+| AC-7 tests + docs (CLAUDE.md, ARCHITECTURE, PRODUCT_SPEC, DESIGN) | Pass | All listed tests exist and pass. The CLAUDE.md network note is accurate: a grep finds URLSession only in AnkiConnectClient and DictionaryManagerModel |
+
+### Findings
+Could fix
+Where: ios/ClipDeck/Features/Dictionaries/DictionaryManagerModel.swift:107-109
+Problem: when a write fails, `reload()` runs before the writes queued after it, so the list can show the store's state from before those writes (for example, a deleted row comes back while its delete is still queued).
+Proof: Traced it. `write` chains each task on the previous one.
+Trigger: a store write fails while more edits are queued (rare).
+Fix: reload after `finishWrites()`, or only on the last queued task.
+
+Could fix
+Where: DictionaryManagerModel.swift:163
+Problem: progress updates hop to the main actor in unstructured Tasks, so a late one can set `progress` after `run` has reset it (or carry 1.0 into the next run, which is how the seeder runs its three imports). The effect is cosmetic.
+Proof: Read it.
+Fix: drop updates when `phase == .idle`.
+
+Could fix
+Where: DictionaryManagerModel.swift:168
+Problem: the app allows arbitrary loads (`NSAllowsArbitraryLoads` for AnkiConnect), so nothing stops a redirect to http. GitHub redirects over https, and an attacker can't inject a redirect into an HTTPS response, so the real risk is low.
+Fix: optionally check that `response.url?.scheme == "https"`.
+
+Note: the reorder test has passed once with the drop inside row 1 (46157296089). The earlier failures used a different drop point, so watch it in the landing run.
+
+```text
+VERDICT: Pass
+SPEC: AC-1..AC-7 met
+CHECKS_RUN: none locally (no Swift); evidence CI 46157296089 (5043680, DictionaryManagerUITests 7/7), CI 46155569943 (ClipDeckTests 100 %, DictionaryManagerUITests 6/6); odd-quote scan clean
+UNVERIFIED: real JMdict download and import time on iPhone; Import from Files with a real dictionary (incl. iCloud); VoiceOver Move up/down
+REVIEWED_AT: 3ba9352
+```
