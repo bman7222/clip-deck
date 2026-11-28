@@ -4,7 +4,7 @@ title: "Lookup Mode in the player: Use for a card"
 lane: frontend
 depends_on: [T-030a]
 status: testing
-round: 1
+round: 2
 base_sha: af8e5e4
 issue: 37
 spec: .loop/specs/player-lookup-timeline.md
@@ -75,4 +75,7 @@ _by loop-frontend · 2026-11-28 15:40_
 
 ### Orchestrator gate (round 1)
 - +87 product lines, comments 12.6%: no ponytail review (under 150); a comment pass after a Pass. Odd-quote scan of the 10 changed Swift files: clean.
-- CI: run 46182797318 (scope=tests: every test). Pending, not watched.
+- CI: run 46182797318 (d13ae49): shards 2 and 3 green. Shard 1: T-030a's SelectableTextLookupTests double-tap failure (fixed in T-030a round 2). Shard 4, 67 of 70: T-030a's hold-after-tap edit menu (fixed in T-030a round 3), and LookupPopupUITests portrait and landscape asserting T-029a's "no Use for a card without a handler", which T-030b now gives.
+
+## Fix round 2 · orchestrator
+- Merged T-030a rounds 2 and 3 (tap installed last; highlight changed in place). LookupPopupUITests now expects Use for a card on an entry.

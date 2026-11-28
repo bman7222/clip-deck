@@ -84,7 +84,7 @@ final class LookupPopupUITests: XCTestCase {
 
         let close = app.buttons["lookup.popup.close"]
         XCTAssertTrue(close.exists, "The popup has a close button")
-        XCTAssertFalse(app.buttons["lookup.popup.useForCard"].exists, "Use for a card shows only when a handler is given")
+        XCTAssertTrue(app.buttons["lookup.popup.useForCard"].exists, "Use for a card shows for an entry (T-030b)")
         UITestSupport.tap(close, patience: 10) { !entry.exists }
         XCTAssertTrue(UITestSupport.wait(timeout: 10) { !entry.exists }, "The close button closes the popup")
     }
