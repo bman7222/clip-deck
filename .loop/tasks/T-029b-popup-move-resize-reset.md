@@ -71,4 +71,7 @@ _by loop-frontend · 2026-11-28 10:20_
 
 ### Orchestrator gate (round 1)
 - +221/-31 product lines, comments 12%: ponytail review and a comment pass after a Pass. Builder checks: odd-quote scan, hand-worked PopupGeometryTests.
-- CI: run 46159567593 (c95a502, only_testing ClipDeckTests + LookupPopupMoveResizeUITests + LookupPopupUITests). Pending, not watched.
+- CI: run 46159567593 (c95a502): 478 of 479 passed, every UI test included. One unit test failed: `PopupGeometryTests.theRightEdgeMovesAndTheLeftEdgeStays`, which expected a +50 right-edge drag to give width 350. The area ends at x 410 and the frame starts at x 100, so 310 is the most it can be, as the next line in the same test says. The product was right; the expectation was wrong.
+
+## Fix round 2 · orchestrator
+- Test only: the right-edge case drags +5 (width 305), which stays inside the area.

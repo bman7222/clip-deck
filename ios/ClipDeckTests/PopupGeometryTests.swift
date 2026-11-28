@@ -50,7 +50,7 @@ struct PopupGeometryTests {
     }
 
     @Test func theRightEdgeMovesAndTheLeftEdgeStays() {
-        #expect(resize(.right, 50, 0) == CGRect(x: 100, y: 80, width: 350, height: 200))
+        #expect(resize(.right, 5, 0) == CGRect(x: 100, y: 80, width: 305, height: 200))
         #expect(resize(.right, 500, 0) == CGRect(x: 100, y: 80, width: 310, height: 200), "stops at the area")
         #expect(resize(.right, -500, 0) == CGRect(x: 100, y: 80, width: 300, height: 200), "stops at the minimum")
     }
