@@ -165,3 +165,4 @@ CHECKS_RUN: CI 46182284919 (verify, caught the double-tap bug), 46185554925 (14/
 UNVERIFIED: highlight colour (lookup-mode-highlight-* screenshots), real device + real JMdict, VoiceOver, airplane mode
 REVIEWED_AT: 6dedc14
 ```
+- Ponytail review (orchestrator): Ship. Comments 18%: one comment pass for T-030a and T-030b together at landing.
