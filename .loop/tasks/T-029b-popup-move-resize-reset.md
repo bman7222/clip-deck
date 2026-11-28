@@ -3,9 +3,9 @@ id: T-029b
 title: "Dictionary popup: move, resize and reset"
 lane: frontend
 depends_on: [T-021, T-029a]
-status: todo
-round: 0
-base_sha:
+status: building
+round: 1
+base_sha: ad8c444
 issue: 35
 spec: .loop/specs/player-lookup-timeline.md
 model:
@@ -42,3 +42,29 @@ CI only: the orchestrator pushes, then runs `gh workflow run ios-simulator.yml -
 
 ### Out of scope
 - The popup's content (T-029a), and lookups (T-030a).
+
+## Implementation notes (round 1) · sonnet
+_by loop-frontend · 2026-11-28 10:20_
+- Changed:
+  - `PopupGeometry` (pure): `clamped`, `moved`, `resized(edge:)`, `applied`. The minimum size is the default frame's size, the maximum is the area; when the area is smaller than the minimum the area wins. A resize first clamps the frame, then moves only the dragged edge.
+  - `LookupPopupPlacement`: the two UserDefaults keys and `json(for:)` / `frame(fromJSON:)` (a CGRect as JSON; zero, negative or non-finite sizes read as nil).
+  - `LookupPopupLayer` (new): turns the remembered frame (a `Binding<String>`, empty = default) into the popup's frame, clamped at every draw, with one `@GestureState` for the handle and the four edge zones; a finished drag writes the string. It also holds the "Dictionary area x y w h" label that `PlayerView` used to build.
+  - `LookupPopupView`: new optional `mover` (the gesture per drag kind plus a nudge). It draws the handle (`lookup.popup.move`, with VoiceOver actions Move up/down/left/right, 40 pt) at the top left, and the 16 pt edge zones: left, right and bottom over the body, the top one as a background of the top row, so buttons win over it.
+  - `PlayerView`: two `@AppStorage` strings (portrait, landscape); `lookupPopupLayer` makes a `LookupPopupLayer`; ↺📄 (`player.lookupReset`, `LookupResetGlyph`) after ✥A in `transportButtons` (so portrait and every landscape variant), shown while `lookup != nil`, empties the current orientation's string.
+  - `ClipDeckApp`: clears both keys on `-uiTesting` launches unless `-uiTestingKeepLookupPopup`.
+- Files:
+  - New: `ios/ClipDeck/Features/Lookup/{PopupGeometry,LookupPopupLayer}.swift`; `ios/ClipDeckTests/PopupGeometryTests.swift`; `ios/ClipDeckUITests/LookupPopupMoveResizeUITests.swift`.
+  - Edited: `LookupPopup.swift`, `LookupPopupPlacement.swift`, `PlayerView.swift`, `ClipDeckApp.swift`, `CLAUDE.md`, `docs/{DESIGN,ARCHITECTURE,DEVELOPMENT}.md`.
+- Checked: nothing compiled (Windows). Read every API by hand; scanned the changed Swift files for lines with an odd number of `"` (none); worked every `PopupGeometryTests` expectation through by hand. Not verifiable here: that the container still reports its real frame while the strips sit inside it, that `AnyGesture<DragGesture.Value>` accepts the `.updating(...).onEnded(...)` chain as written, and that `press(forDuration:thenDragTo:withVelocity:thenHoldForDuration:)` drives a SwiftUI `DragGesture` with `minimumDistance: 1` on iOS 26.
+- Covered by: unit `PopupGeometryTests` (ClipDeckTests); UI `LookupPopupMoveResizeUITests` (a new class, so shard 4), with `LookupPopupUITests` re-run because its default-frame checks run through the new layer.
+- Tester, look at:
+  - **Drag tolerance**: AC-6 says ±3 pt; the lead's brief and MoveTextUITests say XCUITest drags lag about 7 pt, so a plain drag is checked within 10 pt. Anything the area or minimum decides (a clamp) is checked within 1.5 pt, so the corner, minimum, maximum and persistence checks are tight.
+  - **Landscape bars cover the popup's top row**: while the bars show, the top bar (about 60 pt) lies over the popup's handle and ✕ (the popup starts 16 pt down). The tests hide the bars (a tap on the video) before they drag or tap ✕, and show them to reach ↺📄. This is T-029a's "bars draw above the popup" rule, not a new problem.
+  - **Portrait covering**: the portrait popup is an overlay on the whole layout, so a popup made as big as the safe area covers the controls row, including ↺📄. ✕, the handle and the edges still work; no test needs the reset button then (a test that reset a maximised portrait popup would fail).
+  - **Top zone**: only the part of the top 16 pt that the handle, Use for a card and ✕ don't cover resizes from the top; the corners can't resize diagonally.
+  - **Stored frame vs shown frame**: the stored frame is the user's choice and is only clamped when drawn, so a landscape popup pulled in by the side panel opening goes back to its place when the panel closes. A drag or nudge saves the clamped frame.
+  - **Relaunch test** does three launches (keep flag, then none); the third checks that `-uiTesting` clears the keys.
+- Gotchas:
+  - No VoiceOver resize; reset is the way back to the default.
+  - T-029a's `LookupPopupUITests` helpers are `private`, so the new class has its own small copies (open, area, attach) instead of editing T-029a's file.
+  - Both bar markers rely on `player.panelToggle` being in the landscape top bar (`setBars`).

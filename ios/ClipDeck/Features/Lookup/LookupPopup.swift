@@ -24,8 +24,9 @@ enum LookupPopupState: Equatable {
     }
 }
 
-/// The dictionary popup over the player: a native top row (Use for a card when a handler is given, and ✕) over one
-/// scrolling web view that shows every entry. Where it sits is the host's job (`LookupPopupPlacement`).
+/// The dictionary popup over the player: a native top row (the move handle, Use for a card when a handler is given,
+/// and ✕) over one scrolling web view that shows every entry. Where it sits and its size are the host's job
+/// (`LookupPopupLayer`); with a `mover` the handle and the four 16 pt edge zones drag it.
 struct LookupPopupView: View {
     let state: LookupPopupState
     /// The spoken name of the popup.
@@ -33,12 +34,22 @@ struct LookupPopupView: View {
     let onClose: () -> Void
     /// Nil hides the button; T-030b gives it one.
     var onUseForCard: (() -> Void)?
+    var mover: Mover?
+
+    /// The host's drag gestures for the handle (`.move`) and the edge zones (`.resize`), and a step for VoiceOver.
+    struct Mover {
+        let gesture: (PopupGeometry.Drag) -> AnyGesture<DragGesture.Value>
+        let nudge: (CGSize) -> Void
+    }
+
+    private static let edgeZoneSize: CGFloat = 16
 
     @Environment(\.self) private var environment
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: Spacing.s) {
+                if let mover { moveHandle(mover) }
                 Spacer(minLength: 0)
                 if let onUseForCard {
                     Button("Use for a card", action: onUseForCard)
@@ -53,7 +64,9 @@ struct LookupPopupView: View {
                     .accessibilityIdentifier("lookup.popup.close")
             }
             .padding([.top, .horizontal], Spacing.xs)
-            content
+            // Under the buttons, so the top zone takes only the touches the row's buttons leave.
+            .background(alignment: .top) { edgeZone(.top) }
+            content.overlay { edgeZones }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
@@ -63,6 +76,44 @@ struct LookupPopupView: View {
         .accessibilityLabel(label)
         .accessibilityIdentifier("lookup.popup")
         .accessibilityValue(spokenValue)
+    }
+
+    private func moveHandle(_ mover: Mover) -> some View {
+        Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
+            .font(.system(size: 18, weight: .bold, design: .rounded))
+            .foregroundStyle(Theme.ink)
+            .frame(width: 44, height: 44)
+            .background(Theme.shell, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+            .contentShape(Rectangle())
+            .gesture(mover.gesture(.move))
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Move dictionary")
+            .accessibilityIdentifier("lookup.popup.move")
+            .accessibilityAction(named: "Move up") { mover.nudge(CGSize(width: 0, height: -40)) }
+            .accessibilityAction(named: "Move down") { mover.nudge(CGSize(width: 0, height: 40)) }
+            .accessibilityAction(named: "Move left") { mover.nudge(CGSize(width: -40, height: 0)) }
+            .accessibilityAction(named: "Move right") { mover.nudge(CGSize(width: 40, height: 0)) }
+    }
+
+    /// The left, right and bottom zones lie over the body; the top one is in the row (above).
+    private var edgeZones: some View {
+        ZStack {
+            edgeZone(.left).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            edgeZone(.right).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+            edgeZone(.bottom).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        }
+    }
+
+    @ViewBuilder private func edgeZone(_ edge: PopupGeometry.Edge) -> some View {
+        if let mover {
+            let sideways = edge == .left || edge == .right
+            Color.clear
+                .frame(width: sideways ? Self.edgeZoneSize : nil, height: sideways ? nil : Self.edgeZoneSize)
+                .contentShape(Rectangle())
+                .gesture(mover.gesture(.resize(edge)))
+                .accessibilityHidden(true)
+        }
     }
 
     @ViewBuilder private var content: some View {

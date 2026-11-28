@@ -1085,3 +1085,9 @@
 - Left: CI run (nothing compiled). Classes: ClipDeckTests (GlossaryHTMLTests, LookupPageTests), UI LookupPopupUITests (shard 4); T-029b moves/resizes from `LookupPopupPlacement.defaultFrame`
 - Files: ios/ClipDeck/Features/Lookup/*, Services/Dictionary/GlossaryHTML.swift, PlayerView.swift, ios/ClipDeckTests/{GlossaryHTMLTests,LookupPageTests}.swift, ios/ClipDeckUITests/LookupPopupUITests.swift
 - Gotchas: UI-test popup label is "Dictionary area x y w h"; landscape inset is measured from the safe-area-inset column edge
+
+## 2026-11-28 10:21 · loop-frontend · T-029b · round 1 (sonnet)
+- Done: `PopupGeometry` (pure move/resize/clamp), `LookupPopupLayer` (per-orientation remembered frame, live drag), move handle and 4 edge zones in `LookupPopupView`, ↺📄 `player.lookupReset`, `-uiTestingKeepLookupPopup`
+- Left: CI run (nothing compiled). Classes: ClipDeckTests (PopupGeometryTests), UI LookupPopupMoveResizeUITests (shard 4) + LookupPopupUITests
+- Files: ios/ClipDeck/Features/Lookup/{PopupGeometry,LookupPopupLayer,LookupPopup,LookupPopupPlacement}.swift, Player/PlayerView.swift, App/ClipDeckApp.swift, ios/ClipDeckTests/PopupGeometryTests.swift, ios/ClipDeckUITests/LookupPopupMoveResizeUITests.swift, docs, CLAUDE.md
+- Gotchas: drags checked within 10 pt (XCUITest lag), clamps within 1.5 pt; landscape bars cover the popup's top row, tests hide them first; a maximised portrait popup covers ↺📄
