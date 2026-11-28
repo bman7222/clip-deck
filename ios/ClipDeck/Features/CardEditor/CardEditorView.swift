@@ -16,6 +16,8 @@ struct CardEditorView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(SettingsStore.self) private var settings
+    @Environment(DictionaryManagerModel.self) private var dictionaries
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @State private var range: ClipRange
     @State private var recordedRange: ClipRange
@@ -26,6 +28,11 @@ struct CardEditorView: View {
     @State private var errorMessage: String?
     @State private var audioPlayer: AVAudioPlayer?
     @State private var savedCount = 0
+    /// Lookup Mode for the Sentence: the editor's own setting, separate from the player's, and its own popup places.
+    @AppStorage(LookupMode.editorKey) private var lookupMode = false
+    @AppStorage(LookupPopupPlacement.editorPortraitKey) private var popupFramePortrait = ""
+    @AppStorage(LookupPopupPlacement.editorLandscapeKey) private var popupFrameLandscape = ""
+    @State private var lookupSession = LookupSession()
 
     private let store = FileStore.live
 
@@ -57,7 +64,10 @@ struct CardEditorView: View {
                     fieldsPanel
                 }
                 .padding(Spacing.l)
+                // Room to scroll the Sentence clear of the popup, which sits over the lower screen.
+                .padding(.bottom, lookupSession.popup == nil ? 0 : LookupPopupPlacement.portraitHeight)
             }
+            .overlay { lookupPopupLayer }
             .background(Theme.shell)
             .navigationTitle("Make a Card")
             .navigationBarTitleDisplayMode(.inline)
@@ -71,6 +81,13 @@ struct CardEditorView: View {
                     .accessibilityIdentifier("card.discard")
                 }
                 ToolbarItem(placement: .confirmationAction) {
+                    Button { lookupMode.toggle() } label: { Image(systemName: "doc.text.magnifyingglass") }
+                        .buttonStyle(DeckIconButtonStyle(isActive: lookupMode))
+                        .accessibilityLabel("Lookup Mode")
+                        .accessibilityValue(lookupMode ? "On" : "Off")
+                        .accessibilityIdentifier("card.lookupMode")
+                }
+                ToolbarItem(placement: .confirmationAction) {
                     Button("Save card", action: save)
                         .font(.deckHeadline)
                         .disabled(isRecording || needsRerecord)
@@ -80,7 +97,30 @@ struct CardEditorView: View {
             .interactiveDismissDisabled()
             .sensoryFeedback(.success, trigger: savedCount)
             .task { playClip() }
+            .onChange(of: lookupMode) { if !lookupMode { lookupSession.close() } }
+            .onChange(of: values[.sentence]) { lookupSession.highlight = nil }
         }
+    }
+
+    /// The dictionary popup, inside the sheet's safe area, at the place and size remembered for this orientation.
+    @ViewBuilder
+    private var lookupPopupLayer: some View {
+        if let popup = lookupSession.popup {
+            let landscape = verticalSizeClass == .compact
+            LookupPopupLayer(
+                state: popup, insets: EdgeInsets(), isLandscape: landscape,
+                storedFrame: landscape ? $popupFrameLandscape : $popupFramePortrait,
+                onClose: lookupSession.close,
+                onUseForCard: { useForCard(popup) })
+        }
+    }
+
+    /// Replaces Word and Definition with the entry shown, then closes the popup so the fields can be seen.
+    private func useForCard(_ popup: LookupPopupState) {
+        guard case .entries(let result) = popup else { return }
+        values[.word] = LookupCardFields.word(result)
+        values[.definition] = LookupCardFields.definition(result)
+        lookupSession.close()
     }
 
     private var needsRerecord: Bool { range != recordedRange }
@@ -195,17 +235,33 @@ struct CardEditorView: View {
                                 .foregroundStyle(Theme.inkSoft.opacity(0.7))
                         }
                     }
-                    TextField(field.label, text: binding(for: field), axis: .vertical)
-                        .font(field == .sentence ? .deckTitle : .deckBody)
-                        .lineLimit(field == .sentence ? 2...6 : 1...4)
-                        .padding(Spacing.m)
-                        .background(Theme.shell, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
-                        .accessibilityIdentifier("card.field.\(field.rawValue)")
+                    Group {
+                        if field == .sentence, lookupMode {
+                            sentenceText
+                        } else {
+                            TextField(field.label, text: binding(for: field), axis: .vertical)
+                                .font(field == .sentence ? .deckTitle : .deckBody)
+                                .lineLimit(field == .sentence ? 2...6 : 1...4)
+                                .accessibilityIdentifier("card.field.\(field.rawValue)")
+                        }
+                    }
+                    .padding(Spacing.m)
+                    .background(Theme.shell, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                 }
             }
         }
         .padding(Spacing.l)
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+    }
+
+    /// The Sentence as read-only tappable text while Lookup Mode is on (the same taps and holds as the player's line).
+    private var sentenceText: some View {
+        let text = values[.sentence] ?? ""
+        return SelectableText(
+            text: text, textStyle: .title2, color: UIColor(Theme.ink), alignment: .natural,
+            identifier: "card.sentence.lookup", highlight: lookupSession.highlight,
+            lookup: lookupSession.handlers(for: text, dictionaries: dictionaries))
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func binding(for field: CardField) -> Binding<String> {

@@ -1,8 +1,9 @@
 import Foundation
 
-/// Lookup Mode's one stored setting, shared by the player's three toggles (the standard defaults).
+/// Lookup Mode's stored settings (the standard defaults): one shared by the player's three toggles, and Make a Card's own.
 nonisolated enum LookupMode {
     static let key = "player.lookupMode"
+    static let editorKey = "cardEditor.lookupMode"
 }
 
 /// Whether a lookup paused the video, so ✕ knows if it may resume it. Only a lookup made while the video was playing

@@ -41,10 +41,13 @@ struct ClipDeckApp: App {
             if !arguments.contains("-uiTestingKeepLookupPopup") {
                 UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.portraitKey)
                 UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.landscapeKey)
+                UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.editorPortraitKey)
+                UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.editorLandscapeKey)
             }
             // Lookup Mode (the 📄🔍 toggle) starts off.
             if !arguments.contains("-uiTestingKeepLookupMode") {
                 UserDefaults.standard.removeObject(forKey: LookupMode.key)
+                UserDefaults.standard.removeObject(forKey: LookupMode.editorKey)
             }
             if let seed = SubtitleStyle.seedJSON(in: arguments) {
                 UserDefaults.standard.set(SubtitleStyle.seeded(from: seed).json, forKey: SubtitleStyle.storageKey)

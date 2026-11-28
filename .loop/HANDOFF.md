@@ -1115,3 +1115,9 @@
 - Left: CI run (nothing compiled). Classes: ClipDeckTests (LookupCardFieldsTests), UI LookupUseForCardUITests (shard 4) + LookupModeUITests, LookupModeTesterUITests, MiningFlowUITests, MoveTextUITests
 - Files: ios/ClipDeck/{Features/{Player/PlayerView,Lookup/{LookupCardFields,LookupPopup,LookupPopupLayer},CardEditor/{CardDraft,CardEditorView}},Services/Dictionary/GlossaryHTML}.swift, ClipDeckTests/LookupCardFieldsTests.swift, ClipDeckUITests/{LookupUseForCardUITests,UITestSupport+Lookup}.swift, docs
 - Gotchas: no parsed glossary model exists, so the plain-text walk sits beside the HTML walk; Definition omits dictionary tags; the UI test is portrait only
+
+## 2026-11-28 18:35 · loop-frontend · T-031 · round 1 (sonnet)
+- Done: `card.lookupMode` toggle next to Save card (own setting `cardEditor.lookupMode`); Sentence is `SelectableText` while on; popup in the sheet with its own places; Use for a card fills Word and Definition and closes the popup; shared `LookupSession` (popup, highlight, running lookup, handlers) now used by `PlayerView` and the editor
+- Left: CI run (nothing compiled). Classes: ClipDeckTests (LookupSessionTests), UI LookupInEditorUITests (shard 4) + LookupModeUITests, LookupModeTesterUITests, LookupPopupUITests, LookupPopupMoveResizeUITests, LookupUseForCardUITests, MiningFlowUITests, PlayerLandscapeBehaviourUITests
+- Files: ios/ClipDeck/Features/{Lookup/{LookupSession,LookupMode,LookupPopupPlacement},CardEditor/CardEditorView,Player/PlayerView}.swift, App/ClipDeckApp.swift, ClipDeckTests/LookupSessionTests.swift, ClipDeckUITests/LookupInEditorUITests.swift, docs, CLAUDE.md
+- Gotchas: the PlayerView lookup code moved into LookupSession, so a player regression would show in the existing Lookup classes first; Use for a card closes the popup; no ↺📄 reset or landscape UI test in the editor

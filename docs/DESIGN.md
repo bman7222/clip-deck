@@ -150,6 +150,14 @@ The 📄🔍 toggle turns the subtitle line on the video into a dictionary looku
 - **Use for a card:** the popup's button runs Make a Card for the current line (the same path, so the recording badge shows and the editor opens when the clip is ready). The popup stays open during the recording and behind the editor, and is still there after Save or Discard. The editor then opens with **Word** = the top entry's expression (the dictionary form) and **Definition** = the top entry's senses from the first dictionary, in priority order, that has any: one numbered line per definition ("1. healthy; energetic"), each definition's glossary items joined with "; ", ruby readings, images and styles left out. Both stay editable. A lookup or ✕ while the recording plays doesn't pause or resume the video, so it never ends the recording early.
 - **Not in Move-Text:** while the Move-Text menu is open the line is only a draggable outline, so it does no lookups.
 
+### In Make a Card
+
+A second Lookup Mode toggle (`card.lookupMode`, the same `doc.text.magnifyingglass` icon and aqua-when-on look, label "Lookup Mode", value "On" or "Off") sits in the editor's top bar just left of Save card. Its setting is the editor's own (`cardEditor.lookupMode` in the standard defaults), separate from the player's, kept across editor openings and launches; `-uiTesting` launches clear it unless `-uiTestingKeepLookupMode` is passed.
+
+- **On:** the Sentence is read-only tappable text (`card.sentence.lookup`, `SelectableText`, left aligned) in the same field box, with the same single tap, press and hold, and highlight as the player. Nothing pauses (the editor has no video) and Play clip works as before. **Off:** the Sentence is the editable field again (`card.field.sentence`) with its text kept. Turning the toggle off closes the popup; changing the Sentence (Re-record) clears the highlight.
+- **Popup:** the same popup and the same move and resize as the player, drawn over the editor sheet's safe area (below the top bar). It remembers its own place and size per orientation (`cardEditor.popupFrame.portrait` and `.landscape`; cleared on `-uiTesting` launches unless `-uiTestingKeepLookupPopup`). There is no ↺📄 reset button in the editor. While it is open the form gets extra room at the bottom, so the Sentence can be scrolled clear of it.
+- **Use for a card:** fills Word and Definition of this card with the same text as the player's button (`LookupCardFields`), replacing what is there, then closes the popup so the fields can be read. Both stay editable; no new draft is made.
+
 ## Screens
 
 ```

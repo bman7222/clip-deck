@@ -21,6 +21,7 @@ Language learners, Japanese learners in particular, who already mine cards with 
    - iOS Look Up on subtitle text;
    - Lookup Mode (📄🔍, next to Make a Card): tap a word on the subtitle line to look it up in your dictionaries (the video pauses, the word is highlighted and a popup shows the entries), or press and hold to select more or less text.
    - "Use for a card" in the popup makes a card for the current line, like Make a Card, with Word (the dictionary form) and Definition (the first dictionary's senses as a numbered list) already filled in; both stay editable.
+   - In Make a Card, a Lookup Mode toggle next to Save card makes the Sentence tappable the same way (its own remembered setting, separate from the player's); "Use for a card" there fills that card's Word and Definition.
 3. **Make a Card:**
    - jumps to the current line's start and plays it to the end while cutting that audio and a screenshot;
    - opens an editor to replay the audio, extend or trim the range (whole or partial lines), re-record, and edit fields.
