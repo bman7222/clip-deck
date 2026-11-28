@@ -11,10 +11,6 @@ struct DictionariesView: View {
     @State private var pendingDelete: DictionaryInfo?
 
     var body: some View {
-        #if DEBUG
-        let _ = LaunchFlags.isUITesting ? print(String(format: "T-037 diag %.3f body", Date().timeIntervalSinceReferenceDate)) : ()
-        let _ = LaunchFlags.isUITesting ? Self._printChanges() : ()
-        #endif
         NavigationStack {
             List {
                 if let message = model.errorMessage {
@@ -128,11 +124,15 @@ struct DictionariesView: View {
             }
             .opacity(dictionary.enabled ? 1 : 0.55)
             Spacer(minLength: Spacing.s)
-            Toggle("Use \(dictionary.title)", isOn: Binding(
-                get: { dictionary.enabled },
-                set: { model.setEnabled(dictionary.id, $0) }))
-                .labelsHidden()
-                .accessibilityIdentifier("dictionaries.enabled.\(dictionary.id)")
+            if editMode.isEditing {
+                moveButtons(dictionary)
+            } else {
+                Toggle("Use \(dictionary.title)", isOn: Binding(
+                    get: { dictionary.enabled },
+                    set: { model.setEnabled(dictionary.id, $0) }))
+                    .labelsHidden()
+                    .accessibilityIdentifier("dictionaries.enabled.\(dictionary.id)")
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("dictionaries.row.\(dictionary.id)")
@@ -142,6 +142,23 @@ struct DictionariesView: View {
             Button(role: .destructive) { pendingDelete = dictionary } label: { Label("Delete", systemImage: "trash") }
                 .accessibilityIdentifier("dictionaries.delete.\(dictionary.id)")
         }
+    }
+
+    /// Reorder mode's up and down steps, beside the drag handle: a List drag to the top can occasionally snap back on
+    /// iOS 26 (T-037), and these always work.
+    private func moveButtons(_ dictionary: DictionaryInfo) -> some View {
+        let index = model.dictionaries.firstIndex { $0.id == dictionary.id } ?? 0
+        return HStack(spacing: Spacing.xs) {
+            Button { model.move(dictionary.id, by: -1) } label: { Image(systemName: "arrow.up") }
+                .disabled(index == 0)
+                .accessibilityLabel("Move \(dictionary.title) up")
+                .accessibilityIdentifier("dictionaries.moveUp.\(dictionary.id)")
+            Button { model.move(dictionary.id, by: 1) } label: { Image(systemName: "arrow.down") }
+                .disabled(index == model.dictionaries.count - 1)
+                .accessibilityLabel("Move \(dictionary.title) down")
+                .accessibilityIdentifier("dictionaries.moveDown.\(dictionary.id)")
+        }
+        .buttonStyle(DeckIconButtonStyle())
     }
 }
 

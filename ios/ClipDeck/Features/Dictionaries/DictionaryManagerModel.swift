@@ -63,7 +63,6 @@ final class DictionaryManagerModel {
     func reload() async {
         guard let store else { return }
         do { dictionaries = try await store.dictionaries() } catch { errorMessage = error.localizedDescription }
-        if LaunchFlags.isUITesting { print(String(format: "T-037 diag %.3f reload -> ", Date().timeIntervalSinceReferenceDate) + "\(dictionaries.map(\.id))") }
     }
 
     /// A lookup engine on this model's store, or nil when the store or the bundled deconjugation rules can't be opened.
@@ -75,10 +74,8 @@ final class DictionaryManagerModel {
     // MARK: Order, switch, delete
 
     func move(fromOffsets: IndexSet, toOffset: Int) {
-        let before = dictionaries.map(\.id)
         dictionaries.move(fromOffsets: fromOffsets, toOffset: toOffset)
         let ids = dictionaries.map(\.id)
-        if LaunchFlags.isUITesting { print(String(format: "T-037 diag %.3f onMove from ", Date().timeIntervalSinceReferenceDate) + "\(Array(fromOffsets)) to \(toOffset): \(before) -> \(ids)") }
         write { try await $0.setPriorityOrder(ids) }
     }
 
