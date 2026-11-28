@@ -134,3 +134,4 @@ REVIEWED_AT: ad8c444 (+ uncommitted ios/ClipDeckTests/LookupWebViewTests.swift)
 - The verify run 46159011178 is green: the tester's three LookupWebViewTests pass (JavaScript off, a store that keeps nothing, a script in the page never runs, only about:blank allowed). That was the only missing evidence, and the report has no Must or Should fix, so the verdict is Pass.
 - Ponytail review (net product lines over 150): Ship. Nice to have, moved to T-030a: `makeEngine()` re-reads the bundled deconjugation rules on every lookup, so cache the engine when taps start doing lookups. Comments are 8%, so no comment pass.
 - Could fix moved to T-030a: cancel the lookup Task when ✕ closes the popup (today a slow Debug `-uiTestingLookup` lookup can reopen it).
+- CI: landing run 46168146519 (ca55339, scope=all: loop branch + T-028 + T-029a). Pending, not watched.
