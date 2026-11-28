@@ -189,10 +189,8 @@ final class DictionaryManagerUITests: XCTestCase {
             if !moved { failures += 1 }
             log.append("attempt \(attempt) press \(String(format: "%.3f", start)) released \(String(format: "%.3f", released)) row \(bottom.id) to the top: \(moved ? "moved" : "SNAPPED BACK")")
         }
-        UITestSupport.attachText(log.joined(separator: "
-"), name: "t037-reorder-attempts", to: self)
-        XCTAssertEqual(failures, 0, log.joined(separator: "
-"))
+        UITestSupport.attachText(log.joined(separator: "\n"), name: "t037-reorder-attempts", to: self)
+        XCTAssertEqual(failures, 0, log.joined(separator: "\n"))
     }
 
     @MainActor
