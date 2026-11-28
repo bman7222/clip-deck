@@ -218,35 +218,41 @@ struct SelectableText: UIViewRepresentable {
             attributes[.strokeColor] = UIColor.black
             attributes[.strokeWidth] = -3.0
         }
-        let result = NSMutableAttributedString(string: text, attributes: attributes)
-        if let highlight, highlight.location >= 0, NSMaxRange(highlight) <= result.length {
-            result.addAttribute(.backgroundColor, value: UIColor(Theme.accent).withAlphaComponent(0.35), range: highlight)
-        }
-        return result
+        return NSAttributedString(string: text, attributes: attributes)
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
         let coordinator = context.coordinator
         coordinator.lookup = lookup
         coordinator.tap?.isEnabled = lookup != nil
-        // Setting the text drops a selection, so it is set only when the text or its look changed. A look change on the
-        // same text (the highlight going away as a selection starts) puts the selection back.
+        // Setting the text drops a selection and closes the edit menu, so it is set only when the text or its style
+        // changed; the highlight is changed in place.
         let attributed = attributedString()
+        coordinator.isApplying = true
         if coordinator.applied?.isEqual(to: attributed) != true {
             let selection = view.selectedRange
             let sameText = view.text == attributed.string
             coordinator.applied = attributed
-            coordinator.isApplying = true
+            coordinator.highlighted = nil
             view.attributedText = attributed
             if sameText, selection.length > 0 { view.selectedRange = selection }
-            coordinator.isApplying = false
         }
+        if coordinator.highlighted != highlight {
+            let storage = view.textStorage
+            storage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: storage.length))
+            if let highlight, highlight.location >= 0, NSMaxRange(highlight) <= storage.length {
+                storage.addAttribute(.backgroundColor, value: UIColor(Theme.accent).withAlphaComponent(0.35), range: highlight)
+            }
+            coordinator.highlighted = highlight
+        }
+        coordinator.isApplying = false
         view.accessibilityIdentifier = identifier
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var lookup: SelectableTextLookup?
         var applied: NSAttributedString?
+        var highlighted: NSRange?
         /// True while `updateUIView` sets the text, so the selection changes it causes aren't lookups.
         var isApplying = false
         private(set) var tap: UITapGestureRecognizer?
