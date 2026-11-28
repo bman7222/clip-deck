@@ -124,3 +124,4 @@ REVIEWED_AT: 07c47cd
 - Tolerance: the move attachments of run 46159567593 show exact moves (portrait (16, 564) → (16, 484) for (0, −80); landscape (496, 16) → (416, 56) for (−80, +40)), so `tolerance` is AC-6's 3 pt and the "7 pt lag" comment is gone.
 - Portrait tests fit the smaller area (about 46 pt above the default on the iPhone 17 Pro): `roomyMove` moves up to 6 pt short of the area's top, worked out from the start frame and the reported area, and the top-edge resize drags 30 pt.
 - Could fix (the duplicated private helpers) is left for T-030a, which touches these tests next.
+- CI: run 46170064287 (a4bbc76, only_testing PopupGeometryTests + LookupPopupMoveResizeUITests + LookupPopupUITests). Pending, not watched.
