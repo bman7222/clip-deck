@@ -58,8 +58,8 @@ final class AboutUITests: XCTestCase {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         openInSafari(ffmpeg, safari: safari, app: app)
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "FFmpeg source link opens Safari")
+        // No Safari screenshot: a cold Safari on CI can time it out (run 46177232868); its tree is the evidence.
         attach(text: safari.debugDescription, name: "about-03-safari-ffmpeg-tree")
-        attach(screenshot: safari.screenshot(), name: "about-03-safari-ffmpeg")
 
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
@@ -67,7 +67,6 @@ final class AboutUITests: XCTestCase {
         openInSafari(build, safari: safari, app: app)
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "FFmpegBuild source link opens Safari")
         attach(text: safari.debugDescription, name: "about-04-safari-ffmpegbuild-tree")
-        attach(screenshot: safari.screenshot(), name: "about-04-safari-ffmpegbuild")
     }
 
     /// Added by loop-tester (T-012 round 2): the About screen shows the real app version (0.1.0 from MARKETING_VERSION,
