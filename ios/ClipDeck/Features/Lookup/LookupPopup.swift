@@ -11,13 +11,24 @@ enum LookupPopupState: Equatable {
 
     /// An exact lookup of `text` in the installed dictionaries. Offline: the engine reads only the local store.
     static func resolve(exact text: String, with dictionaries: DictionaryManagerModel) async -> LookupPopupState {
+        await resolve(with: dictionaries, missing: text) { try await $0.lookup(exact: text) }
+    }
+
+    /// A scan of `text` at the character `index` (a tap on a word).
+    static func resolve(scan text: String, at index: String.Index, with dictionaries: DictionaryManagerModel) async -> LookupPopupState {
+        await resolve(with: dictionaries, missing: String(text[index])) { try await $0.scan(text: text, at: index) }
+    }
+
+    private static func resolve(
+        with dictionaries: DictionaryManagerModel, missing: String, query: (LookupEngine) async throws -> LookupResult?
+    ) async -> LookupPopupState {
         await dictionaries.reload()
         guard let engine = dictionaries.makeEngine() else {
             return .failed(dictionaries.errorMessage ?? "The dictionaries couldn't be opened.")
         }
         if dictionaries.dictionaries.isEmpty { return .noDictionaries }
         do {
-            return try await engine.lookup(exact: text).map(LookupPopupState.entries) ?? .noEntries(text)
+            return try await query(engine).map(LookupPopupState.entries) ?? .noEntries(missing)
         } catch {
             return .failed(error.localizedDescription)
         }

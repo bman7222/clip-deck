@@ -41,7 +41,8 @@ enum UITestSeeder {
                 try await TestMediaFactory.makeVideo(at: store.absoluteURL(videoPath), seconds: LaunchFlags.sampleSeconds)
                 let subtitleURL = store.absoluteURL(subtitlePath)
                 try FileManager.default.createDirectory(at: subtitleURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try TestMediaFactory.sampleSRT.write(to: subtitleURL, atomically: true, encoding: .utf8)
+                let srt = LaunchFlags.longLine ? TestMediaFactory.longLineSRT : TestMediaFactory.sampleSRT
+                try srt.write(to: subtitleURL, atomically: true, encoding: .utf8)
                 seeded = true
             } catch {
                 print("UITestSeeder failed (attempt \(attempt)): \(error)")

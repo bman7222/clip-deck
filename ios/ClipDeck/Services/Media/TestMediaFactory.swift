@@ -175,5 +175,22 @@ enum TestMediaFactory {
     またね
 
     """
+
+    /// `-uiTestingLongLine`: the same lines, but 元気ですか stays up from 0:02 to 0:25, so a test can look a word up while
+    /// the video plays (the lines of `sampleSRT` last 1.5 to 2 s, less than one slow tap).
+    static let longLineSRT = """
+    1
+    00:00:00,500 --> 00:00:02,000
+    こんにちは
+
+    2
+    00:00:02,000 --> 00:00:25,000
+    元気ですか
+
+    3
+    00:00:25,000 --> 00:00:28,000
+    またね
+
+    """
 }
 #endif

@@ -1097,3 +1097,9 @@
 - Should fix: portrait popup covers the controls row and centre overlay (PlayerView.swift:238), against spec "every control stays usable"; smallest fix bounds it below the controls, Brent to choose vs a spec change
 - Should fix: UI drag tolerance 10 pt vs AC-6 ±3; check the move-tree attachments in 46159567593 first
 - Files: .loop/tasks/T-029b-popup-move-resize-reset.md (report only, no tests added)
+
+## 2026-11-28 13:12 · loop-frontend · T-030a · round 1 (sonnet)
+- Done: 📄🔍 `player.lookupMode` toggle left of all three Make a Card; `SelectableText` coordinator (tap, selection, highlight, no needless text reset); `LookupPauseRules`, `LookupText`; PlayerView `startLookup`/`closeLookup`; cached engine; `-uiTestingKeepLookupMode`, `-uiTestingLongLine`
+- Left: CI run (nothing compiled). Classes: ClipDeckTests (LookupModeTests), UI LookupModeUITests (shard 4) + LookupPopupUITests, LookupPopupMoveResizeUITests, PlayerLandscapeBehaviourUITests, PlaybackOverlayUITests, MiningFlowUITests
+- Files: ios/ClipDeck/{DesignSystem/Components,Features/Player/PlayerView,Features/Lookup/{LookupMode,LookupPopup},Features/Dictionaries/DictionaryManagerModel,App/{ClipDeckApp,RootView},Services/Media/TestMediaFactory}.swift, ClipDeckTests/LookupModeTests.swift, ClipDeckUITests/{LookupModeUITests,UITestSupport+Lookup}.swift, docs, CLAUDE.md
+- Gotchas: the portrait popup covers the cue rows, so the portrait replace test taps です; long-press word selection and the handle drag are unverified; the panel toggle id is `player.panel.lookupMode`

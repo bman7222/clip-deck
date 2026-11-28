@@ -42,6 +42,10 @@ struct ClipDeckApp: App {
                 UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.portraitKey)
                 UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.landscapeKey)
             }
+            // Lookup Mode (the 📄🔍 toggle) starts off.
+            if !arguments.contains("-uiTestingKeepLookupMode") {
+                UserDefaults.standard.removeObject(forKey: LookupMode.key)
+            }
             if let seed = SubtitleStyle.seedJSON(in: arguments) {
                 UserDefaults.standard.set(SubtitleStyle.seeded(from: seed).json, forKey: SubtitleStyle.storageKey)
             }
@@ -96,6 +100,9 @@ enum LaunchFlags {
         else { return 6 }
         return min(max(seconds, 1), 600)
     }
+    /// `-uiTesting -uiTestingLongLine` (Debug): the sample's second line, 元気ですか, lasts from 0:02 to 0:25 instead of 0:02 to 0:04
+    /// (use it with `-uiTestingSampleSeconds 30`), so a test can tap a word while the video plays.
+    static var longLine: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingLongLine") }
     /// `-uiTesting -uiTestingMKV` (Debug): instead of "Sample Show", import MKV fixture 4 through `EpisodeImporter`
     /// as "MKV Show / Episode 1" with the sample SRT. The fixture folder comes from the CLIPDECK_FIXTURES
     /// environment variable (UI tests forward it through `launchEnvironment`).

@@ -3,9 +3,9 @@ id: T-030a
 title: "Lookup Mode in the player: tap or hold a word"
 lane: frontend
 depends_on: [T-021, T-029b]
-status: todo
-round: 0
-base_sha:
+status: building
+round: 1
+base_sha: 47760ca
 issue: 36
 spec: .loop/specs/player-lookup-timeline.md
 model:
@@ -47,5 +47,38 @@ CI only: the orchestrator pushes, then runs `gh workflow run ios-simulator.yml -
 - To tap one word in a UI test, tap cue row 2 while paused, then tap at a normalised x inside `player.subtitle`. 元気 is the first two of the five characters in 元気ですか, so x ≈ 0.2.
 - Learned: in landscape, use element screenshots and `app.debugDescription`. Known flakes are in CONTEXT.
 
+- Carried over from T-029a and T-029b reviews (orchestrator, 2026-11-28):
+  - Cache the lookup engine: `DictionaryManagerModel.makeEngine()` re-reads the bundled deconjugation rules on every call; taps now do a lookup each, so keep one engine (and rebuild it only if the store changes).
+  - Cancel the lookup Task when ✕ closes the popup (or a new tap replaces it), so a slow lookup can't reopen a closed popup (PlayerView's `-uiTestingLookup` path has this today).
+  - LookupPopupUITests and LookupPopupMoveResizeUITests duplicate small private helpers (openPlayer, popup, popupArea, attach); if you touch them, share them through a `UITestSupport` extension.
+  - In portrait the popup lives on the subtitle list under the controls (Brent, 2026-11-28: keep the controls clear); in landscape it's inside the video column, under the bars and the centre overlay.
+
 ### Out of scope
 - Use for a card (T-030b), lookups in the subtitle list (not planned), the editor (T-031).
+
+## Implementation notes (round 1) · sonnet
+_by loop-frontend · 2026-11-28 13:10_
+- Changed:
+  - **Toggle** (`lookupModeButton` in `PlayerView`): `doc.text.magnifyingglass` in `DeckIconButtonStyle(isActive:)`, label "Lookup Mode", value "On"/"Off", `@AppStorage(LookupMode.key)` = `player.lookupMode`. It sits just left of Make a Card in the portrait row, the landscape bar (both `ViewThatFits` variants and the stacked rows) and the side panel. Ids: `player.lookupMode`; the panel uses `player.panel.lookupMode`, like `player.panel.makeCard`, because the bar and the panel are on screen together (two elements with one id would make `app.buttons[...]` ambiguous). `ClipDeckApp` clears the key on `-uiTesting` launches unless `-uiTestingKeepLookupMode`.
+  - **`SelectableText`** (Components.swift): a `Coordinator` (the text view's delegate) plus `highlight: NSRange?` and `lookup: SelectableTextLookup?`. `updateUIView` keeps the last applied `NSAttributedString` and sets `attributedText` only when the new one isn't `isEqual`; if only the look changed (the highlight clearing as a selection starts) the selection is put back, and `isApplying` keeps that from counting as a selection. One `UITapGestureRecognizer` (enabled only while `lookup != nil`) `require(toFail:)` every double-tap recognizer the text view already has. Character index: `closestPosition(to:)`, then the character box before that gap if the point lies in it (`closestPosition` snaps to a gap between characters, so the tapped character is on one side or the other). A selection of length > 0 reports its trimmed text through `textViewDidChangeSelection`.
+  - **Pure types** (`Features/Lookup/LookupMode.swift`): `LookupPauseRules` (a lookup while playing sets "paused by lookup"; `closed()` returns it and clears it), `LookupText.index(utf16Offset:in:)` and `LookupText.selectedText(in:range:)`, `SelectableTextLookup` (the two callbacks), `LookupMode.key`.
+  - **`PlayerView`**: `startLookup` (cancels the running lookup, pauses a playing video and records it, opens the popup as `.loading` or keeps the old content, then shows the answer; a tap also highlights `result.range` when the line is still the same), `closeLookup(resuming:)` (✕ resumes only if the lookup paused it), the highlight state, and the rules: the `isPlaying` `onChange` closes the popup on false to true when `miningRange == nil`; the scrubber's new `onRelease` closes it; `currentCueIndex` changing clears the highlight. A pause the lookup made doesn't bring the landscape bars up (they would cover the popup's ✕). The `-uiTestingLookup` path now goes through `startLookup` too, so it is cancellable.
+  - **Carried over**: `DictionaryManagerModel.makeEngine()` builds the engine once (the store is a `let`, so there is nothing to invalidate; the engine reads the store on every call). `LookupPopupState.resolve(scan:at:with:)` and `resolve(exact:with:)` share one private path. The lookup `Task` is cancelled by ✕ and by a newer lookup. The shared UI-test helpers went into `UITestSupport+Lookup.swift` (`lookupPopup`, `setLandscapeBars`) and are used by the new class only; `LookupPopupUITests` and `LookupPopupMoveResizeUITests` are untouched, so their private copies stay (the item said "if you touch them").
+  - **Debug flags**: `-uiTestingKeepLookupMode`, and `-uiTestingLongLine` (new, in CLAUDE.md): the sample SRT's 元気ですか runs 0:02 to 0:25 instead of 0:02 to 0:04. The sample's lines last 1.5 to 2 s, less than one slow tap, so no test could tap a word of a playing video without it.
+- Files:
+  - New: `ios/ClipDeck/Features/Lookup/LookupMode.swift`; `ios/ClipDeckTests/LookupModeTests.swift`; `ios/ClipDeckUITests/LookupModeUITests.swift`; `ios/ClipDeckUITests/UITestSupport+Lookup.swift`.
+  - Edited: `ios/ClipDeck/DesignSystem/Components.swift`, `Features/Player/PlayerView.swift`, `Features/Lookup/LookupPopup.swift`, `Features/Dictionaries/DictionaryManagerModel.swift`, `App/ClipDeckApp.swift`, `App/RootView.swift`, `Services/Media/TestMediaFactory.swift`; `CLAUDE.md`, `docs/{DESIGN,PRODUCT_SPEC,ARCHITECTURE,DEVELOPMENT}.md`.
+- Checked: nothing compiled (Windows). Read every API by hand; scanned the changed Swift files for lines with an odd number of `"` (only the two triple-quoted SRT blocks); worked every `LookupModeTests` expectation through by hand (the mutating calls are read into a `let` first, per CONTEXT).
+- Covered by: unit `LookupModeTests` (ClipDeckTests); UI `LookupModeUITests` (a new class, so shard 4). `LookupPopupUITests`, `LookupPopupMoveResizeUITests` (shared popup code now has `startLookup`), `PlayerLandscapeBehaviourUITests`, `PlaybackOverlayUITests` and `MiningFlowUITests` re-run through the changed bars and the changed `SelectableText`; `SubtitleStyle*` and `MoveText*` classes use `SelectableText`.
+- Not verified here (needs the CI compile and run):
+  - `UITextView.gestureRecognizers` holding the text view's double-tap recognizer at `makeUIView`. If it doesn't, the single tap fires at once and a double-tap looks up the tapped word, then the selected word (the selection lookup replaces it). Not harmful, but the "waits for the double-tap to fail" part would be untrue.
+  - That `UITextView.firstRect(for:)` of one character returns that character's box (the half-of-the-character fix).
+  - Whether iOS's press and hold on 元気ですか selects exactly 元気 (the test expects the popup to read "元気 げんき"), and whether a touch at the right edge of that selection grabs its end handle (`checkHold` drags from 0.4 of the line's width to 0.75).
+  - That `String.rangeOfComposedCharacterSequence(at:)` is available on `StringProtocol` in this SDK (it is a Foundation method).
+- Tester, look at:
+  - **Portrait replace uses です, not こんにちは**: the portrait popup lies on the cue list and is 260 pt of its ~310 pt, so the cue rows are under it and `showLine` can't tap them while it is open. The portrait test asserts the value changes from "元気 げんき" (to "です", or to "No entries for …" if NLTokenizer joins です to 元気); landscape opens the side panel and replaces with こんにちは as the AC says.
+  - **Playing tests** use `-uiTestingLongLine -uiTestingSampleSeconds 30` (the line stays up 23 s). `play()` reads the state first and taps only a "Paused" button, so a late tap is never repeated. In landscape every read shows the bars again if they hid.
+  - **Highlight**: only a screenshot of the line (`lookup-mode-highlight-*`) shows it; no assertion reads the background.
+  - **Lookup pause and the bars**: in landscape a lookup pause leaves the bars hidden; ✕ and the play button are reached by a tap on the video first.
+  - **Selection and re-renders**: the popup opening re-renders the line; `updateUIView` must not reset the text (the attributes are equal), or the selection would drop. Look at `lookup-mode-selection-*` and `lookup-mode-selection-tree`.
+- Gotchas: tap with Lookup Mode on and no dictionaries gives "No dictionaries yet" and still pauses the video (the lookup ran). A popup opened by the Debug flag has no pause to undo, so ✕ doesn't resume.

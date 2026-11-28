@@ -79,7 +79,7 @@ Subtitles default to the system font (Hiragino Sans for Japanese), bold, with a 
 - `ErrorBanner`: a red-tinted inline message with an optional fix action.
 - `ImportProgressView`: "Converting… n%" in bold rounded type with monospaced digits, an aqua bar and a red Cancel, plus "Keep Clip Deck open until it finishes." Shared by the upload sheet and Missing video.
 - `Toast`: a dark capsule confirmation at the bottom ("Card saved. 3 cards waiting to sync.").
-- `SelectableText`: outlined or plain selectable text for subtitles (Look Up).
+- `SelectableText`: outlined or plain selectable text for subtitles (Look Up). With Lookup Mode on it also reports a single tap and a selection, and can draw a highlight behind a range (see "Lookup Mode").
 - Empty states use `ContentUnavailableView` with a single action.
 
 ## Subtitle style menu
@@ -121,11 +121,11 @@ Both orientations show a centred overlay on the video, like a normal video playe
 
 **Bar play/pause colour rule:** the bar's `player.playPause` is plain (Shell fill, Ink glyph) while playing and aqua while paused (`DeckIconButtonStyle(isActive: !isPlaying)`). Its accessibility value is "Playing" or "Paused"; its label stays "Play" or "Pause". The ±5 s skips are not in any bar.
 
-**Bar order** (later buttons are inserted at the marked places): portrait `⏯ ±0.0s Subs Aa ✥A [↺📄]` then Make a Card on its own row; landscape `⏯ ±0.0s Subs Aa ✥A [↺📄] … Make a Card` with three `ViewThatFits` variants (full label, icon-only Make a Card, two rows).
+**Bar order** (later buttons are inserted at the marked places): portrait `⏯ ±0.0s Subs Aa ✥A [↺📄]` then `📄🔍` and Make a Card on their own row; landscape `⏯ ±0.0s Subs Aa ✥A [↺📄] … 📄🔍 Make a Card` with three `ViewThatFits` variants (full label, icon-only Make a Card, two rows).
 
 ## Dictionary popup
 
-A panel over the player that shows a word's dictionary entries, offline (`LookupPopupView`, `lookup.popup`). Built in T-029a; for now only the Debug flag `-uiTestingLookup <text>` opens it (tapping words comes in T-030a). T-029b added moving, resizing and the reset button.
+A panel over the player that shows a word's dictionary entries, offline (`LookupPopupView`, `lookup.popup`). Built in T-029a. T-029b added moving, resizing and the reset button; T-030a opens it from Lookup Mode (below). The Debug flag `-uiTestingLookup <text>` still opens it on an exact lookup.
 
 - **Look:** a Panel-coloured card with `Radius.panel` corners, a thin InkSoft outline and a soft shadow. A native top row holds the move handle (`lookup.popup.move`, top left, an arrows glyph on a Shell chip), Use for a card (`lookup.popup.useForCard`, shown only when a handler is given; none yet) and ✕ (`lookup.popup.close`, a `DeckIconButtonStyle`, label "Close dictionary"). Under it is one scrolling web view.
 - **Web view content:** the headword at 1.7 em with its reading as furigana (kana the word and reading share at the start and end stay outside the ruby); the conjugation reasons in small InkSoft type ("past · negative"); frequency badges (Shell chip, dictionary title in Ink, value in InkSoft); then one section per dictionary in priority order, headed by its title in the accent colour. Tags show as small Shell chips. Several definitions in one dictionary are numbered. Text follows Dynamic Type (`font: -apple-system-body`) and the colours are the Theme tokens, resolved for the current light or dark mode when the page is built.
@@ -137,6 +137,17 @@ A panel over the player that shows a word's dictionary entries, offline (`Lookup
 - **Memory:** the frame is kept per orientation in UserDefaults as JSON (`lookup.popupFrame.portrait`, `lookup.popupFrame.landscape`), written when a drag ends and clamped to the area every time it is drawn. `-uiTesting` launches clear both unless `-uiTestingKeepLookupPopup` is passed.
 - **Reset:** ↺📄 (`player.lookupReset`, a reset arrow beside a document in `DeckIconButtonStyle`, label "Reset dictionary position and size") sits right after ✥A in the portrait row and in every landscape variant, and shows only while a popup is open. It clears the current orientation's remembered frame, which puts the popup back at the default size and place.
 - **Accessibility:** the popup is one container labelled "Dictionary", and its value is the top entry's "expression reading". The handle is a button ("Move dictionary") with the custom actions Move up, down, left and right (40 pt each); resizing by VoiceOver is not offered, and ↺📄 puts the default back.
+
+## Lookup Mode
+
+The 📄🔍 toggle turns the subtitle line on the video into a dictionary lookup. It is one setting (`player.lookupMode` in the standard defaults, kept across launches) with three buttons that share it.
+
+- **Toggle:** `doc.text.magnifyingglass` in `DeckIconButtonStyle`, plain while off and aqua while on; label "Lookup Mode", value "On" or "Off". It sits immediately left of Make a Card in the portrait row (`player.lookupMode`), the landscape bar (`player.lookupMode`) and the side panel (`player.panel.lookupMode`, like `player.panel.makeCard`). `-uiTesting` launches clear it unless `-uiTestingKeepLookupMode` is passed.
+- **Off:** the line is plain selectable text, as before (iOS Look Up in the edit menu).
+- **Tap a word:** one tap (it waits for the text view's double-tap to fail) finds the character under the finger, scans the line there, highlights the matched word (`Theme.accent` at 35 % behind the text), pauses a playing video and opens the popup or replaces its content. A tap that finds nothing shows "No entries for <the tapped character>". A tap elsewhere on the video still shows or hides the controls. In landscape, a pause the lookup made does not bring the bars up, so they don't cover the popup.
+- **Press and hold:** the normal iOS selection handles. Every change of the selection runs an exact lookup of the selected text and updates the popup (the highlight goes away; the selection stays). The video pauses if it is playing. Copy and Look Up stay in the edit menu.
+- **Closing:** ✕ closes the popup and clears the highlight, and resumes the video only when the lookup paused it. A video the user had paused stays paused. Playback the user starts (the centre or bar play button, or lifting the scrubber) closes the popup and leaves the video as it is. The recording playback of Make a Card does not close it. The highlight also clears when the line changes. A lookup that is still running is cancelled by a newer one and by ✕.
+- **Not in Move-Text:** while the Move-Text menu is open the line is only a draggable outline, so it does no lookups.
 
 ## Screens
 

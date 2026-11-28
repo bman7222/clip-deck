@@ -175,9 +175,17 @@ struct SelectableText: UIViewRepresentable {
     var hugsWidth = false
     /// Set on the UITextView itself so UI tests can find it.
     var identifier: String?
+    /// Drawn behind these characters (UTF-16, a lookup's matched word). Ignored when it doesn't fit the text.
+    var highlight: NSRange?
+    /// Non-nil turns Lookup Mode on: a single tap and a selection report to it. Nil leaves the line as plain selectable text.
+    var lookup: SelectableTextLookup?
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
+        view.delegate = context.coordinator
+        context.coordinator.installTap(on: view)
         view.isEditable = false
         view.isSelectable = true
         view.isScrollEnabled = false
@@ -209,12 +217,74 @@ struct SelectableText: UIViewRepresentable {
             attributes[.strokeColor] = UIColor.black
             attributes[.strokeWidth] = -3.0
         }
-        return NSAttributedString(string: text, attributes: attributes)
+        let result = NSMutableAttributedString(string: text, attributes: attributes)
+        if let highlight, highlight.location >= 0, NSMaxRange(highlight) <= result.length {
+            result.addAttribute(.backgroundColor, value: UIColor(Theme.accent).withAlphaComponent(0.35), range: highlight)
+        }
+        return result
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
-        view.attributedText = attributedString()
+        let coordinator = context.coordinator
+        coordinator.lookup = lookup
+        coordinator.tap?.isEnabled = lookup != nil
+        // Setting the text drops a selection, so it is set only when the text or its look changed. A look change on the
+        // same text (the highlight going away as a selection starts) puts the selection back.
+        let attributed = attributedString()
+        if coordinator.applied?.isEqual(to: attributed) != true {
+            let selection = view.selectedRange
+            let sameText = view.text == attributed.string
+            coordinator.applied = attributed
+            coordinator.isApplying = true
+            view.attributedText = attributed
+            if sameText, selection.length > 0 { view.selectedRange = selection }
+            coordinator.isApplying = false
+        }
         view.accessibilityIdentifier = identifier
+    }
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var lookup: SelectableTextLookup?
+        var applied: NSAttributedString?
+        /// True while `updateUIView` sets the text, so the selection changes it causes aren't lookups.
+        var isApplying = false
+        private(set) var tap: UITapGestureRecognizer?
+
+        func installTap(on view: UITextView) {
+            let recognizer = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
+            recognizer.isEnabled = false
+            view.addGestureRecognizer(recognizer)
+            // The single tap waits for the text view's own double-tap (it selects a word) to fail.
+            for other in view.gestureRecognizers ?? [] where (other as? UITapGestureRecognizer)?.numberOfTapsRequired == 2 {
+                recognizer.require(toFail: other)
+            }
+            tap = recognizer
+        }
+
+        @objc private func tapped(_ recognizer: UITapGestureRecognizer) {
+            guard let lookup, let view = recognizer.view as? UITextView,
+                  let offset = Self.characterOffset(at: recognizer.location(in: view), in: view),
+                  let index = LookupText.index(utf16Offset: offset, in: view.text)
+            else { return }
+            view.selectedTextRange = nil
+            lookup.onTap(index)
+        }
+
+        func textViewDidChangeSelection(_ view: UITextView) {
+            guard !isApplying, let lookup, let selected = LookupText.selectedText(in: view.text, range: view.selectedRange) else { return }
+            lookup.onSelect(selected)
+        }
+
+        /// The UTF-16 offset of the character under `point`. `closestPosition` snaps to the nearest gap between two
+        /// characters, so when the point lies in the box of the character before that gap, that one was tapped.
+        private static func characterOffset(at point: CGPoint, in view: UITextView) -> Int? {
+            guard let gap = view.closestPosition(to: point) else { return nil }
+            let offset = view.offset(from: view.beginningOfDocument, to: gap)
+            guard offset > 0, let before = view.position(from: gap, offset: -1),
+                  let previous = view.textRange(from: before, to: gap)
+            else { return offset }
+            return view.firstRect(for: previous).contains(point) ? offset - 1 : offset
+        }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
