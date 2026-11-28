@@ -1103,3 +1103,9 @@
 - Left: CI run (nothing compiled). Classes: ClipDeckTests (LookupModeTests), UI LookupModeUITests (shard 4) + LookupPopupUITests, LookupPopupMoveResizeUITests, PlayerLandscapeBehaviourUITests, PlaybackOverlayUITests, MiningFlowUITests
 - Files: ios/ClipDeck/{DesignSystem/Components,Features/Player/PlayerView,Features/Lookup/{LookupMode,LookupPopup},Features/Dictionaries/DictionaryManagerModel,App/{ClipDeckApp,RootView},Services/Media/TestMediaFactory}.swift, ClipDeckTests/LookupModeTests.swift, ClipDeckUITests/{LookupModeUITests,UITestSupport+Lookup}.swift, docs, CLAUDE.md
 - Gotchas: the portrait popup covers the cue rows, so the portrait replace test taps です; long-press word selection and the handle drag are unverified; the panel toggle id is `player.panel.lookupMode`
+
+## 2026-11-28 14:38 · loop-tester · T-030a · round 1
+- Verdict: Blocked, NEEDED verify-only pass of SelectableTextLookupTests (double-tap requirement) + LookupModeTesterUITests (edit menu, scrubber close, recording keeps popup)
+- No Must/Should fix; Could fix: installTap before text view configuration, highlight on sample/after mode off, lookup during recording ends the preview
+- AC-6 portrait です deviation accepted; engine cache safe (store is a let); -uiTestingLongLine Debug-only
+- Files: ios/ClipDeckTests/SelectableTextLookupTests.swift, ios/ClipDeckUITests/LookupModeTesterUITests.swift (tests only, uncommitted)

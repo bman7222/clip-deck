@@ -87,3 +87,46 @@ _by loop-frontend · 2026-11-28 13:10_
 - +234/-20 product lines across 8 Swift files, comments 18%: ponytail review and a comment pass after a Pass. Builder checks: odd-quote scan, hand-worked LookupModeTests.
 - This branch started from T-029b 47760ca, before T-028's reorder test fix; that 3-line test change is taken (3a50580) so the run doesn't trip on the old drop point. T-030a lands later as a patch of its own diff onto the loop branch.
 - CI: run 46174294333 (3a50580, scope=tests: every test, no IPA). Pending, not watched.
+
+## Test report (round 1)
+_by loop-tester · 2026-11-28 14:38_
+
+Reviewed `git diff 47760ca HEAD` (minus 3a50580). Evidence: CI 46174294333 as relayed by the orchestrator (LookupModeTests, all 12 LookupModeUITests and the regression classes green; the one red test, DictionaryManagerUITests reorder, is pre-existing, T-037). Nothing compiled here. Attachments not opened.
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-1 toggle left of all three Make a Card, one shared state, kept across launches, cleared on -uiTesting unless keep flag | Pass | testToggleSitsLeftOfMakeCard…Portrait/Landscape (bar, panel, sync both ways), testTheToggleSurvivesARelaunchOnlyWithTheKeepFlag (46174294333). Panel id is `player.panel.lookupMode` (two elements on screen together; matches `player.panel.makeCard`), documented in DESIGN.md. Aqua look: code only |
+| AC-2 coordinator, attributedText set only when text/style changes, selection survives re-renders; off = as today | Pass | testHolding…Portrait/Landscape: the handle drag after the popup opened changed the popup, so the selection survived that re-render. Off: SubtitleStyle*/MoveText*/MiningFlow green. Restore-after-highlight-clear path: decided by the new LookupModeTesterUITests.testHoldAfterATapShowsCopyAndLookUp |
+| AC-3 tap waits for double-tap to fail; index, scan, highlight, pause, popup; "No entries"; tap elsewhere toggles overlay | Blocked | testTapOpensReplacesAndCloses…, testALookupPausesAPlayingVideo… green. Not proven: the `require(toFail:)` (installTap runs before isEditable/isSelectable; whether a 2-tap recognizer exists then is decided by new SelectableTextLookupTests.theSingleTapWaitsForADoubleTapTheTextViewStillHas). Highlight: only the `lookup-mode-highlight-*` screenshots (not opened, Unverified). "No entries": code only |
+| AC-4 hold → handles, each selection change looks up, pauses if playing, Copy/Look Up stay | Blocked | Hold + drag green both orientations. Copy and Look Up: new testHoldShowsCopyAndLookUp / testHoldAfterATapShowsCopyAndLookUp. Pause-on-selection while playing: same `startLookup` path as the tap (code only) |
+| AC-5 ✕ closes, clears, resumes only if lookup paused; user play/scrubber release closes; recording playback doesn't; highlight clears on line change | Blocked | ✕ resume / stay paused and play-closes: green. Scrubber release: new testAScrubberReleaseClosesThePopup. Recording keeps popup: new testMakeACardRecordingKeepsThePopup (traced: miningRange set at PlayerView.swift:1017 before playSegment). Highlight on line change: code only (onChange currentCueIndex) |
+| AC-6 tests + docs | Pass (with deviation) | LookupModeTests (pause rules, index, selection) and LookupModeUITests both orientations. Deviation accepted: portrait "replace" taps です on the same line, because the portrait popup covers the cue rows (Brent's 2026-11-28 placement); landscape taps こんにちは as written. DESIGN/PRODUCT_SPEC/ARCHITECTURE/DEVELOPMENT/CLAUDE.md updated |
+| Carried: cached engine | Pass | `store` is a `let` (DictionaryManagerModel.swift:34), so there is nothing to invalidate; the engine reads the store per call. LookupPopup tests green |
+| Carried: Task cancelled on ✕ / new lookup | Pass (traced) | closeLookup and startLookup cancel; the check-and-set after the await runs on the main actor, so a cancelled task can't write `lookup` |
+| Carried: shared UI helpers | Pass | `UITestSupport+Lookup.swift`; the old classes weren't touched, so the "if you touch them" condition doesn't apply |
+| `-uiTestingLongLine` Debug/uiTesting only | Pass | `LaunchFlags.longLine` requires `-uiTesting`; `longLineSRT` and `UITestSeeder` are inside `#if DEBUG` |
+
+### Findings
+Could fix
+Where: ios/ClipDeck/DesignSystem/Components.swift:188 (`installTap` before `isEditable = false` / `isSelectable = true`)
+Problem: the double-tap recognizers are collected before the text view is configured; if UIKit installs or replaces them on configuration or on window attach, `require(toFail:)` never takes. Pending the new unit test; if it fails, this becomes Must fix (AC-3). Fix: install the tap last in makeUIView, or in `didMoveToWindow`/first `updateUIView`.
+Proof: Read it.
+
+Could fix
+Where: ios/ClipDeck/Features/Player/PlayerView.swift:688
+Problem: `highlight: lookupHighlight` is passed to the Move-Text sample and stays on after Lookup Mode is turned off, until the line changes.
+Proof: Read it. Fix: pass the highlight only when `lookup` is non-nil.
+
+Could fix
+Where: ios/ClipDeck/Features/Player/PlayerView.swift:932
+Problem: a lookup during Make a Card's recording playback calls `model.pause()`, which ends the preview segment early (`finishSegment`) and marks it "paused by lookup", so ✕ then starts normal playback.
+Proof: Read it (PlayerModel.pause → finishSegment). Fix: skip the pause when `miningRange != nil`.
+
+```text
+VERDICT: Blocked
+SPEC: AC-1, AC-2, AC-6 and the carried items met; AC-3, AC-4, AC-5 partly (each remaining part has a named test)
+CHECKS_RUN: CI 46174294333 (relayed): 63/64 in shard 4, only failure pre-existing reorder snap-back (T-037); shards 1-3 green. Nothing run locally (Windows). The new tests have not run, and the revert-to-fail step was not done (no compiler here)
+NEEDED: verify-only pass: ClipDeckTests/SelectableTextLookupTests and ClipDeckUITests/LookupModeTesterUITests (only_testing)
+UNVERIFIED: highlight colour (lookup-mode-highlight-* screenshots), real device + real JMdict, VoiceOver, airplane mode
+REVIEWED_AT: ca74c53
+```
