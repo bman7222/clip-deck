@@ -29,3 +29,4 @@ The order is the lookup priority, so a reorder that quietly undoes itself leaves
 - Diagnostic round 1 (orchestrator): `-uiTesting`-only prints with `Date().timeIntervalSinceReferenceDate` (the same clock as the xcresult Activities) in `move(fromOffsets:toOffset:)`, in `reload()`, and `Self._printChanges()` in `DictionariesView.body`; a temporary test drags the bottom row to the top 10 times in one launch and records each attempt.
 - CI: diagnostic run 46181841080 (32aef6a): the test target failed to build. My edit had put a real line break inside two `log.joined(separator: "
 ")` literals ("unterminated string literal"). Fixed; the odd-quote scan now runs on every changed Swift file before a push.
+- CI: diagnostic run 46182730121 (only_testing DictionaryManagerUITests + AboutUITests). Pending, not watched.
