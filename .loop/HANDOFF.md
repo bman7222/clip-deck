@@ -1097,3 +1097,9 @@
 - Should fix: portrait popup covers the controls row and centre overlay (PlayerView.swift:238), against spec "every control stays usable"; smallest fix bounds it below the controls, Brent to choose vs a spec change
 - Should fix: UI drag tolerance 10 pt vs AC-6 ±3; check the move-tree attachments in 46159567593 first
 - Files: .loop/tasks/T-029b-popup-move-resize-reset.md (report only, no tests added)
+
+## 2026-11-28 · loop-tester · T-029b · round 3
+- Verdict: Fail on docs only. Both round-2 findings fixed (portrait popup on `CuePanel`, can't cover controls; tolerance 3 pt, green in 46170064287)
+- Should fix: stale docs, ARCHITECTURE.md:214 (portrait area "the safe area") and DEVELOPMENT.md ("within 10 pt")
+- Could fix: LookupPopupPlacement.swift:9 comment, LookupPopupUITests "safe area" wording, spec line 185
+- Files: .loop/tasks/T-029b-popup-move-resize-reset.md (report only, no tests added)

@@ -125,3 +125,44 @@ REVIEWED_AT: 07c47cd
 - Portrait tests fit the smaller area (about 46 pt above the default on the iPhone 17 Pro): `roomyMove` moves up to 6 pt short of the area's top, worked out from the start frame and the reported area, and the top-edge resize drags 30 pt.
 - Could fix (the duplicated private helpers) is left for T-030a, which touches these tests next.
 - CI: run 46170064287 (a4bbc76, only_testing PopupGeometryTests + LookupPopupMoveResizeUITests + LookupPopupUITests). Pending, not watched.
+
+## Test report (round 3)
+_by loop-tester · 2026-11-28_
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-1 handle top left, drag moves live | Pass | `testHandleMovesThePopupAndStaysInside{Portrait,Landscape}` at 3 pt, green in 46170064287 |
+| AC-2 edge zones resize; min = default; max = area | Pass | `PopupGeometryTests` green in 46167978055 and 46170064287; UI `testEdgesResizeThePopupWithinItsLimits*` green (portrait top edge +30) |
+| AC-3 bounds, re-clamp, corner, pure `PopupGeometry` | Pass (portrait area narrowed to the subtitle list by Brent, 2026-11-28) | unit tests green; far-off-screen drag UI test green with the new area |
+| AC-4 per-orientation JSON, keep flag | Pass | relaunch and rotation UI tests green in 46170064287 |
+| AC-5 ↺📄 placement, only while open, restores default | Pass | reset UI tests green; portrait default still 16 pt in, full width less 32, bottom 16 pt above the bottom safe area (`testPortraitDefaultFrameAndPlayPauseStaysHittable` green; portrait layout isn't `ignoresSafeArea`, `CuePanel` is full width and ends at the safe area) |
+| AC-6 unit + UI tests (±3 pt), DESIGN.md | Pass | `tolerance = 3`, green in 46170064287; DESIGN.md:135-136 updated |
+| Feel on Brent's iPhone | Unverified | needs device |
+
+Round 2 findings: both fixed. Portrait popup is an overlay on `CuePanel`, its `GeometryReader` area is the list, and every frame is clamped into it, so the video, controls row, Make a Card and ↺📄 (all above the list in the VStack) can't be under it at any size. Landscape is unchanged (bars and centre overlay above it). Tolerance is 3 pt and passed.
+
+### Findings
+Should fix
+Where: docs/ARCHITECTURE.md:214, docs/DEVELOPMENT.md (LookupPopupMoveResizeUITests line)
+Problem: stale after round 3. ARCHITECTURE says the portrait area is "the safe area (portrait, an overlay on the portrait layout)"; DEVELOPMENT says the handle moves "within 10 pt, the XCUITest drag lag".
+Fix: "the subtitle list (portrait, an overlay on `CuePanel`, so the video and controls are never under it)"; "within 3 pt".
+
+Could fix
+Where: ios/ClipDeck/Features/Lookup/LookupPopupPlacement.swift:9 (doc comment "or the safe area (portrait)"); ios/ClipDeckUITests/LookupPopupUITests.swift:113,124,130 ("safe area" wording); .loop/specs/player-lookup-timeline.md:185 ("portrait lets it use the whole screen")
+Fix: same wording change; no behaviour.
+
+Could fix
+Where: ios/ClipDeckUITests/LookupPopupMoveResizeUITests.swift
+Problem: nothing asserts the portrait area starts below `player.lookupReset`; it holds by layout only. One `XCTAssertGreaterThanOrEqual(area.minY, app.buttons["player.lookupReset"].frame.maxY)` in a portrait test would pin it. Plus the duplicated helpers (left for T-030a).
+
+```text
+VERDICT: Fail
+SPEC: AC-1..AC-6 met; both round-2 Should fix resolved; stale docs (ARCHITECTURE, DEVELOPMENT) from round 3
+CHECKS_RUN: none locally (Swift can't build on Windows); CI 46170064287 and 46167978055 green (read by orchestrator)
+UNVERIFIED: drag/resize feel on iPhone
+REVIEWED_AT: 47760ca
+```
+
+### Landing changes · orchestrator
+- The round 3 report's Should fix was two stale doc lines, so this is folded into landing instead of another round (round 3 = max_fix_rounds): ARCHITECTURE.md now says the portrait area is the subtitle list (an overlay on `CuePanel`), and DEVELOPMENT.md says the handle moves within 3 pt.
+- Could fix done too: the LookupPopupPlacement comment, the "safe area" wording in LookupPopupUITests, the spec's Bounds line (records Brent's 2026-11-28 choice), and `checkResetVisibility` now asserts that the portrait area starts below ↺📄 and Make a Card. The landing run proves the new assertion.

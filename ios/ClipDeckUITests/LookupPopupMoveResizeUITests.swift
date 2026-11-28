@@ -323,6 +323,10 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         if landscape { setBars(app, shown: true) }
         XCTAssertTrue(reset.waitForExistence(timeout: 10), "↺📄 shows while the popup is open")
         XCTAssertTrue(app.buttons["player.moveText"].exists, "It sits in the bar with ✥A")
+        if !landscape {
+            let controlsBottom = max(reset.frame.maxY, app.buttons["player.makeCard"].frame.maxY)
+            XCTAssertGreaterThanOrEqual(popupArea(app).minY, controlsBottom, "The portrait popup's area starts below the controls")
+        }
         if landscape { setBars(app, shown: false) }
 
         let close = app.buttons["lookup.popup.close"]
