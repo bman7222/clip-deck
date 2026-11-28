@@ -3,7 +3,7 @@ id: T-030b
 title: "Lookup Mode in the player: Use for a card"
 lane: frontend
 depends_on: [T-030a]
-status: building
+status: testing
 round: 1
 base_sha: af8e5e4
 issue: 37
@@ -72,3 +72,7 @@ _by loop-frontend · 2026-11-28 15:40_
   - The Definition leaves out dictionary tags (like "adj-na") and term tags; the senses only, as AC-2 reads.
   - After Use for a card, if the lookup had paused a playing video, ✕ still resumes it (`pausedByLookup` stays set); only ✕ during the recording itself is ignored.
   - A card recorded from Use for a card keeps the line that was current when the button was tapped (`cueForCard`), which can differ from the word's line if the video moved on; a lookup pauses, so normally it is the same.
+
+### Orchestrator gate (round 1)
+- +87 product lines, comments 12.6%: no ponytail review (under 150); a comment pass after a Pass. Odd-quote scan of the 10 changed Swift files: clean.
+- CI: run 46182797318 (scope=tests: every test). Pending, not watched.
