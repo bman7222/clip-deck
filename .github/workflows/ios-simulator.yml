@@ -49,8 +49,8 @@ jobs:
         env:
           ONLY_TESTING: ${{ inputs.only_testing }}
         run: |
-          SHARD1_UI="SubtitleStyleCardTesterUITests SubtitleFontTesterUITests SubtitleFontUITests MiningFlowUITests PlaybackOverlayUITests SubtitleAvoidOverlayUITests"
-          SHARD2_UI="AboutUITests SubtitleStyleUITests PlayerLandscapeBehaviourUITests"
+          SHARD1_UI="SubtitleStyleCardTesterUITests SubtitleFontTesterUITests SubtitleFontUITests MiningFlowUITests PlaybackOverlayUITests SubtitleAvoidOverlayUITests PlaybackOverlayTesterUITests"
+          SHARD2_UI="AboutUITests SubtitleStyleUITests PlayerLandscapeBehaviourUITests LookupPopupMoveResizeUITests"
           SHARD3_UI="MoveTextUITests MoveTextTesterUITests SubtitleStyleSheetTesterUITests SubtitleStyleCardUITests"
           only1="ClipDeckTests"; only2=""; only3=""; skip4="ClipDeckTests"
           for c in $SHARD1_UI; do only1="$only1 ClipDeckUITests/$c"; skip4="$skip4 ClipDeckUITests/$c"; done
