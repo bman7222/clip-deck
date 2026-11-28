@@ -3,7 +3,7 @@ id: T-031
 title: Lookup in Make a Card
 lane: frontend
 depends_on: [T-030b]
-status: building
+status: testing
 round: 1
 base_sha: e7a0e44
 issue: 38
@@ -67,3 +67,7 @@ _by loop-frontend · 2026-11-28 18:35_
   - Use for a card replaces Word and Definition even when the entry has no senses (Definition becomes empty), the same text the player's button seeds.
   - There is no ↺📄 reset in the editor: the player's one lives in its control bar and the task didn't ask for another.
   - The editor's popup orientation follows the vertical size class (compact = landscape on iPhone), not the screen's width and height.
+
+### Orchestrator gate (round 1)
+- +132/-47 product lines (net 85), comments 13.6%: no ponytail review; a comment pass after a Pass. Odd-quote scan of the 8 changed Swift files: clean. `start { … }` binds its trailing closure to `query` (SE-0286 skips the defaulted `isCurrent`).
+- CI: run 46202416886 (scope=tests: every test). Pending, not watched.
