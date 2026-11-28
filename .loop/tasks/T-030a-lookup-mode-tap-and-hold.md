@@ -138,3 +138,4 @@ REVIEWED_AT: ca74c53
 
 ## Fix round 3 · orchestrator
 - `SelectableText` builds its attributed text without the highlight and replaces `attributedText` only when the text or its style changes. The highlight is added or removed in place on `textStorage` (the coordinator remembers the applied range), so a selection and its edit menu survive the highlight going away.
+- CI: run 46192286513 (only_testing SelectableTextLookupTests + LookupModeUITests + LookupModeTesterUITests). Pending, not watched.
