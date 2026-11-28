@@ -80,4 +80,4 @@ _by loop-frontend · 2026-11-28 15:40_
 ## Fix round 2 · orchestrator
 - Merged T-030a rounds 2 and 3 (tap installed last; highlight changed in place). LookupPopupUITests now expects Use for a card on an entry.
 - CI: run 46192341412 (74a92fd): shards 1 and 2 green (T-030a's fixes work here). Shard 3, 36 of 37: `MoveTextUITests.testDraggingTheOutlineMovesTheLinePortrait` moved the line 64.7 pt for an 80 pt drag (a fast-drag start loss). Shard 4 hit the 60 min job limit. Both fixed on the loop branch (4ce0e45 moves two long classes out of shard 4; 6060d5e drags the outline slowly with a hold) and cherry-picked here.
-- CI: run 46198193053 (scope=tests: every test, rebalanced shards). Pending, not watched.
+- CI: run 46198193053 (fcb5fa3, scope=tests, rebalanced shards): all four shards green.
