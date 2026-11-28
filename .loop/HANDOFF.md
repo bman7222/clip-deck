@@ -1074,3 +1074,30 @@
 ## 2026-11-28 · orchestrator · T-027 landed
 - Done: T-027 (landing run 46150712016 all green: the first full run with T-025, T-036 and T-027 together)
 - Open: T-028's reorder drag (round 3, run 46153784207). T-029a starts on its own branch from the loop branch with T-028's branch merged in, since it needs T-028's fixtures and `-uiTestingDictionary`
+## 2026-11-28 · loop-frontend · T-028 · round 1 (sonnet)
+- Done: Dictionaries sheet + `DictionaryManagerModel` (import, JMdict download, order, switch, delete, sources), Library button, About link, `-uiTestingDictionary`
+- Left: CI run (not compiled); classes: ClipDeckTests (DictionaryManagerModelTests), DictionaryManagerUITests, AboutUITests
+- Files: ios/ClipDeck/Features/Dictionaries/*, App/{ClipDeckApp,RootView}.swift, LibraryView, AboutView, DictionaryStore (`enabled` now var), 2 test files, make-test-media.sh, CLAUDE.md, docs
+- Gotchas: reorder needs the Reorder button; make-test-media.sh now copies the dictionary zips into build/fixtures/dictionaries
+
+## 2026-11-28 · loop-tester · T-028 · round 3
+- Verdict: Pass on 3ba9352 (product = 5416fa7). Evidence: CI 46157296089 (UI 7/7) and 46155569943 (ClipDeckTests 100 %)
+- Download (https constant, temp file deleted in defer, silent cancel), SourceAccess import, DEBUG-only seeder, temp DB under -uiTesting and the CLAUDE.md network note all check out
+- Could fix: a failed write's reload runs before the queued writes; late progress hops; no https check on the redirect
+- Watch: the reorder test has passed once with the inside-row-1 drop; Brent checks the real JMdict download and import on the iPhone
+
+## 2026-11-28 09:36 · loop-frontend · T-029a · round 1 (sonnet)
+- Done: `GlossaryHTML` (safe HTML), `LookupPage`, `LookupPopupView` + WKWebView (JS off, about:blank only), `LookupPopupPlacement`, `-uiTestingLookup`, `popup-frequency` fixture
+- Left: CI run (nothing compiled). Classes: ClipDeckTests (GlossaryHTMLTests, LookupPageTests), UI LookupPopupUITests (shard 4); T-029b moves/resizes from `LookupPopupPlacement.defaultFrame`
+- Files: ios/ClipDeck/Features/Lookup/*, Services/Dictionary/GlossaryHTML.swift, PlayerView.swift, ios/ClipDeckTests/{GlossaryHTMLTests,LookupPageTests}.swift, ios/ClipDeckUITests/LookupPopupUITests.swift
+- Gotchas: UI-test popup label is "Dictionary area x y w h"; landscape inset is measured from the safe-area-inset column edge
+
+## 2026-11-28 10:40 · loop-tester · T-029a · round 1
+- Verdict: Blocked, NEEDED verify-only pass of ClipDeckTests/LookupWebViewTests (AC-3: JS off, non-persistent store, delegate allows only about:blank)
+- No Must/Should fix; Could fix: the portrait frame test trusts the app-reported area; the Debug lookup Task can reopen after ✕
+- Files: ios/ClipDeckTests/LookupWebViewTests.swift (tests only, uncommitted)
+
+## 2026-11-28 · orchestrator · T-028 and T-029a landed
+- Done: T-028 54e9cf0 and T-029a c2eb079, both proven by T-029a's landing run 46168146519 (loop branch + T-028 + T-029a, all green). T-028 applied as a patch; T-029a by tree from its branch, which then matched the loop tree exactly outside .loop
+- Moved to T-030a: cache the lookup engine; cancel the lookup Task on close; share the popup UI-test helpers
+- In flight: T-029b round 3 (CI 46170064287 green) with its tester; T-030a building on a branch from T-029b

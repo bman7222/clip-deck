@@ -89,3 +89,4 @@ subtitles, turn a subtitle line into an Anki card (audio clip, screenshot, sente
 - Branches built in worktrees from an older base land by tree, not by merge: `git checkout <task commit> -- <its files>` (or `git restore --staged --source=`) onto the goal branch, then one squashed commit.
 - The CI simulator boots before the build and the tests start 660 s after the boot (`SETTLE_SECONDS`, T-036): the first ~10 min of a fresh simulator caused the "Failed to terminate", screenshot-timeout and banner flakes.
 - To tap a landscape bar button while the video plays, use `UITestSupport.tapBarButtonWhilePlaying`: the bars hide 3 s after Play and one element query can take 2 s on CI, so an `isHittable` check or a 2 s wait loses the race (T-036).
+- SwiftUI List reorder on iOS 26: a drop on a section header's line is sometimes refused and the row snaps back without `onMove`. Drop a dragged row inside the target row (its midY − 8), not just above it (T-028, CI 46157296089).
