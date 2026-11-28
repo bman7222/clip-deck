@@ -79,3 +79,4 @@ _by loop-frontend · 2026-11-28 15:40_
 
 ## Fix round 2 · orchestrator
 - Merged T-030a rounds 2 and 3 (tap installed last; highlight changed in place). LookupPopupUITests now expects Use for a card on an entry.
+- CI: run 46192341412 (scope=tests: every test). Pending, not watched.
