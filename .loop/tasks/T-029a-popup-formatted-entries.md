@@ -128,3 +128,4 @@ CHECKS_RUN: CI 46155569943 (read by the orchestrator: 453/453); fixture rebuild 
 UNVERIFIED: dark-mode colours, real JMdict entries, airplane mode
 REVIEWED_AT: ad8c444 (+ uncommitted ios/ClipDeckTests/LookupWebViewTests.swift)
 ```
+- CI: verify-only run 46159011178 (only_testing ClipDeckTests/LookupWebViewTests). Pending, not watched.
