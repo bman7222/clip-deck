@@ -134,3 +134,4 @@ REVIEWED_AT: ca74c53
 
 ## Fix round 2 · orchestrator
 - `SelectableText.makeUIView` installs the tap last, after `isEditable`/`isSelectable`, so `require(toFail:)` finds the text view's double-tap. The tester's helper follows the same order and reads the double-taps just before the install.
+- CI: run 46185554925 (only_testing SelectableTextLookupTests + LookupModeUITests + LookupModeTesterUITests). Pending, not watched.
