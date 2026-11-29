@@ -221,3 +221,24 @@ Saving a card plays a success haptic. There are no ambient or entrance animation
 - Type is Dynamic Type throughout, including subtitles.
 
 Still to check on the simulator or device: AX3 text size on the player's bottom screen, and dark-mode screenshots (see the handoff notes in CLAUDE.md).
+
+## Visual rules for every screen
+
+Brent's rules, applied to every new or changed screen. The dev loop's front-end agents read them from `~/.claude/skills/dev-loop/references/frontend-design.md`.
+
+- **Concentric radius.** An inner radius equals the outer radius minus the padding between them. Corners nested inside corners never share a radius.
+- **Alpha borders.** Borders are translucent (a colour with alpha), not solid grey or hex, so they blend into the background.
+- **oklch colour.** Colours are chosen in oklch, not hsl, because lightness reads more evenly. A gradient that looks grey in the middle uses `in oklch`.
+- **Stroke matches type.** An icon's stroke weight matches the weight of the text beside it.
+- **Fade, don't cut.** Carousels and scrolling menus fade their ends with a mask, so the edge says there is more to see.
+- **Icon swaps blur.** A changed icon crossfades with a short blur, not a hard cut.
+- **Depth in dark mode.** Dark surfaces use lighter layers for depth, because shadows barely show.
+- **dvh, not vh or dh.** Full-height layout uses `dvh` (Safari's `100vh` misbehaves).
+- **Multiply for white product images.** Images with white backgrounds blend with `multiply`.
+- **Tabular numbers.** Counters, times and other changing numbers use tabular figures so they don't shift width.
+- **Layered shadows.** Three or four faint shadows, not one big one.
+- **Balanced headings.** Short headings and lonely last words use `text-wrap: balance`.
+- **Menus grow from their trigger.** A menu opens from the button that opened it.
+- **Ease out, don't stop dead.** Linear motion feels robotic. Start fast and end soft.
+- **A press shrinks.** A press shrinks the control slightly and adds a top highlight. A colour change alone is not a press.
+- **Big hit areas.** Important targets are at least 44 pt.
