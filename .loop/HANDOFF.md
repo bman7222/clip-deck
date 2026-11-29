@@ -1124,3 +1124,28 @@
 - Done: T-029b 62a3248 (landing run 46173271443: every T-029b test green; round 3 tester's stale-doc finding fixed at landing; ponytail Ship; comment pass to 9.7%)
 - Separate: 7190c12 makes `UITestSupport.openSampleEpisode` retry its taps, and PlaybackOverlayUITests uses it (the run lost a plain tap on "Episode 1"). Other UI classes still open the sample with their own plain taps; move them to the helper when they're next touched
 - Next: a loop-branch test run proves T-029b + 7190c12; T-030a's run 46174294333 is in progress
+
+## 2026-11-28 · loop-tester · T-037 · round 1
+- Verdict: Pass; arrows meet AC-2 (Brent's choice), AC-3 met, AC-1 cause still unknown
+- Checked: bash -n and heredoc py_compile ok; CI 46193218890 read by orchestrator; no logging left in the diff
+- Could fix: no test taps Move down; VoiceOver sees actions plus buttons
+- Files: .loop/tasks/T-037-reorder-snapback.md (report only)
+
+## 2026-11-28 13:12 · loop-frontend · T-030a · round 1 (sonnet)
+- Done: 📄🔍 `player.lookupMode` toggle left of all three Make a Card; `SelectableText` coordinator (tap, selection, highlight, no needless text reset); `LookupPauseRules`, `LookupText`; PlayerView `startLookup`/`closeLookup`; cached engine; `-uiTestingKeepLookupMode`, `-uiTestingLongLine`
+- Left: CI run (nothing compiled). Classes: ClipDeckTests (LookupModeTests), UI LookupModeUITests (shard 4) + LookupPopupUITests, LookupPopupMoveResizeUITests, PlayerLandscapeBehaviourUITests, PlaybackOverlayUITests, MiningFlowUITests
+- Files: ios/ClipDeck/{DesignSystem/Components,Features/Player/PlayerView,Features/Lookup/{LookupMode,LookupPopup},Features/Dictionaries/DictionaryManagerModel,App/{ClipDeckApp,RootView},Services/Media/TestMediaFactory}.swift, ClipDeckTests/LookupModeTests.swift, ClipDeckUITests/{LookupModeUITests,UITestSupport+Lookup}.swift, docs, CLAUDE.md
+- Gotchas: the portrait popup covers the cue rows, so the portrait replace test taps です; long-press word selection and the handle drag are unverified; the panel toggle id is `player.panel.lookupMode`
+
+## 2026-11-28 14:38 · loop-tester · T-030a · round 1
+- Verdict: Blocked, NEEDED verify-only pass of SelectableTextLookupTests (double-tap requirement) + LookupModeTesterUITests (edit menu, scrubber close, recording keeps popup)
+- No Must/Should fix; Could fix: installTap before text view configuration, highlight on sample/after mode off, lookup during recording ends the preview
+- AC-6 portrait です deviation accepted; engine cache safe (store is a let); -uiTestingLongLine Debug-only
+- Files: ios/ClipDeckTests/SelectableTextLookupTests.swift, ios/ClipDeckUITests/LookupModeTesterUITests.swift (tests only, uncommitted)
+
+## 2026-11-28 · loop-tester · T-030a · round 3 addendum
+- Verdict: Pass (46192286513 green). Both bugs my tests found are fixed: the tap installed before the double-tap existed, and a highlight change closed the edit menu. Two Could fix items remain open (highlight on the Move-Text sample, a lookup during the recording)
+
+## 2026-11-28 · orchestrator · T-037 and T-030a landed
+- Done: T-037 0eef1f4 and T-030a fcd59bc, from landing run 46198477018 (every task test green; the squashed tree equals the tested 72ce39c). Also on the loop branch: 4ce0e45 (two long UI classes out of shard 4, which had hit the 60 min limit), 6060d5e (slow outline drag in MoveTextUITests) and the AboutUITests split (one launch per source link; the old test timed out switching back from Safari)
+- Next: T-030b lands as a patch with its own landing run; T-031's run 46202416886 is in progress (its only failure so far is the old reorder drag test, which T-037 replaced)

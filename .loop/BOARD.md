@@ -13,6 +13,7 @@ Goal: player controls, Move-Text, offline dictionary, clip timeline · Branch: l
 | T-024b | Font menu without arrows, with its own Reset #27 | frontend | T-024a | done | 2 | 465649d |
 | T-035 | Find and remove the invisible layer over the landscape player (a system banner) #40 | frontend | — | done | 2 | f9f896f |
 | T-036 | Let the CI simulator settle before the UI tests start #41 | backend | — | done | 2 | 07be1ab |
+| T-037 | Find why the dictionary reorder sometimes snaps back #42 | frontend | T-028 | done | 1 | 0eef1f4 |
 | T-025 | Drag the outline #28 | frontend | T-024a | done | 2 | 7e905f1 |
 | T-032 | Timeline maths #29 | backend | — | done | 2 | c2531f5 |
 | T-033 | Timeline view in Make a Card #30 | frontend | T-032 | done | 1 | 93c8c67 |
@@ -21,9 +22,9 @@ Goal: player controls, Move-Text, offline dictionary, clip timeline · Branch: l
 | T-028 | Dictionary manager #33 | frontend | T-026 | done | 3 | 54e9cf0 |
 | T-029a | Dictionary popup: formatted entries #34 | frontend | T-027, T-028 | done | 1 | c2eb079 |
 | T-029b | Dictionary popup: move, resize and reset #35 | frontend | T-021, T-029a | done | 3 | 62a3248 |
-| T-030a | Lookup Mode in the player: tap or hold a word #36 | frontend | T-021, T-029b | testing | 1 | branch loop/T-030a-lookup-mode-tap-and-hold; CI 46174294333 (all tests) pending |
-| T-030b | Lookup Mode in the player: Use for a card #37 | frontend | T-030a | todo | | |
-| T-031 | Lookup in Make a Card #38 | frontend | T-030b | todo | | |
+| T-030a | Lookup Mode in the player: tap or hold a word #36 | frontend | T-021, T-029b | done | 3 | fcd59bc |
+| T-030b | Lookup Mode in the player: Use for a card #37 | frontend | T-030a | testing | 2 | Pass; comment pass done; lands after T-030a (its own landing run) |
+| T-031 | Lookup in Make a Card #38 | frontend | T-030b | testing | 1 | branch loop/T-031-lookup-in-make-a-card; CI 46202416886 (all tests) pending |
 
 ## History (earlier goals)
 
