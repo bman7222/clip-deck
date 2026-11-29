@@ -82,10 +82,12 @@ import json, os, sys
 shots = sys.argv[1]
 with open(os.path.join(shots, "manifest.json"), encoding="utf-8") as manifest:
     tests = json.load(manifest)
+titles = {"idle-stall-guard": "UI test idle stall", "system-banner-guard": "System banner over the app",
+          "reorder-snapback-guard": "Dictionary reorder snapped back"}
 for test in tests:
     for item in test.get("attachments", []):
         name = item.get("suggestedHumanReadableName", "")
-        kind = next((k for k in ("idle-stall-guard", "system-banner-guard") if name.startswith(k)), None)
+        kind = next((k for k in titles if name.startswith(k)), None)
         if kind is None:
             continue
         summary = f"{kind} attachment"
@@ -93,8 +95,7 @@ for test in tests:
         if os.path.isfile(path):
             with open(path, encoding="utf-8", errors="replace") as handle:
                 summary = handle.readline().strip() or summary
-        title = "UI test idle stall" if kind == "idle-stall-guard" else "System banner over the app"
-        print(f"::warning title={title}::{test.get('testIdentifier', '?')}: {summary}")
+        print(f"::warning title={titles[kind]}::{test.get('testIdentifier', '?')}: {summary}")
 PY
   fi
 fi
