@@ -80,7 +80,7 @@ Subtitles default to the system font (Hiragino Sans for Japanese), bold, with a 
 - `DeckPrimaryButtonStyle`: a filled aqua (or red) block button with a press-scale, a layered tinted shadow and `DeckSurfaceEdge`. Used for Make a Card, Sync, Play clip and Re-record.
 - `DeckIconButtonStyle`: a 44×44 rounded-square control on a panel (`deckChip`). Idle = `controlFill` and Ink glyph; active = aqua fill and a white glyph; disabled = 0.45 opacity (the same value as `DeckPrimaryButtonStyle`). The press-scale is skipped under Reduce Motion. The portrait subtitles Menu draws the same chip. The Show screen's per-episode subtitles button uses it too (aqua once subtitles are assigned).
 - `DeckSurfaceEdge`: every control's edge: a 1 pt `hairline` border and, while pressed, a white top highlight (28 % fading to clear at the middle). The overlay circles use it with a white 18 % border.
-- Episode rows (Show screen): on iOS 26 the system disclosure chevron is hidden and the row draws its own bold rounded `chevron.right` in InkSoft, matching the bold title beside it; earlier systems keep the system chevron.
+- Episode rows (Show screen): on iOS 26 the system disclosure chevron is hidden and the row draws its own bold rounded `chevron.right` in InkSoft, matching the bold title beside it; earlier systems keep the system chevron. Long episode titles wrap in full and are never truncated; the file-status line under them truncates in the middle at 2 lines.
 - Counts and times use tabular digits (`monospacedDigit`): episode counts, the pending badge, the offset button, the recording badge and every time label.
 - `PendingBadge`: a sunflower count capsule on the Sync button.
 - `ErrorBanner`: a red-tinted inline message with an optional fix action.
