@@ -153,7 +153,8 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
             abs($0.minX - area.minX) <= exact && abs($0.minY - area.minY) <= exact
         }
         XCTAssertEqual(topLeft.size.width, start.width, accuracy: exact)
-        dragHandle(app, by: CGVector(dx: 5000, dy: 5000))
+        // Down only to 30 pt past the area's bottom: 60 pt or more is the swipe-down that dismisses (T-040).
+        dragHandle(app, by: CGVector(dx: 5000, dy: area.maxY - popup(app).frame.maxY + 30))
         waitFrame(app, "Dragged to the bottom-right corner the popup sits in the area's bottom-right corner") {
             abs($0.maxX - area.maxX) <= exact && abs($0.maxY - area.maxY) <= exact
         }
@@ -210,7 +211,7 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         dragEdge(app, .right, by: CGVector(dx: 5000, dy: 0))
         dragEdge(app, .bottom, by: CGVector(dx: 0, dy: 5000))
         waitFrame(app, "Every edge dragged outwards makes the popup as big as its area") { near($0, area, exact) }
-        dragHandle(app, by: CGVector(dx: 300, dy: 300))
+        dragHandle(app, by: CGVector(dx: 300, dy: 30))
         UITestSupport.settle()
         XCTAssertTrue(near(popup(app).frame, area, exact), "A maximum-size popup dragged into a corner stays in the area: \(popup(app).frame) vs \(area)")
         dragHandle(app, by: CGVector(dx: -5000, dy: -5000))
@@ -303,9 +304,11 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         XCTAssertLessThan(area.minY, play.frame.minY, "The area reaches the play button")
 
         // Moves the popup's centre onto the play button's centre.
-        let toPlay = CGVector(dx: play.frame.midX - start.midX, dy: play.frame.midY - start.midY)
+        // Read before the drag: once covered, the button's frame is not a reliable thing to poll.
+        let playCentre = CGPoint(x: play.frame.midX, y: play.frame.midY)
+        let toPlay = CGVector(dx: playCentre.x - start.midX, dy: playCentre.y - start.midY)
         dragHandle(app, by: toPlay)
-        let over = waitFrame(app, "The popup moved over the play button") { $0.contains(CGPoint(x: play.frame.midX, y: play.frame.midY)) }
+        let over = waitFrame(app, "The popup moved over the play button") { $0.contains(playCentre) }
         XCTAssertTrue(area.insetBy(dx: -exact, dy: -exact).contains(over), "The popup is inside its area over the button: \(over)")
         UITestSupport.settle()
 
@@ -313,6 +316,14 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         let back = waitFrame(app, "The popup came back to where it started") { near($0, start, tolerance) }
         XCTAssertTrue(area.insetBy(dx: -exact, dy: -exact).contains(back), "The popup is inside its area again: \(back)")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(back), "The popup never left the screen")
+    }
+
+    /// Swipe down on the handle past the bottom of the area closes the popup.
+    @MainActor
+    func testSwipingTheHandleDownPastTheBottomDismissesThePopup() throws {
+        let app = openPlayer(landscape: false)
+        dragHandle(app, by: CGVector(dx: 0, dy: 400))
+        XCTAssertTrue(UITestSupport.wait(timeout: 10) { !popup(app).exists }, "The popup is gone after the swipe down")
     }
 
     // MARK: Reset
