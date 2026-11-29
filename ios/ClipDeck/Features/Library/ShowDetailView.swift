@@ -113,7 +113,8 @@ private struct EpisodeRow: View {
                 Text(episode.title)
                     .font(.deckHeadline)
                     .foregroundStyle(Theme.ink)
-                    .lineLimit(3)
+                    // Long titles wrap in full, never truncated (Brent, 2026-11-29).
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(statusText)
                     .font(.deckCaption)
                     .foregroundStyle(isMissing ? Theme.danger : Theme.inkSoft)
