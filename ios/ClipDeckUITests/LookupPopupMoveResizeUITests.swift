@@ -312,7 +312,9 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         XCTAssertTrue(area.insetBy(dx: -exact, dy: -exact).contains(over), "The popup is inside its area over the button: \(over)")
         UITestSupport.settle()
 
-        dragHandle(app, by: CGVector(dx: -toPlay.dx, dy: -toPlay.dy))
+        // Drag back by how far the popup actually moved: the area's edge can clamp the first drag (CI run #134 came back 16 pt off).
+        let moved = popup(app).frame
+        dragHandle(app, by: CGVector(dx: start.minX - moved.minX, dy: start.minY - moved.minY))
         let back = waitFrame(app, "The popup came back to where it started") { near($0, start, tolerance) }
         XCTAssertTrue(area.insetBy(dx: -exact, dy: -exact).contains(back), "The popup is inside its area again: \(back)")
         XCTAssertTrue(app.windows.firstMatch.frame.contains(back), "The popup never left the screen")
