@@ -23,12 +23,12 @@ enum UITestSupport {
         return tile
     }
 
-    /// From the library: opens "Sample Show", then "Episode 1" (the player).
+    /// From the library: opens "Sample Show", then "Episode 1" (the player). Each tap is retried if it was lost (run 46173271443).
     static func openSampleEpisode(_ app: XCUIApplication, tile: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        tile.tap()
         let episodeRow = app.buttons["episode.row.Episode 1"]
+        tap(tile, patience: 10) { episodeRow.exists }
         XCTAssertTrue(episodeRow.waitForExistence(timeout: 10), "Episode row should appear", file: file, line: line)
-        episodeRow.tap()
+        tap(episodeRow, patience: 10) { app.descendants(matching: .any)["player.video"].exists }
     }
 
     /// `launchSeeded` and `openSampleEpisode` in one call.
@@ -95,7 +95,7 @@ enum UITestSupport {
 
     /// Records one guard event: an activity, a text attachment named `name` (the summary on its first line, then
     /// `tree`) and a stdout line. scripts/test-ios.sh turns each attachment into a GitHub warning.
-    private static func logGuard(_ summary: String, name: String, tree: String) {
+    static func logGuard(_ summary: String, name: String, tree: String) {
         print("UITestSupport: \(summary)")
         XCTContext.runActivity(named: summary) { activity in
             let attachment = XCTAttachment(string: summary + "\n\n" + tree)

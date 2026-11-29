@@ -71,3 +71,6 @@ _by loop-frontend · 2026-11-28 18:35_
 ### Orchestrator gate (round 1)
 - +132/-47 product lines (net 85), comments 13.6%: no ponytail review; a comment pass after a Pass. Odd-quote scan of the 8 changed Swift files: clean. `start { … }` binds its trailing closure to `query` (SE-0286 skips the defaulted `isCurrent`).
 - CI: run 46202416886 (scope=tests: every test). Pending, not watched.
+
+## Fix round 2 · orchestrator
+- Run 46202416886 (990b0e4): 53 of 54 passed; the one failure was `DictionaryManagerUITests.testAReorderSurvivesReopeningTheSheet` (the old drag, snapping back), which the loop branch already replaces with T-037's arrow version (green in 46198477018). Brought T-037's DictionaryManagerUITests, DictionariesView and UITestSupport from the loop branch; nothing else changed.
