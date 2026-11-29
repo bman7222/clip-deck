@@ -20,7 +20,7 @@ struct ShowDetailView: View {
                             .font(.deckTitle)
                             .foregroundStyle(Theme.ink)
                         Text(show.episodes.count == 1 ? "1 episode" : "\(show.episodes.count) episodes")
-                            .font(.deckCallout)
+                            .font(.deckCallout.monospacedDigit())
                             .foregroundStyle(Theme.inkSoft)
                     }
                 }
@@ -33,16 +33,16 @@ struct ShowDetailView: View {
                         NavigationLink(value: episode) {
                             EpisodeRow(episode: episode, hue: Theme.hue(show.colorIndex), store: store)
                         }
+                        .buttonStyle(DeckPressStyle())
+                        .hidesSystemLinkIndicator()
                         .accessibilityIdentifier("episode.row.\(episode.title)")
                         Button {
                             subtitleEpisode = episode
                         } label: {
                             Image(systemName: episode.subtitlePath == nil ? "captions.bubble" : "captions.bubble.fill")
-                                .font(.system(size: 18, weight: .bold))
-                                .foregroundStyle(episode.subtitlePath == nil ? Theme.inkSoft : Theme.accent)
-                                .frame(width: 44, height: 44)
+                                .contentTransition(.symbolEffect(.replace))
                         }
-                        .buttonStyle(.borderless)
+                        .buttonStyle(DeckIconButtonStyle(isActive: episode.subtitlePath != nil))
                         .accessibilityLabel("Subtitles for \(episode.title)")
                         .accessibilityIdentifier("episode.subtitles.\(episode.title)")
                     }
@@ -77,6 +77,17 @@ struct ShowDetailView: View {
     }
 }
 
+private extension View {
+    @ViewBuilder
+    func hidesSystemLinkIndicator() -> some View {
+        if #available(iOS 26.0, *) {
+            navigationLinkIndicatorVisibility(.hidden)
+        } else {
+            self
+        }
+    }
+}
+
 private struct EpisodeRow: View {
     let episode: Episode
     let hue: Color
@@ -89,6 +100,10 @@ private struct EpisodeRow: View {
                 .foregroundStyle(.white)
                 .frame(width: 40, height: 40)
                 .background(hue, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+                        .strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
+                }
             VStack(alignment: .leading, spacing: 2) {
                 Text(episode.title)
                     .font(.deckHeadline)
@@ -96,6 +111,14 @@ private struct EpisodeRow: View {
                 Text(statusText)
                     .font(.deckCaption)
                     .foregroundStyle(isMissing ? Theme.danger : Theme.inkSoft)
+            }
+            if #available(iOS 26.0, *) {
+                Spacer(minLength: 0)
+                // Bold to match the title beside it; the system indicator is hidden on iOS 26.
+                Image(systemName: "chevron.right")
+                    .font(.system(.footnote, design: .rounded, weight: .bold))
+                    .foregroundStyle(Theme.inkSoft)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.vertical, Spacing.xs)

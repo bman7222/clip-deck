@@ -79,16 +79,16 @@ struct CardEditorView: View {
                     }
                     .accessibilityIdentifier("card.discard")
                 }
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItemGroup(placement: .confirmationAction) {
                     Button { lookupMode.toggle() } label: { Image(systemName: "doc.text.magnifyingglass") }
                         .buttonStyle(DeckIconButtonStyle(isActive: lookupMode))
                         .accessibilityLabel("Lookup Mode")
                         .accessibilityValue(lookupMode ? "On" : "Off")
                         .accessibilityIdentifier("card.lookupMode")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save card", action: save)
+                    Button("Save", action: save)
                         .font(.deckHeadline)
+                        .fixedSize()
+                        .accessibilityLabel("Save card")
                         .disabled(isRecording || needsRerecord)
                         .accessibilityIdentifier("card.save")
                 }

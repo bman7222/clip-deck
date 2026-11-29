@@ -114,7 +114,7 @@ struct LibraryView: View {
                         NavigationLink(value: show) {
                             ShowTileLabel(show: show)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(DeckPressStyle())
                         .accessibilityIdentifier("library.show.\(show.name)")
                     }
                 }
@@ -136,7 +136,7 @@ private struct ShowTileLabel: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
             Text(show.episodes.count == 1 ? "1 episode" : "\(show.episodes.count) episodes")
-                .font(.deckCaption)
+                .font(.deckCaption.monospacedDigit())
                 .foregroundStyle(Theme.inkSoft)
         }
         .frame(maxWidth: .infinity)
