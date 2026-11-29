@@ -149,6 +149,12 @@ struct PopupGeometryTests {
         #expect(PopupGeometry.dismissTargetCenter(in: area) == CGPoint(x: 210, y: 272))
     }
 
+    @Test func theDismissTargetLiftsAboveWhatDrawsOverTheBottomOfTheArea() {
+        #expect(PopupGeometry.dismissTargetCenter(in: area, clearance: 50) == CGPoint(x: 210, y: 222))
+        #expect(PopupGeometry.isOverDismissTarget(CGPoint(x: 210, y: 222), in: area, clearance: 50))
+        #expect(!PopupGeometry.isOverDismissTarget(CGPoint(x: 210, y: 272), in: area, clearance: 50), "the old place is not the target now")
+    }
+
     @Test func onlyAFingerOnTheDismissTargetIsOverIt() {
         let centre = PopupGeometry.dismissTargetCenter(in: area)
         #expect(PopupGeometry.isOverDismissTarget(centre, in: area))

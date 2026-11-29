@@ -7,6 +7,8 @@ struct LookupPopupLayer: View {
     /// How far the area is inset from this view's edges (the whole view in portrait, the video column in landscape).
     let insets: EdgeInsets
     let isLandscape: Bool
+    /// How far the close circle sits above the area's bottom edge, for what draws over the area there (the landscape bottom bar).
+    var targetClearance: CGFloat = 0
     @Binding var storedFrame: String
     let onClose: () -> Void
     var onUseForCard: (() -> Void)?
@@ -35,7 +37,7 @@ struct LookupPopupLayer: View {
             let global = proxy.frame(in: .global)
             let place = makePlace(in: proxy.size, origin: global.origin)
             let isMoving = live?.drag == .move
-            let armed = live.map { $0.drag == .move && PopupGeometry.isOverDismissTarget($0.location, in: place.screenArea) } ?? false
+            let armed = live.map { $0.drag == .move && PopupGeometry.isOverDismissTarget($0.location, in: place.screenArea, clearance: targetClearance) } ?? false
             let frame = live.map {
                 PopupGeometry.applied($0.drag, to: place.base, by: $0.translation, minSize: place.minSize, in: place.area)
             } ?? place.base
@@ -56,7 +58,7 @@ struct LookupPopupLayer: View {
             .offset(x: frame.minX, y: frame.minY)
             Group {
                 if isMoving {
-                    let centre = PopupGeometry.dismissTargetCenter(in: place.area)
+                    let centre = PopupGeometry.dismissTargetCenter(in: place.area, clearance: targetClearance)
                     LookupDismissTarget(armed: armed, reduceMotion: reduceMotion)
                         .offset(x: centre.x - LookupDismissTarget.width / 2, y: centre.y + PopupGeometry.dismissTargetDiameter / 2 - LookupDismissTarget.height)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.8)))
@@ -86,7 +88,7 @@ struct LookupPopupLayer: View {
                     state = Live(drag: drag, translation: value.translation, location: value.location)
                 }
                 .onEnded { value in
-                    if drag == .move, PopupGeometry.isOverDismissTarget(value.location, in: place.screenArea) {
+                    if drag == .move, PopupGeometry.isOverDismissTarget(value.location, in: place.screenArea, clearance: targetClearance) {
                         onClose()
                         return
                     }
