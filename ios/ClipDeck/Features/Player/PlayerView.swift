@@ -8,6 +8,7 @@ struct PlayerView: View {
     @Bindable var episode: Episode
     @Environment(\.modelContext) private var context
     @Environment(SettingsStore.self) private var settings
+    @Environment(DictionaryManagerModel.self) private var dictionaries
 
     @State private var model: PlayerModel?
     @State private var subtitleProblem: String?
@@ -22,6 +23,11 @@ struct PlayerView: View {
     /// The system font picker opened from the card. A presented state SwiftUI clears itself, so it can hold the
     /// controls up, and the card stays open under it.
     @State private var showCardFontPicker = false
+    @State private var showMoveTextSheet = false
+    @State private var moveTextCardOpen = false
+    /// True when opening the Move-Text menu paused a playing video, so closing it resumes only then. A rotation clears it.
+    @State private var moveTextPausedIt = false
+    @State private var moveCardHeight: CGFloat = 60
     /// The card's measured height, so the line can be pushed above it like it is above the bottom bar.
     @State private var styleCardHeight: CGFloat = 100
     /// The measured video and subtitle line sizes, so the landscape card knows when Up can't move the line.
@@ -29,12 +35,22 @@ struct PlayerView: View {
     @State private var subtitleLineSize: CGSize = .zero
     /// The bottom of the portrait video in global coordinates, so the style sheet's first detent can stay under it.
     @State private var videoMaxY: CGFloat = 0
+    @State private var lookupSession = LookupSession()
+    /// Where the user left the popup, per orientation (JSON; empty is the default place). ↺📄 empties the current one.
+    @AppStorage(LookupPopupPlacement.portraitKey) private var popupFramePortrait = ""
+    @AppStorage(LookupPopupPlacement.landscapeKey) private var popupFrameLandscape = ""
+    /// Lookup Mode (the 📄🔍 toggle), one setting for the portrait row, the landscape bar and the side panel.
+    @AppStorage(LookupMode.key) private var lookupMode = false
+    @State private var lookupPause = LookupPauseRules()
     @State private var miningRange: ClipRange?
     @State private var miningError: String?
     @State private var draft: CardDraft?
     @State private var toast: String?
     @State private var isLandscape = false
     @State private var controlsVisible = false
+    /// The portrait playback overlay (the landscape one follows `controlsVisible`). Starts hidden; a tap on the
+    /// video shows or hides it, and a real pause shows it.
+    @State private var portraitOverlayVisible = false
     @State private var hideTask: Task<Void, Never>?
     @State private var topBarHeight: CGFloat = 60
     @State private var bottomBarHeight: CGFloat = 100
@@ -45,6 +61,9 @@ struct PlayerView: View {
     /// The handle drag in progress (where it started and its horizontal translation). A GestureState resets
     /// itself when the gesture ends or is cancelled, so a cancelled drag can't leave the panel or the auto-hide stuck.
     @GestureState private var panelDrag: PanelDrag? = nil
+    /// How far the lifted Move-Text outline has been dragged (zero until it moves); nil when idle. A GestureState, so a
+    /// cancelled drag puts the line back and only a finished one writes the style.
+    @GestureState private var lineDrag: CGSize? = nil
     /// The one direction latch for a handle drag: where the drag started, and whether its first event was
     /// mostly horizontal (a resize). Decided once, in `onChanged`. The live resize (`liveResizeX`) and the
     /// save in `onEnded` both read it, so a drag that resizes live is always saved and one that doesn't never moves the panel.
@@ -94,8 +113,11 @@ struct PlayerView: View {
                     isLandscape = landscape
                     // Entering or leaving landscape always starts with the controls hidden.
                     controlsVisible = false
+                    portraitOverlayVisible = false
                     subtitleDialogOpen = false
-                    // Rotating closes the style menu (the portrait sheet, and the landscape card with its font picker).
+                    moveTextPausedIt = false
+                    showMoveTextSheet = false
+                    moveTextCardOpen = false
                     showStyleSheet = false
                     styleMenuOpen = false
                     showCardFontPicker = false
@@ -107,19 +129,32 @@ struct PlayerView: View {
         .navigationBarTitleDisplayMode(.inline)
         // The sheet leaves the video and the bar usable, so the back button is hidden while it is open
         // (otherwise the player could be popped with the sheet still presented).
-        .navigationBarBackButtonHidden(showStyleSheet)
+        .navigationBarBackButtonHidden(showStyleSheet || showMoveTextSheet)
         .toolbarBackground(Theme.shell, for: .navigationBar)
         .toolbar(isLandscape ? .hidden : .automatic, for: .navigationBar)
         .statusBarHidden(isLandscape && !controlsShown)
         .persistentSystemOverlays(isLandscape ? .hidden : .automatic)
         .onChange(of: model?.isPlaying) { wasPlaying, playing in
-            // Pausing (or a finished clip) brings the controls back; playing starts the countdown.
+            // Pausing (or a finished clip) brings the controls (and the portrait overlay) back; playing starts the countdown.
             // Only a real pause counts (true -> false). The model appearing paused (nil -> false) does not, so
             // landscape always starts with the controls hidden, also when the player opens already in landscape.
-            if isLandscape, wasPlaying == true, playing == false { controlsVisible = true }
+            // A pause the lookup made keeps the controls away, so they don't cover the popup.
+            if wasPlaying == true, playing == false, !lookupPause.pausedByLookup {
+                if isLandscape { controlsVisible = true } else { portraitOverlayVisible = true }
+            }
+            // Playback the user starts closes the popup; the recording playback of Make a Card doesn't.
+            if wasPlaying == false, playing == true, lookupSession.popup != nil, miningRange == nil { closeLookup(resuming: false) }
             restartHideTimer()
         }
+        .onChange(of: model?.currentCueIndex) { lookupSession.highlight = nil }
+        .onChange(of: lookupMode) { if !lookupMode { lookupSession.highlight = nil } }
         .onChange(of: keepsControlsUp) { restartHideTimer() }
+        .onChange(of: moveTextOpen) { wasOpen, isOpen in
+            guard wasOpen, !isOpen else { return }
+            if moveTextPausedIt { model?.play() }
+            moveTextPausedIt = false
+            restartHideTimer()
+        }
         .onAppear(perform: setUp)
         .onDisappear {
             if let model {
@@ -132,6 +167,9 @@ struct PlayerView: View {
         }
         .sheet(isPresented: $showStyleSheet) {
             SubtitleStyleSheet(clearance: styleSheetClearance)
+        }
+        .sheet(isPresented: $showMoveTextSheet) {
+            MoveTextSheet(clearance: styleSheetClearance)
         }
         .sheet(isPresented: $showCardFontPicker) {
             SystemFontPicker(
@@ -178,7 +216,10 @@ struct PlayerView: View {
 
     private func portrait(_ model: PlayerModel) -> some View {
         VStack(spacing: 0) {
-            videoScreen(model, onTap: { model.togglePlay() })
+            // The overlay gives way to the style sheet (as it does to the landscape card) and returns when it closes.
+            videoScreen(
+                model, showsOverlay: overlayShown && !showStyleSheet && !showMoveTextSheet,
+                showsMoveOutline: showMoveTextSheet, onTap: togglePortraitOverlay)
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .background {
                     GeometryReader { proxy in
@@ -196,9 +237,35 @@ struct PlayerView: View {
                         .padding(Spacing.m)
                 }
                 CuePanel(model: model)
+                    .overlay { lookupPopupLayer(insets: EdgeInsets(), isLandscape: false) }
             }
             .background(Theme.panel, in: UnevenRoundedRectangle(topLeadingRadius: Radius.panel, topTrailingRadius: Radius.panel, style: .continuous))
             .padding(.top, Spacing.s)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    /// The dictionary popup inside `insets` of the host, at the place and size remembered for this orientation. Landscape
+    /// draws it from `videoScreen`, under the centre overlay and the bars; portrait keeps it on the subtitle list, below the
+    /// controls, so it can never cover them.
+    @ViewBuilder
+    private func lookupPopupLayer(insets: EdgeInsets, isLandscape: Bool) -> some View {
+        if let lookup = lookupSession.popup {
+            LookupPopupLayer(
+                state: lookup, insets: insets, isLandscape: isLandscape,
+                storedFrame: isLandscape ? $popupFrameLandscape : $popupFramePortrait,
+                onClose: { closeLookup(resuming: true) },
+                onUseForCard: useForCardAction(for: lookup))
+        }
+    }
+
+    /// Use for a card: Make a Card for the current line, with Word and Definition from the entry shown now. Nil unless the
+    /// popup shows an entry; ignored while a card is already being recorded.
+    private func useForCardAction(for state: LookupPopupState) -> (() -> Void)? {
+        guard case .entries(let result) = state, let model else { return nil }
+        return {
+            guard miningRange == nil else { return }
+            Task { await makeCard(model, from: result) }
         }
     }
 
@@ -234,26 +301,35 @@ struct PlayerView: View {
         let lineMargins = SubtitleMargins(
             top: Spacing.s + insets.top, leading: Spacing.l + barInsets.leading,
             bottom: Spacing.m + insets.bottom, trailing: Spacing.l + barInsets.trailing)
-        let lineTopObstruction: CGFloat = shown ? topBarHeight + Spacing.s : 0
-        let lineBottomObstruction: CGFloat = shown ? (styleMenuOpen ? styleCardHeight : bottomBarHeight) + Spacing.s : 0
+        // `up` counts from the video's bottom as when the card is closed: bottom obstruction 0.
+        let moveCard = moveTextCardOpen
+        let lineTopObstruction: CGFloat = shown ? (moveCard ? moveCardHeight : topBarHeight) + Spacing.s : 0
+        let lineBottomObstruction: CGFloat = shown && !moveCard
+            ? (styleMenuOpen ? styleCardHeight : bottomBarHeight) + Spacing.s : 0
+        // With the Move-Text card the line (or its sample) is always drawn, so its measured size is always current.
+        let measuredLine: CGSize = (model.currentCue == nil && !moveCard) ? .zero : subtitleLineSize
         let cardCanStepUp = SubtitlePlacement.canStepUpWithCardOpen(
             videoSize: subtitleVideoSize, margins: lineMargins,
             topObstruction: lineTopObstruction, bottomObstruction: lineBottomObstruction,
-            lineSize: model.currentCue == nil ? .zero : subtitleLineSize,
-            style: SubtitleStyle.decoded(from: storedSubtitleStyle))
-        let cardHighestUpStep = SubtitlePlacement.highestReachableUpStep(
+            lineSize: measuredLine,
+            style: SubtitleStyle.decoded(from: storedSubtitleStyle),
+            stepsFromObstruction: !moveCard)
+        let cardHighestUp = SubtitlePlacement.highestReachableUp(
             videoSize: subtitleVideoSize, margins: lineMargins,
             topObstruction: lineTopObstruction, bottomObstruction: lineBottomObstruction,
-            lineSize: model.currentCue == nil ? .zero : subtitleLineSize)
+            lineSize: measuredLine, stepsFromObstruction: !moveCard)
         return HStack(spacing: 0) {
             videoScreen(
                 model,
+                showsOverlay: shown && !styleMenuOpen && !moveCard,
                 subtitleMargins: lineMargins,
                 subtitleTopObstruction: lineTopObstruction,
                 subtitleBottomObstruction: lineBottomObstruction,
                 subtitleStepsFromCard: shown && styleMenuOpen,
+                showsMoveOutline: moveCard,
                 badgeTopPadding: shown ? topBarHeight + Spacing.s : insets.top,
                 edgeInsets: EdgeInsets(top: 0, leading: barInsets.leading, bottom: 0, trailing: barInsets.trailing),
+                popupInsets: EdgeInsets(top: insets.top, leading: barInsets.leading, bottom: insets.bottom, trailing: barInsets.trailing),
                 onTap: toggleControls
             )
             .frame(width: videoWidth)
@@ -264,15 +340,24 @@ struct PlayerView: View {
                 // Rendered only while shown, so the accessibility tree matches the screen.
                 if shown {
                     VStack(alignment: .leading, spacing: 0) {
-                        topBar(insets: barInsets)
-                            .measuredHeight($topBarHeight)
+                        if moveCard {
+                            MoveTextCard(
+                                insets: barInsets, canStepUp: cardCanStepUp, highestUp: cardHighestUp,
+                                onDone: closeMoveText
+                            )
+                            .measuredHeight($moveCardHeight)
+                            .transition(moveCardTransition)
+                        } else {
+                            topBar(insets: barInsets)
+                                .measuredHeight($topBarHeight)
+                        }
                         Spacer(minLength: 0)
                         // The style card replaces the bottom bar while it is open; the top bar stays.
-                        if styleMenuOpen {
+                        if moveCard {
+                            EmptyView()
+                        } else if styleMenuOpen {
                             SubtitleStyleCard(
                                 insets: barInsets,
-                                canStepUp: cardCanStepUp,
-                                highestUpStep: cardHighestUpStep,
                                 onMoreFonts: { showCardFontPicker = true },
                                 onDone: closeStyleMenu
                             )
@@ -285,6 +370,7 @@ struct PlayerView: View {
                         }
                     }
                     .animation(.easeInOut(duration: 0.25), value: styleMenuOpen)
+                    .animation(.easeInOut(duration: 0.25), value: moveCard)
                     .frame(width: videoWidth, alignment: .leading)
                     .clipped()
                     .environment(\.colorScheme, .dark)
@@ -413,10 +499,16 @@ struct PlayerView: View {
             }
             // Full label when it fits, icon only on a very narrow panel.
             ViewThatFits(in: .horizontal) {
-                makeCardButton(model, fullWidth: true, identifier: "player.panel.makeCard")
-                    .fixedSize(horizontal: false, vertical: true)
-                    .lineLimit(1)
-                makeCardButton(model, fullWidth: true, iconOnly: true, identifier: "player.panel.makeCard")
+                HStack(spacing: Spacing.s) {
+                    lookupModeButton(identifier: "player.panel.lookupMode")
+                    makeCardButton(model, fullWidth: true, identifier: "player.panel.makeCard")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
+                }
+                HStack(spacing: Spacing.s) {
+                    lookupModeButton(identifier: "player.panel.lookupMode")
+                    makeCardButton(model, fullWidth: true, iconOnly: true, identifier: "player.panel.makeCard")
+                }
             }
             .padding(.horizontal, Spacing.s)
             .padding(.vertical, Spacing.xs)
@@ -464,14 +556,13 @@ struct PlayerView: View {
     /// Landscape bottom bar: scrubber, then transport and Make a Card on one row.
     private func bottomBar(_ model: PlayerModel, insets: EdgeInsets) -> some View {
         VStack(spacing: Spacing.xs) {
-            Scrubber(model: model)
-            // With the side list open there is less room: fall back to an icon-only Make a Card, and with the
-            // panel near its 50 % maximum also drop the ±5 s skips (the scrubber still seeks). The last row needs
-            // about 245 pt; at 50 % on an 874 pt wide iPhone the row gets about 320 pt (column 438 minus insets and padding).
+            Scrubber(model: model, onRelease: { closeLookup(resuming: false) })
+            // With the side list open there is less room: fall back to an icon-only Make a Card, and when even that
+            // doesn't fit, to two rows (the transport row above an icon-only Make a Card on the trailing side).
             ViewThatFits(in: .horizontal) {
                 bottomRow(model, iconOnly: false)
                 bottomRow(model, iconOnly: true)
-                bottomRow(model, iconOnly: true, skips: false)
+                bottomStackedRows(model)
             }
             if let miningError {
                 ErrorBanner(message: miningError)
@@ -487,24 +578,44 @@ struct PlayerView: View {
         .accessibilityIdentifier("player.bottomBar")
     }
 
-    private func bottomRow(_ model: PlayerModel, iconOnly: Bool, skips: Bool = true) -> some View {
+    private func bottomRow(_ model: PlayerModel, iconOnly: Bool) -> some View {
         HStack(spacing: Spacing.s) {
-            transportButtons(model, landscape: true, skips: skips)
+            transportButtons(model, landscape: true)
             Spacer(minLength: Spacing.s)
+            lookupModeButton()
             makeCardButton(model, fullWidth: false, iconOnly: iconOnly)
         }
     }
 
-    /// The video with its subtitle line. `onTap` differs by orientation: play/pause or show/hide controls.
+    /// The tightest bar: two rows, so the transport row keeps all its buttons.
+    private func bottomStackedRows(_ model: PlayerModel) -> some View {
+        VStack(spacing: Spacing.xs) {
+            HStack(spacing: Spacing.s) {
+                transportButtons(model, landscape: true)
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: Spacing.s) {
+                Spacer(minLength: 0)
+                lookupModeButton()
+                makeCardButton(model, fullWidth: false, iconOnly: true)
+            }
+        }
+    }
+
+    /// The video with its subtitle line and the centred playback overlay. A tap shows or hides the controls (landscape)
+    /// or the overlay (portrait). Z-order: video, line, overlay, recording badge; the landscape bars lie above all of it.
     private func videoScreen(
         _ model: PlayerModel,
+        showsOverlay: Bool,
         subtitleMargins: SubtitleMargins = SubtitleMargins(
             top: Spacing.s, leading: Spacing.l, bottom: Spacing.m, trailing: Spacing.l),
         subtitleTopObstruction: CGFloat = 0,
         subtitleBottomObstruction: CGFloat = 0,
         subtitleStepsFromCard: Bool = false,
+        showsMoveOutline: Bool = false,
         badgeTopPadding: CGFloat = 0,
         edgeInsets: EdgeInsets = EdgeInsets(),
+        popupInsets: EdgeInsets? = nil,
         onTap: @escaping () -> Void
     ) -> some View {
         ZStack(alignment: .bottom) {
@@ -512,14 +623,36 @@ struct PlayerView: View {
                 .accessibilityIdentifier("player.video")
                 .onTapGesture(perform: onTap)
         }
-        // The line is an overlay, so it takes the video's size and never changes the video's layout.
+        // The line is an overlay, so it takes the video's size and never changes the video's layout. While the
+        // Move-Text menu is open with no line on screen, a one-line sample takes its place so the outline has a frame.
         .overlay {
             if let cue = model.currentCue {
                 subtitleLine(
                     cue.text, margins: subtitleMargins,
                     topObstruction: subtitleTopObstruction, bottomObstruction: subtitleBottomObstruction,
-                    stepsFromCard: subtitleStepsFromCard)
+                    stepsFromCard: subtitleStepsFromCard, avoidsOverlay: showsOverlay, outlined: showsMoveOutline)
+            } else if showsMoveOutline {
+                subtitleLine(
+                    "あいう Abc", margins: subtitleMargins,
+                    topObstruction: subtitleTopObstruction, bottomObstruction: subtitleBottomObstruction,
+                    stepsFromCard: subtitleStepsFromCard, avoidsOverlay: false, outlined: true, isSample: true)
             }
+        }
+        // The dictionary popup (landscape only) lies under the centre overlay and the bars, so every control stays usable.
+        .overlay {
+            if let popupInsets { lookupPopupLayer(insets: popupInsets, isLandscape: true) }
+        }
+        // The overlay is positioned against this container (the 16:9 video in portrait, the video column in
+        // landscape), so it re-centres when the panel opens or is resized. Rendered only while shown, so the
+        // accessibility tree matches the screen; it fades in and out (opacity only, so Reduce Motion needs nothing more).
+        .overlay {
+            ZStack {
+                if showsOverlay {
+                    PlaybackOverlay(model: model, onInteract: restartHideTimer)
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: showsOverlay)
         }
         // The recording badge is drawn after (above) the line, so a line moved up and left can't cover it.
         .overlay {
@@ -539,35 +672,66 @@ struct PlayerView: View {
     /// video, below the top bar and above the bottom bar while they show).
     private func subtitleLine(
         _ text: String, margins: SubtitleMargins, topObstruction: CGFloat, bottomObstruction: CGFloat,
-        stepsFromCard: Bool
+        stepsFromCard: Bool, avoidsOverlay: Bool, outlined: Bool = false, isSample: Bool = false
     ) -> some View {
         _ = dynamicTypeSize
-        let style = SubtitleStyle.decoded(from: storedSubtitleStyle)
+        let stored = SubtitleStyle.decoded(from: storedSubtitleStyle)
+        let dragged: (CGSize) -> SubtitleStyle = { translation in
+            SubtitlePlacement.dragged(
+                stored, by: translation, videoSize: subtitleVideoSize, margins: margins,
+                topObstruction: topObstruction, lineSize: subtitleLineSize)
+        }
+        let style = lineDrag.map(dragged) ?? stored
         return GeometryReader { geometry in
             let regionHeight = max(0, geometry.size.height - margins.top - margins.bottom)
             SubtitleLineLayout(
                 style: style, margins: margins, topObstruction: topObstruction, bottomObstruction: bottomObstruction,
-                stepsFromObstruction: stepsFromCard
+                stepsFromObstruction: stepsFromCard, avoidsOverlay: avoidsOverlay
             ) {
                 SelectableText(
                     text: text, textStyle: .title3, weight: .bold, color: .white, outlined: true,
-                    font: style.uiFont(regionHeight: regionHeight), hugsWidth: true, identifier: "player.subtitle")
+                    font: style.uiFont(regionHeight: regionHeight), hugsWidth: true,
+                    identifier: isSample ? "moveText.sample" : "player.subtitle",
+                    highlight: isSample ? nil : lookupSession.highlight,
+                    lookup: lookupMode && !isSample && !outlined ? lookupHandlers(for: text) : nil)
+                .opacity(isSample ? 0.5 : 1)
                 .measuredSize($subtitleLineSize)
+                .overlay {
+                    if outlined {
+                        MoveTextOutline(lifted: lineDrag != nil)
+                            .gesture(
+                                LongPressGesture(minimumDuration: 0.25)
+                                    .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+                                    .updating($lineDrag) { value, state, _ in
+                                        if case .second(true, let drag) = value { state = drag?.translation ?? .zero }
+                                    }
+                                    .onEnded { value in
+                                        if case .second(true, let drag?) = value {
+                                            storedSubtitleStyle = dragged(drag.translation).json
+                                        }
+                                    }
+                            )
+                    }
+                }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .measuredSize($subtitleVideoSize)
         }
         .animation(.easeInOut(duration: 0.2), value: bottomObstruction)
         .animation(.easeInOut(duration: 0.2), value: topObstruction)
+        .animation(.easeInOut(duration: 0.2), value: avoidsOverlay)
     }
 
     // MARK: Overlay timing
 
     private var controlsShown: Bool { controlsVisible || voiceOverOn }
 
+    /// Whether the centred playback overlay shows: landscape follows the controls, portrait has its own state.
+    private var overlayShown: Bool { isLandscape ? controlsShown : (portraitOverlayVisible || voiceOverOn) }
+
     /// While any of these hold, the controls never auto-hide.
     private var keepsControlsUp: Bool {
-        let dialogs = showOffset || showSubtitlePicker || showStyleSheet || subtitleDialogOpen || draft != nil
+        let dialogs = showOffset || showSubtitlePicker || showStyleSheet || moveTextOpen || subtitleDialogOpen || draft != nil
         let styleMenu = styleMenuOpen || showCardFontPicker
         let busy = miningRange != nil || panelDrag != nil || !(model?.isPlaying ?? false) || (model?.isScrubbing ?? false)
         return voiceOverOn || dialogs || styleMenu || busy
@@ -578,13 +742,36 @@ struct PlayerView: View {
         reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: AnyTransition.opacity)
     }
 
+    private var moveTextOpen: Bool { showMoveTextSheet || moveTextCardOpen }
+
+    private var moveCardTransition: AnyTransition {
+        reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .top).combined(with: AnyTransition.opacity)
+    }
+
     private func toggleControls() {
-        // A tap on the video while the card is open only closes the card; the controls stay.
         if styleMenuOpen {
             closeStyleMenu()
             return
         }
+        if moveTextCardOpen {
+            closeMoveText()
+            return
+        }
         controlsVisible.toggle()
+        restartHideTimer()
+    }
+
+    /// A tap on the portrait video shows or hides the overlay. It no longer plays or pauses.
+    private func togglePortraitOverlay() {
+        if showMoveTextSheet {
+            closeMoveText()
+            return
+        }
+        if showStyleSheet {
+            showStyleSheet = false
+            return
+        }
+        portraitOverlayVisible.toggle()
         restartHideTimer()
     }
 
@@ -594,50 +781,58 @@ struct PlayerView: View {
         restartHideTimer()
     }
 
+    private func openMoveText(_ model: PlayerModel, landscape: Bool) {
+        guard !moveTextOpen, !showStyleSheet, !styleMenuOpen else { return }
+        moveTextPausedIt = model.isPlaying
+        if model.isPlaying { model.pause() }
+        if landscape { moveTextCardOpen = true } else { showMoveTextSheet = true }
+        restartHideTimer()
+    }
+
+    private func closeMoveText() {
+        moveTextCardOpen = false
+        showMoveTextSheet = false
+    }
+
     private func restartHideTimer() {
         hideTask?.cancel()
         hideTask = nil
-        guard isLandscape, controlsVisible, !keepsControlsUp else { return }
+        // Landscape hides the controls (and so the overlay); portrait hides its own overlay.
+        let inLandscape = isLandscape
+        guard inLandscape ? controlsVisible : portraitOverlayVisible, !keepsControlsUp else { return }
         hideTask = Task {
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
-            controlsVisible = false
+            if inLandscape { controlsVisible = false } else { portraitOverlayVisible = false }
         }
     }
 
     private func controls(_ model: PlayerModel) -> some View {
         VStack(spacing: Spacing.s) {
-            Scrubber(model: model)
+            Scrubber(model: model, onRelease: { closeLookup(resuming: false) })
             HStack(spacing: Spacing.s) {
                 transportButtons(model, landscape: false)
                 Spacer(minLength: 0)
             }
-            makeCardButton(model, fullWidth: true)
+            HStack(spacing: Spacing.s) {
+                lookupModeButton()
+                makeCardButton(model, fullWidth: true)
+            }
             if let miningError {
                 ErrorBanner(message: miningError)
             }
         }
     }
 
-    /// Skip buttons restart the landscape auto-hide countdown (no-op in portrait). The other controls
-    /// already do it through state changes: play/pause, scrubbing, the offset sheet, the subtitles dialog.
-    /// `skips: false` leaves out the ±5 s buttons (the tightest landscape bar).
+    /// The bar's transport row: play/pause, offset, subtitles and style. The ±5 s skips live in the centred
+    /// overlay now. Play/pause is plain while playing and aqua while paused.
     @ViewBuilder
-    private func transportButtons(_ model: PlayerModel, landscape: Bool, skips: Bool = true) -> some View {
-        if skips {
-            Button { model.skip(byMs: -5_000); restartHideTimer() } label: { Image(systemName: "gobackward.5") }
-                .buttonStyle(DeckIconButtonStyle())
-                .accessibilityLabel("Back 5 seconds")
-        }
+    private func transportButtons(_ model: PlayerModel, landscape: Bool) -> some View {
         Button { model.togglePlay() } label: { Image(systemName: model.isPlaying ? "pause.fill" : "play.fill") }
-            .buttonStyle(DeckIconButtonStyle(isActive: true))
+            .buttonStyle(DeckIconButtonStyle(isActive: !model.isPlaying))
             .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
+            .accessibilityValue(model.isPlaying ? "Playing" : "Paused")
             .accessibilityIdentifier("player.playPause")
-        if skips {
-            Button { model.skip(byMs: 5_000); restartHideTimer() } label: { Image(systemName: "goforward.5") }
-                .buttonStyle(DeckIconButtonStyle())
-                .accessibilityLabel("Forward 5 seconds")
-        }
         Button { showOffset = true } label: {
             Text(TimeFormat.offset(model.offsetMs))
                 .font(.deckCaption)
@@ -669,8 +864,9 @@ struct PlayerView: View {
         }
         // Directly after the subtitles button, in portrait and in all landscape rows. A Button with a presented
         // state, not a Menu: gestures on a Menu don't fire on iOS 26. Aqua when the style isn't the default.
-        let styleIsDefault = SubtitleStyle.decoded(from: storedSubtitleStyle).isDefault
+        let styleIsDefault = SubtitleStyle.decoded(from: storedSubtitleStyle).isFontDefault
         Button {
+            guard !moveTextOpen else { return }
             // Landscape opens the card in place of the bottom bar; portrait presents the sheet.
             if landscape { styleMenuOpen = true } else { showStyleSheet = true }
             restartHideTimer()
@@ -679,6 +875,36 @@ struct PlayerView: View {
             .accessibilityLabel("Subtitle style")
             .accessibilityValue(styleIsDefault ? "Default" : "Changed")
             .accessibilityIdentifier("player.subtitleStyle")
+        let position = SubtitleStyle.decoded(from: storedSubtitleStyle)
+        Button {
+            openMoveText(model, landscape: landscape)
+        } label: { MoveTextGlyph() }
+            .buttonStyle(DeckIconButtonStyle(isActive: !position.isPositionDefault))
+            .accessibilityLabel("Move subtitles")
+            .accessibilityValue(position.positionText)
+            .accessibilityIdentifier("player.moveText")
+        // Only while a popup is open: puts it back at the default size and place for this orientation.
+        if lookupSession.popup != nil {
+            Button {
+                if landscape { popupFrameLandscape = "" } else { popupFramePortrait = "" }
+                restartHideTimer()
+            } label: { LookupResetGlyph() }
+                .buttonStyle(DeckIconButtonStyle())
+                .accessibilityLabel("Reset dictionary position and size")
+                .accessibilityIdentifier("player.lookupReset")
+        }
+    }
+
+    /// Lookup Mode: aqua while on. It sits just left of every Make a Card.
+    private func lookupModeButton(identifier: String = "player.lookupMode") -> some View {
+        Button {
+            lookupMode.toggle()
+            restartHideTimer()
+        } label: { Image(systemName: "doc.text.magnifyingglass") }
+            .buttonStyle(DeckIconButtonStyle(isActive: lookupMode))
+            .accessibilityLabel("Lookup Mode")
+            .accessibilityValue(lookupMode ? "On" : "Off")
+            .accessibilityIdentifier(identifier)
     }
 
     private func makeCardButton(
@@ -697,6 +923,26 @@ struct PlayerView: View {
         .accessibilityIdentifier(identifier)
     }
 
+    // MARK: Lookup Mode
+
+    private func lookupHandlers(for text: String) -> SelectableTextLookup {
+        lookupSession.handlers(
+            for: text, dictionaries: dictionaries, isCurrent: { text == model?.currentCue?.text }, willStart: pauseForLookup)
+    }
+
+    /// A lookup while the video plays pauses it (remembering that the lookup did). Not while Make a Card's recording plays:
+    /// pausing ends the recording early.
+    private func pauseForLookup() {
+        if miningRange == nil, lookupPause.lookupMade(isPlaying: model?.isPlaying ?? false) { model?.pause() }
+    }
+
+    /// Closes the popup and clears the highlight. ✕ resumes the video when the lookup paused it; playback the user
+    /// started (or a scrubber release) leaves the video as it is.
+    private func closeLookup(resuming: Bool) {
+        lookupSession.close()
+        if lookupPause.closed(), resuming, miningRange == nil { model?.play() }
+    }
+
     // MARK: Actions
 
     private func setUp() {
@@ -708,6 +954,13 @@ struct PlayerView: View {
             startAtMs: episode.lastPositionMs
         )
         model = newModel
+        #if DEBUG
+        // `-uiTestingLookup <text>` opens the popup on an exact lookup of the text.
+        if let text = LaunchFlags.lookupText {
+            pauseForLookup()
+            lookupSession.start { await LookupPopupState.resolve(exact: text, with: dictionaries) }
+        }
+        #endif
     }
 
     private func reloadSubtitles() {
@@ -736,7 +989,7 @@ struct PlayerView: View {
 
     /// Make a Card: jump to the line's start, play it to the end while cutting the audio and
     /// screenshot from the file, then open the card editor.
-    private func makeCard(_ model: PlayerModel) async {
+    private func makeCard(_ model: PlayerModel, from result: LookupResult? = nil) async {
         miningError = nil
         guard let cue = model.cueForCard else {
             miningError = "There's no subtitle line at this point. Play to a line, or tap one in the list."
@@ -766,7 +1019,9 @@ struct PlayerView: View {
                 episodeTitle: episode.title,
                 range: range,
                 sentence: ClipMath.sentence(for: range, track: model.track, offsetMs: model.offsetMs),
-                hasImage: hasImage
+                hasImage: hasImage,
+                word: result.map(LookupCardFields.word) ?? "",
+                definition: result.map(LookupCardFields.definition) ?? ""
             )
         case .failure(let error):
             miningError = error.localizedDescription
@@ -788,6 +1043,68 @@ private struct RecordingBadge: View {
             .padding(.vertical, Spacing.xs)
             .background(Theme.danger, in: Capsule())
             .accessibilityLabel("Recording clip")
+    }
+}
+
+/// The centred playback overlay: back 5 s, play/pause, forward 5 s, on translucent dark circles so they read on
+/// bright scenes. Their centres sit at 25 %, 50 % and 75 % of the container's width, vertically centred.
+private struct PlaybackOverlay: View {
+    let model: PlayerModel
+    /// Restarts the auto-hide countdown (a skip or a play/pause tap).
+    let onInteract: () -> Void
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                Button { model.skip(byMs: -5_000); onInteract() } label: { Image(systemName: "gobackward.5") }
+                    .buttonStyle(OverlayButtonStyle(diameter: 44, glyphSize: 20))
+                    .accessibilityLabel("Back 5 seconds")
+                    .accessibilityIdentifier("player.overlay.back5")
+                    .position(x: proxy.size.width * 0.25, y: proxy.size.height / 2)
+                Button { model.togglePlay(); onInteract() } label: {
+                    Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
+                }
+                .buttonStyle(OverlayButtonStyle(diameter: 52, glyphSize: 24))
+                .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
+                .accessibilityValue(model.isPlaying ? "Playing" : "Paused")
+                .accessibilityIdentifier("player.overlay.playPause")
+                .position(x: proxy.size.width * 0.5, y: proxy.size.height / 2)
+                Button { model.skip(byMs: 5_000); onInteract() } label: { Image(systemName: "goforward.5") }
+                    .buttonStyle(OverlayButtonStyle(diameter: 44, glyphSize: 20))
+                    .accessibilityLabel("Forward 5 seconds")
+                    .accessibilityIdentifier("player.overlay.forward5")
+                    .position(x: proxy.size.width * 0.75, y: proxy.size.height / 2)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+}
+
+/// A white glyph on a translucent black circle. The press-scale is skipped under Reduce Motion.
+private struct OverlayButtonStyle: ButtonStyle {
+    let diameter: CGFloat
+    let glyphSize: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        StyledLabel(configuration: configuration, diameter: diameter, glyphSize: glyphSize)
+    }
+
+    private struct StyledLabel: View {
+        let configuration: Configuration
+        let diameter: CGFloat
+        let glyphSize: CGFloat
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: glyphSize, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .frame(width: diameter, height: diameter)
+                .background(Color.black.opacity(0.5), in: Circle())
+                .contentShape(Circle())
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.92 : 1)
+                .animation(reduceMotion ? nil : .spring(duration: 0.2), value: configuration.isPressed)
+        }
     }
 }
 
@@ -825,6 +1142,8 @@ private extension View {
 
 private struct Scrubber: View {
     @Bindable var model: PlayerModel
+    /// Called when the finger lifts: playback moved, so a dictionary popup for the old spot closes.
+    var onRelease: () -> Void = {}
     @State private var dragValue: Double = 0
 
     var body: some View {
@@ -832,6 +1151,7 @@ private struct Scrubber: View {
             Text(TimeFormat.clock(model.isScrubbing ? Int(dragValue) : model.currentMs))
                 .font(.deckTime)
                 .foregroundStyle(Theme.inkSoft)
+                .accessibilityIdentifier("player.currentTime")
             Slider(
                 value: Binding(
                     get: { model.isScrubbing ? dragValue : Double(model.currentMs) },
@@ -845,6 +1165,7 @@ private struct Scrubber: View {
                     } else {
                         model.isScrubbing = false
                         Task { await model.seek(toMs: Int(dragValue)) }
+                        onRelease()
                     }
                 }
             )

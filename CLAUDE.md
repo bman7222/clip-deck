@@ -26,20 +26,39 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
 - Use the `ios-simulator-skill` skill to build, launch, drive and screenshot the app; check light and
   dark mode and a large Dynamic Type size for UI changes.
 - Run the full test suite before committing; report only results you actually ran.
+- CI runs the simulator tests as four parallel jobs: shard 1 = `ClipDeckTests` + a listed set of UI classes (`SHARD1_UI` in the workflow), shards 2 and 3 = other listed sets (`SHARD2_UI`, `SHARD3_UI`), shard 4 = everything else (`-skip-testing` of the rest, so new classes and targets land there). Artifacts: `simulator-results-1` to `-4`, `ClipDeck-ipa`. `only_testing` runs one filter in a single job. Details: docs/DEVELOPMENT.md (Tests).
 - After structural changes run `python3 ~/.claude/skills/iphone-app-setup-skill/scripts/verify_project.py .`
 - To resume setup or re-verify on a new machine: `/iphone-app-setup-skill verify`.
 
 ## Project-specific notes
 
-- No backend. The only network code is `Services/Anki/AnkiConnectClient.swift` (AnkiConnect on the user's PC).
+- No backend. The only network code is `Services/Anki/AnkiConnectClient.swift` (AnkiConnect on the user's PC) and the JMdict download in
+  `Features/Dictionaries/DictionaryManagerModel.swift` (a user-started HTTPS GET of the JMdict English zip from GitHub). Dictionary lookups never use the network.
 - File paths in SwiftData are relative to Documents (`FileStore`); never store absolute paths.
 - Card media names are fixed per card (`CardMediaNames`), so Sync retries are idempotent; keep it that way.
 - `-uiTesting` launch argument (Debug): in-memory library + generated "Sample Show". `-uiTestingNoSeed` skips the sample.
   `-uiTesting -uiTestingMKV` instead imports MKV fixture 4 through `EpisodeImporter` as "MKV Show / Episode 1" (with the
   sample SRT) and fixture 1 as "Episode 2" (its embedded SRT; the ASS track is saved too); it needs `CLIPDECK_FIXTURES` in the app's environment (UI tests forward it through `launchEnvironment`).
+- `-uiTestingSampleSeconds <n>` (Debug, with `-uiTesting`): the seeded "Sample Show" video is n seconds long (1 to 600) instead of 6;
+  the subtitles don't change. Tests that play the video use it (for example 30) so a slow runner can't play the clip to its end.
+- Every `-uiTesting` launch (Debug) also starts `UITestAnimationWatch` (App/), which only prints: any animation that stays on a
+  layer for 3 s or more, to find the cause of the UI-test idle stall (T-034). UI tests rotate the player to landscape in their
+  setup with `UITestSupport.rotateToLandscape`, which relaunches the app once if that stall hits (docs/DEVELOPMENT.md, Tests).
 - Subtitle style (`player.subtitleStyle` in the standard defaults): every `-uiTesting` launch clears it, unless
   `-uiTestingKeepSubtitleStyle` is passed. `-uiTestingSubtitleStyle <json>` then seeds one, for example
-  `{"font":"serif","bold":false,"sizeStep":5,"upSteps":4,"rightSteps":-4}` (missing or invalid fields take the default).
+  `{"font":"serif","bold":false,"sizeStep":5,"up":0.2,"right":-0.2}`; the old form `"upSteps":4,"rightSteps":-4` (steps x 0.05) is read too, and the new keys win when both are given (a missing or invalid field takes the default; an invalid new `up`/`right` key falls back to a valid old `upSteps`/`rightSteps`, then the default).
+- `-uiTestingDictionary` (Debug, with `-uiTesting`) imports `$CLIPDECK_FIXTURES/dictionaries/` words-v3, words-second, then frequency
+  (the zips of `scripts/fixtures/dictionaries`, copied there by `make-test-media.sh`) through the real importer before the library shows.
+  Every `-uiTesting` launch uses a new empty temporary dictionary database, never the real one. UI tests never download JMdict.
+- `-uiTestingLookup <text>` (Debug, with `-uiTesting`; add `-uiTestingDictionary` for fixtures): the player runs an exact lookup of `<text>` when it appears and opens the dictionary popup
+  (`lookup.popup`). With `-uiTestingDictionary` it also imports the `popup-frequency` fixture (a frequency badge for 元気). In UI-test launches the popup's accessibility label is
+  "Dictionary area x y w h" (the area it may use, in screen points); its value is the top entry's "expression reading".
+- Lookup Mode (`player.lookupMode` in the standard defaults, the 📄🔍 toggle) is cleared on every `-uiTesting` launch unless `-uiTestingKeepLookupMode` is passed.
+  `-uiTestingLongLine` (Debug, with `-uiTesting`; use it with `-uiTestingSampleSeconds 30`) keeps the sample's line 元気ですか on screen from 0:02 to 0:25, so a test can tap a word while the video plays.
+  Make a Card has its own toggle (`card.lookupMode`, `cardEditor.lookupMode` in the standard defaults), cleared by the same launch rule and kept by the same flag.
+- The dictionary popup's place and size (`lookup.popupFrame.portrait` and `.landscape` in the standard defaults) are cleared on every `-uiTesting` launch unless `-uiTestingKeepLookupPopup` is passed.
+  The editor's popup keeps its own (`cardEditor.popupFrame.portrait` and `.landscape`), cleared and kept by the same flag.
+- The Make a Card timeline's Snap chip (`cardEditor.timelineSnap` in the standard defaults) is cleared on every `-uiTesting` launch unless `-uiTestingKeepTimelineSnap` is passed.
 - `-uiTestingExpiry <ISO-8601 date>` (Debug, with `-uiTesting`) overrides the install-expiry date from the signing profile,
   so the library's expiry banner and the Anki settings expiry line can be tested. `-uiTestingKeepExpiryDismissal` keeps the
   banner's dismissal day across a relaunch (the "uiTesting" defaults are otherwise cleared on every launch).
