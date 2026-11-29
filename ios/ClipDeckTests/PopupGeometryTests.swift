@@ -143,6 +143,16 @@ struct PopupGeometryTests {
         #expect(PopupGeometry.clamped(landscape, minSize: landscape.size, in: landscapeArea) == landscape)
     }
 
+    // MARK: Swipe down to dismiss (T-040)
+
+    @Test func onlyAMovePastTheBottomEdgeDismisses() {
+        let atBottom = CGRect(x: 100, y: 120, width: 300, height: 200)
+        #expect(!PopupGeometry.isDismissSwipe(atBottom, by: CGSize(width: 0, height: 59), in: area))
+        #expect(PopupGeometry.isDismissSwipe(atBottom, by: CGSize(width: 0, height: 61), in: area))
+        #expect(!PopupGeometry.isDismissSwipe(frame, by: CGSize(width: 0, height: 100), in: area), "a move that stays inside")
+        #expect(!PopupGeometry.isDismissSwipe(atBottom, by: CGSize(width: 0, height: -500), in: area))
+    }
+
     // MARK: The remembered frame
 
     @Test func theRememberedFrameSurvivesJSON() {
