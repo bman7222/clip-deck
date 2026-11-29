@@ -140,4 +140,47 @@ final class CardTimelineUITests: XCTestCase {
         openEditor(app)
         XCTAssertEqual(element(app, "card.timeline.snap").value as? String, "Off", "The chip's state is remembered")
     }
+
+    /// T-042: zoom in, then place the end handle between edges and read the time.
+    @MainActor
+    func testZoomInThenPlaceTheEndHandleExactly() throws {
+        let app = XCUIApplication()
+        app.launchArguments += launchArguments()
+        openEditor(app)
+        let snap = element(app, "card.timeline.snap")
+        XCTAssertTrue(UITestSupport.tapStep(snap, reader: snap, from: "On", to: "Off"))
+        let windowEnd = element(app, "card.timeline.windowEnd")
+        let before = windowEnd.label
+        let zoomIn = element(app, "card.timeline.zoomIn")
+        XCTAssertTrue(zoomIn.waitForExistence(timeout: 5))
+        for _ in 0..<3 { zoomIn.tap() }
+        XCTAssertTrue(UITestSupport.wait(timeout: 5) { windowEnd.label != before }, "The window shrank")
+
+        dragEnd(app, bySeconds: 0.3)
+        let range = app.staticTexts["card.range"]
+        XCTAssertTrue(UITestSupport.wait(timeout: 10) { range.label != "0:02.0 – 0:04.0" }, "The end moved")
+        let end = range.label.components(separatedBy: " – ").last ?? ""
+        XCTAssertTrue(["0:04.2", "0:04.3", "0:04.4"].contains(end), "Zoomed in, the end lands about 0.3 s on, got \(end)")
+        XCTAssertEqual(element(app, "card.timeline.end").value as? String, end)
+    }
+
+    /// T-042: at the largest accessibility size the zoom buttons and the Snap chip all stay on screen and in order.
+    @MainActor
+    func testLabelRowFitsAtTheLargestAccessibilityTextSize() throws {
+        let app = XCUIApplication()
+        app.launchArguments += launchArguments() + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        openEditor(app)
+        let screenWidth = app.frame.width
+        for id in ["card.timeline.zoomOut", "card.timeline.snap", "card.timeline.zoomIn",
+                   "card.timeline.windowStart", "card.timeline.windowEnd"] {
+            let item = element(app, id)
+            XCTAssertTrue(item.waitForExistence(timeout: 5), "\(id) exists")
+            XCTAssertGreaterThanOrEqual(item.frame.minX, 0, "\(id) starts on screen")
+            XCTAssertLessThanOrEqual(item.frame.maxX, screenWidth, "\(id) ends on screen")
+        }
+        let snap = element(app, "card.timeline.snap")
+        XCTAssertLessThanOrEqual(element(app, "card.timeline.zoomOut").frame.maxX, snap.frame.minX + 1, "Zoom out sits left of Snap")
+        XCTAssertLessThanOrEqual(snap.frame.maxX, element(app, "card.timeline.zoomIn").frame.minX + 1, "Snap sits left of Zoom in")
+        UITestSupport.attachScreenshot(app, name: "timeline-editor-xxxl", to: self)
+    }
 }
