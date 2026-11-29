@@ -20,7 +20,6 @@ nonisolated enum LookupPopupPlacement {
     /// UserDefaults keys of the remembered frame, one per orientation (JSON, see `json(for:)`).
     static let portraitKey = "lookup.popupFrame.portrait"
     static let landscapeKey = "lookup.popupFrame.landscape"
-    /// The same for the popup in Make a Card, which remembers its own place.
     static let editorPortraitKey = "cardEditor.popupFrame.portrait"
     static let editorLandscapeKey = "cardEditor.popupFrame.landscape"
 

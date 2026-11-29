@@ -28,7 +28,6 @@ struct CardEditorView: View {
     @State private var errorMessage: String?
     @State private var audioPlayer: AVAudioPlayer?
     @State private var savedCount = 0
-    /// Lookup Mode for the Sentence: the editor's own setting, separate from the player's, and its own popup places.
     @AppStorage(LookupMode.editorKey) private var lookupMode = false
     @AppStorage(LookupPopupPlacement.editorPortraitKey) private var popupFramePortrait = ""
     @AppStorage(LookupPopupPlacement.editorLandscapeKey) private var popupFrameLandscape = ""
@@ -102,7 +101,6 @@ struct CardEditorView: View {
         }
     }
 
-    /// The dictionary popup, inside the sheet's safe area, at the place and size remembered for this orientation.
     @ViewBuilder
     private var lookupPopupLayer: some View {
         if let popup = lookupSession.popup {
@@ -115,7 +113,6 @@ struct CardEditorView: View {
         }
     }
 
-    /// Replaces Word and Definition with the entry shown, then closes the popup so the fields can be seen.
     private func useForCard(_ popup: LookupPopupState) {
         guard case .entries(let result) = popup else { return }
         values[.word] = LookupCardFields.word(result)
@@ -254,7 +251,6 @@ struct CardEditorView: View {
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
     }
 
-    /// The Sentence as read-only tappable text while Lookup Mode is on (the same taps and holds as the player's line).
     private var sentenceText: some View {
         let text = values[.sentence] ?? ""
         return SelectableText(

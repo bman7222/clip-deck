@@ -35,8 +35,6 @@ struct PlayerView: View {
     @State private var subtitleLineSize: CGSize = .zero
     /// The bottom of the portrait video in global coordinates, so the style sheet's first detent can stay under it.
     @State private var videoMaxY: CGFloat = 0
-    /// The dictionary popup and the word the last tap matched in the current line. Landscape draws the popup inside the video
-    /// column, portrait over the lower screen.
     @State private var lookupSession = LookupSession()
     /// Where the user left the popup, per orientation (JSON; empty is the default place). ↺📄 empties the current one.
     @AppStorage(LookupPopupPlacement.portraitKey) private var popupFramePortrait = ""

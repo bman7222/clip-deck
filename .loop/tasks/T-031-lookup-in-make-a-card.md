@@ -112,3 +112,4 @@ CHECKS_RUN: none locally (ci_only); CI 46202416886 (all, 53/54, the failure repl
 UNVERIFIED: landscape editor popup (place, size, separate landscape key); the toggle's look in the iOS 26 glass bar; resize in the editor
 REVIEWED_AT: 029710b
 ```
+- Comment pass (comment-sicko, sonnet): 8 restating comment lines deleted, comments 12.7% → 8.0%, comment lines only.

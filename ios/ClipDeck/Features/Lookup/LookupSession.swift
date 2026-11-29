@@ -4,7 +4,6 @@ import Observation
 /// The popup and the highlight of one place that looks words up (the player, Make a Card), and the one lookup still running.
 @Observable
 final class LookupSession {
-    /// The dictionary popup; nil while it is closed.
     private(set) var popup: LookupPopupState?
     /// The matched word in the line that was tapped (UTF-16).
     var highlight: NSRange?
