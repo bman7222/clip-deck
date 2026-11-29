@@ -74,3 +74,4 @@ _by loop-frontend · 2026-11-28 18:35_
 
 ## Fix round 2 · orchestrator
 - Run 46202416886 (990b0e4): 53 of 54 passed; the one failure was `DictionaryManagerUITests.testAReorderSurvivesReopeningTheSheet` (the old drag, snapping back), which the loop branch already replaces with T-037's arrow version (green in 46198477018). Brought T-037's DictionaryManagerUITests, DictionariesView and UITestSupport from the loop branch; nothing else changed.
+- CI: run 46208939041 (scope=tests). Pending, not watched.
