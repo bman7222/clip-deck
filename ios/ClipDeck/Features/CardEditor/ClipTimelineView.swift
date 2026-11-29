@@ -47,17 +47,24 @@ struct ClipTimelineView: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             overview
             zoomedTrack
-            HStack {
-                Text(TimeFormat.clock(window.startMs)).accessibilityIdentifier("card.timeline.windowStart")
-                Spacer(minLength: 0)
-                zoomButton(in: false)
-                snapChip
-                zoomButton(in: true)
-                Spacer(minLength: 0)
-                Text(TimeFormat.clock(window.endMs)).accessibilityIdentifier("card.timeline.windowEnd")
+            // One row; at accessibility text sizes the controls drop onto their own line under the two times.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) {
+                    windowLabel(window.startMs, id: "card.timeline.windowStart")
+                    Spacer(minLength: 0)
+                    controls
+                    Spacer(minLength: 0)
+                    windowLabel(window.endMs, id: "card.timeline.windowEnd")
+                }
+                VStack(spacing: 0) {
+                    HStack {
+                        windowLabel(window.startMs, id: "card.timeline.windowStart")
+                        Spacer(minLength: 0)
+                        windowLabel(window.endMs, id: "card.timeline.windowEnd")
+                    }
+                    controls
+                }
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
             .font(.deckTime)
             .foregroundStyle(Theme.inkSoft)
         }
@@ -158,6 +165,18 @@ struct ClipTimelineView: View {
             .background(Theme.ink, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             .position(x: min(max(centre, half), max(half, width - half)), y: -4)
             .accessibilityHidden(true)
+    }
+
+    private func windowLabel(_ ms: Int, id: String) -> some View {
+        Text(TimeFormat.clock(ms)).lineLimit(1).accessibilityIdentifier(id)
+    }
+
+    private var controls: some View {
+        HStack(spacing: 0) {
+            zoomButton(in: false)
+            snapChip
+            zoomButton(in: true)
+        }
     }
 
     private func zoomButton(in zoomIn: Bool) -> some View {
