@@ -9,6 +9,10 @@ nonisolated enum GlossaryHTML {
         "ruby", "rt", "rp", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "details", "summary", "div", "span",
     ]
     private static let dropped: Set<String> = ["img", "script", "style"]
+    private static let readings: Set<String> = ["rt", "rp"]
+    private static let blocks: Set<String> = [
+        "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "details", "summary", "div", "p", "br",
+    ]
 
     /// One definition's glossary: text items become a bulleted list, structured items their own block.
     static func html(_ items: [GlossaryItem]) -> String {
@@ -30,6 +34,26 @@ nonisolated enum GlossaryHTML {
     static func html(structured json: Data) -> String {
         guard let root = try? JSONSerialization.jsonObject(with: json, options: .fragmentsAllowed) else { return "" }
         return render(root, depth: 0)
+    }
+
+    /// One definition's glossary as plain text for a card field, pieces joined with "; " (no ruby readings or images).
+    static func plainText(_ items: [GlossaryItem]) -> String {
+        var pieces = [""]
+        for item in items {
+            switch item {
+            case .text(let text):
+                pieces.append(text)
+            case .structured(let json):
+                if let root = try? JSONSerialization.jsonObject(with: json, options: .fragmentsAllowed) {
+                    collect(root, depth: 0, into: &pieces)
+                }
+            }
+            pieces.append("")
+        }
+        return pieces
+            .map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+            .filter { !$0.isEmpty }
+            .joined(separator: "; ")
     }
 
     static func escape(_ text: String) -> String {
@@ -56,6 +80,22 @@ nonisolated enum GlossaryHTML {
         let inner = object["content"].map { render($0, depth: depth + 1) } ?? ""
         guard tags.contains(tag) else { return inner }
         return "<\(tag)\(style(object["style"]))>\(inner)</\(tag)>"
+    }
+
+    private static func collect(_ node: Any, depth: Int, into pieces: inout [String]) {
+        guard depth < maxDepth else { return }
+        if let text = node as? String { pieces[pieces.count - 1] += text; return }
+        if let list = node as? [Any] {
+            for child in list { collect(child, depth: depth + 1, into: &pieces) }
+            return
+        }
+        guard let object = node as? [String: Any] else { return }
+        let tag = (object["tag"] as? String)?.lowercased() ?? ""
+        if dropped.contains(tag) || readings.contains(tag) { return }
+        let isBlock = blocks.contains(tag)
+        if isBlock { pieces.append("") }
+        if let content = object["content"] { collect(content, depth: depth + 1, into: &pieces) }
+        if isBlock { pieces.append("") }
     }
 
     /// The allowed styles of a structured-content `style` object, as a ` style='…'` attribute (or nothing).

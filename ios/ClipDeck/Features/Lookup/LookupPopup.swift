@@ -42,7 +42,6 @@ struct LookupPopupView: View {
     /// The spoken name of the popup.
     var label = "Dictionary"
     let onClose: () -> Void
-    /// Nil hides the button; T-030b gives it one.
     var onUseForCard: (() -> Void)?
     var mover: Mover?
 
@@ -60,7 +59,7 @@ struct LookupPopupView: View {
             HStack(spacing: Spacing.s) {
                 if let mover { moveHandle(mover) }
                 Spacer(minLength: 0)
-                if let onUseForCard {
+                if let onUseForCard, case .entries = state {
                     Button("Use for a card", action: onUseForCard)
                         .font(.deckCallout)
                         .foregroundStyle(Theme.accent)
