@@ -20,6 +20,8 @@ nonisolated enum LookupPopupPlacement {
     /// UserDefaults keys of the remembered frame, one per orientation (JSON, see `json(for:)`).
     static let portraitKey = "lookup.popupFrame.portrait"
     static let landscapeKey = "lookup.popupFrame.landscape"
+    static let editorPortraitKey = "cardEditor.popupFrame.portrait"
+    static let editorLandscapeKey = "cardEditor.popupFrame.landscape"
 
     static func json(for frame: CGRect) -> String {
         (try? JSONEncoder().encode(frame)).flatMap { String(data: $0, encoding: .utf8) } ?? ""

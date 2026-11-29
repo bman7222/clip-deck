@@ -35,15 +35,12 @@ struct PlayerView: View {
     @State private var subtitleLineSize: CGSize = .zero
     /// The bottom of the portrait video in global coordinates, so the style sheet's first detent can stay under it.
     @State private var videoMaxY: CGFloat = 0
-    /// The dictionary popup; nil while it is closed. Landscape draws it inside the video column, portrait over the lower screen.
-    @State private var lookup: LookupPopupState?
+    @State private var lookupSession = LookupSession()
     /// Where the user left the popup, per orientation (JSON; empty is the default place). ↺📄 empties the current one.
     @AppStorage(LookupPopupPlacement.portraitKey) private var popupFramePortrait = ""
     @AppStorage(LookupPopupPlacement.landscapeKey) private var popupFrameLandscape = ""
+    /// Lookup Mode (the 📄🔍 toggle), one setting for the portrait row, the landscape bar and the side panel.
     @AppStorage(LookupMode.key) private var lookupMode = false
-    @State private var lookupHighlight: NSRange?
-    /// A newer lookup or ✕ cancels it, so a slow answer can't reopen a closed popup.
-    @State private var lookupTask: Task<Void, Never>?
     @State private var lookupPause = LookupPauseRules()
     @State private var miningRange: ClipRange?
     @State private var miningError: String?
@@ -146,11 +143,11 @@ struct PlayerView: View {
                 if isLandscape { controlsVisible = true } else { portraitOverlayVisible = true }
             }
             // Playback the user starts closes the popup; the recording playback of Make a Card doesn't.
-            if wasPlaying == false, playing == true, lookup != nil, miningRange == nil { closeLookup(resuming: false) }
+            if wasPlaying == false, playing == true, lookupSession.popup != nil, miningRange == nil { closeLookup(resuming: false) }
             restartHideTimer()
         }
-        .onChange(of: model?.currentCueIndex) { lookupHighlight = nil }
-        .onChange(of: lookupMode) { if !lookupMode { lookupHighlight = nil } }
+        .onChange(of: model?.currentCueIndex) { lookupSession.highlight = nil }
+        .onChange(of: lookupMode) { if !lookupMode { lookupSession.highlight = nil } }
         .onChange(of: keepsControlsUp) { restartHideTimer() }
         .onChange(of: moveTextOpen) { wasOpen, isOpen in
             guard wasOpen, !isOpen else { return }
@@ -253,7 +250,7 @@ struct PlayerView: View {
     /// controls, so it can never cover them.
     @ViewBuilder
     private func lookupPopupLayer(insets: EdgeInsets, isLandscape: Bool) -> some View {
-        if let lookup {
+        if let lookup = lookupSession.popup {
             LookupPopupLayer(
                 state: lookup, insets: insets, isLandscape: isLandscape,
                 storedFrame: isLandscape ? $popupFrameLandscape : $popupFramePortrait,
@@ -262,7 +259,8 @@ struct PlayerView: View {
         }
     }
 
-    /// Make a Card with Word and Definition from the shown entry; nil unless the popup shows one.
+    /// Use for a card: Make a Card for the current line, with Word and Definition from the entry shown now. Nil unless the
+    /// popup shows an entry; ignored while a card is already being recorded.
     private func useForCardAction(for state: LookupPopupState) -> (() -> Void)? {
         guard case .entries(let result) = state, let model else { return nil }
         return {
@@ -694,7 +692,7 @@ struct PlayerView: View {
                     text: text, textStyle: .title3, weight: .bold, color: .white, outlined: true,
                     font: style.uiFont(regionHeight: regionHeight), hugsWidth: true,
                     identifier: isSample ? "moveText.sample" : "player.subtitle",
-                    highlight: isSample ? nil : lookupHighlight,
+                    highlight: isSample ? nil : lookupSession.highlight,
                     lookup: lookupMode && !isSample && !outlined ? lookupHandlers(for: text) : nil)
                 .opacity(isSample ? 0.5 : 1)
                 .measuredSize($subtitleLineSize)
@@ -886,7 +884,7 @@ struct PlayerView: View {
             .accessibilityValue(position.positionText)
             .accessibilityIdentifier("player.moveText")
         // Only while a popup is open: puts it back at the default size and place for this orientation.
-        if lookup != nil {
+        if lookupSession.popup != nil {
             Button {
                 if landscape { popupFrameLandscape = "" } else { popupFramePortrait = "" }
                 restartHideTimer()
@@ -897,6 +895,7 @@ struct PlayerView: View {
         }
     }
 
+    /// Lookup Mode: aqua while on. It sits just left of every Make a Card.
     private func lookupModeButton(identifier: String = "player.lookupMode") -> some View {
         Button {
             lookupMode.toggle()
@@ -927,36 +926,20 @@ struct PlayerView: View {
     // MARK: Lookup Mode
 
     private func lookupHandlers(for text: String) -> SelectableTextLookup {
-        SelectableTextLookup(
-            onTap: { index in
-                startLookup(highlightingIn: text) { await LookupPopupState.resolve(scan: text, at: index, with: dictionaries) }
-            },
-            onSelect: { selected in
-                startLookup { await LookupPopupState.resolve(exact: selected, with: dictionaries) }
-            })
+        lookupSession.handlers(
+            for: text, dictionaries: dictionaries, isCurrent: { text == model?.currentCue?.text }, willStart: pauseForLookup)
     }
 
-    private func startLookup(highlightingIn text: String? = nil, _ query: @escaping () async -> LookupPopupState) {
-        lookupTask?.cancel()
-        lookupHighlight = nil
-        // A lookup while Make a Card's recording plays must not pause it: pausing ends the recording early.
+    /// A lookup while the video plays pauses it (remembering that the lookup did). Not while Make a Card's recording plays:
+    /// pausing ends the recording early.
+    private func pauseForLookup() {
         if miningRange == nil, lookupPause.lookupMade(isPlaying: model?.isPlaying ?? false) { model?.pause() }
-        if lookup == nil { lookup = .loading }
-        lookupTask = Task {
-            let state = await query()
-            guard !Task.isCancelled else { return }
-            lookup = state
-            if let text, text == model?.currentCue?.text, case .entries(let result) = state {
-                lookupHighlight = NSRange(result.range, in: text)
-            }
-        }
     }
 
+    /// Closes the popup and clears the highlight. ✕ resumes the video when the lookup paused it; playback the user
+    /// started (or a scrubber release) leaves the video as it is.
     private func closeLookup(resuming: Bool) {
-        lookupTask?.cancel()
-        lookupTask = nil
-        lookup = nil
-        lookupHighlight = nil
+        lookupSession.close()
         if lookupPause.closed(), resuming, miningRange == nil { model?.play() }
     }
 
@@ -972,8 +955,10 @@ struct PlayerView: View {
         )
         model = newModel
         #if DEBUG
+        // `-uiTestingLookup <text>` opens the popup on an exact lookup of the text.
         if let text = LaunchFlags.lookupText {
-            startLookup { await LookupPopupState.resolve(exact: text, with: dictionaries) }
+            pauseForLookup()
+            lookupSession.start { await LookupPopupState.resolve(exact: text, with: dictionaries) }
         }
         #endif
     }
@@ -1157,6 +1142,7 @@ private extension View {
 
 private struct Scrubber: View {
     @Bindable var model: PlayerModel
+    /// Called when the finger lifts: playback moved, so a dictionary popup for the old spot closes.
     var onRelease: () -> Void = {}
     @State private var dragValue: Double = 0
 
