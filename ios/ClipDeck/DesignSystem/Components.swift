@@ -231,6 +231,8 @@ struct SelectableText: UIViewRepresentable {
     var identifier: String?
     var highlight: NSRange?
     var lookup: SelectableTextLookup?
+    /// Called on a tap with no lookup and no selection to clear, so a line over the video never swallows the video's tap.
+    var onPlainTap: (() -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -276,7 +278,8 @@ struct SelectableText: UIViewRepresentable {
     func updateUIView(_ view: UITextView, context: Context) {
         let coordinator = context.coordinator
         coordinator.lookup = lookup
-        coordinator.tap?.isEnabled = lookup != nil
+        coordinator.onPlainTap = onPlainTap
+        coordinator.tap?.isEnabled = lookup != nil || onPlainTap != nil
         // Setting the text drops a selection and closes the edit menu, so it is set only when the text or its style
         // changed; the highlight is changed in place.
         let attributed = attributedString()
@@ -303,6 +306,7 @@ struct SelectableText: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var lookup: SelectableTextLookup?
+        var onPlainTap: (() -> Void)?
         var applied: NSAttributedString?
         var highlighted: NSRange?
         /// True while `updateUIView` sets the text, so the selection changes it causes aren't lookups.
@@ -320,7 +324,12 @@ struct SelectableText: UIViewRepresentable {
         }
 
         @objc private func tapped(_ recognizer: UITapGestureRecognizer) {
-            guard let lookup, let view = recognizer.view as? UITextView,
+            guard let lookup else {
+                // A tap that only clears a selection must not pause.
+                if let view = recognizer.view as? UITextView, view.selectedRange.length == 0 { onPlainTap?() }
+                return
+            }
+            guard let view = recognizer.view as? UITextView,
                   let offset = Self.characterOffset(at: recognizer.location(in: view), in: view),
                   let index = LookupText.index(utf16Offset: offset, in: view.text)
             else { return }
