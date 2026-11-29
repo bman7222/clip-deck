@@ -54,14 +54,15 @@ nonisolated enum PopupGeometry {
     /// Letting go within this many points of the circle's edge still counts, so a thumb doesn't have to be exact.
     static let dismissTargetGrace: CGFloat = 16
 
-    static func dismissTargetCenter(in area: CGRect) -> CGPoint {
-        CGPoint(x: area.midX, y: area.maxY - dismissTargetInset - dismissTargetDiameter / 2)
+    /// `clearance` lifts it further, above the landscape bottom bar while the bars show (they draw over the area).
+    static func dismissTargetCenter(in area: CGRect, clearance: CGFloat = 0) -> CGPoint {
+        CGPoint(x: area.midX, y: area.maxY - clearance - dismissTargetInset - dismissTargetDiameter / 2)
     }
 
     /// Whether a finger at `point` is on the drop target. The finger decides, not the popup's frame, which is clamped and can be big.
     /// One radius for both arming and letting go, so what the user sees armed is exactly what a release does.
-    static func isOverDismissTarget(_ point: CGPoint, in area: CGRect) -> Bool {
-        let centre = dismissTargetCenter(in: area)
+    static func isOverDismissTarget(_ point: CGPoint, in area: CGRect, clearance: CGFloat = 0) -> Bool {
+        let centre = dismissTargetCenter(in: area, clearance: clearance)
         return hypot(point.x - centre.x, point.y - centre.y) <= dismissTargetDiameter / 2 + dismissTargetGrace
     }
 
