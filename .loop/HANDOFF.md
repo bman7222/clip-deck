@@ -1121,3 +1121,9 @@
 - Left: CI run (nothing compiled). Classes: ClipDeckTests (LookupSessionTests), UI LookupInEditorUITests (shard 4) + LookupModeUITests, LookupModeTesterUITests, LookupPopupUITests, LookupPopupMoveResizeUITests, LookupUseForCardUITests, MiningFlowUITests, PlayerLandscapeBehaviourUITests
 - Files: ios/ClipDeck/Features/{Lookup/{LookupSession,LookupMode,LookupPopupPlacement},CardEditor/CardEditorView,Player/PlayerView}.swift, App/ClipDeckApp.swift, ClipDeckTests/LookupSessionTests.swift, ClipDeckUITests/LookupInEditorUITests.swift, docs, CLAUDE.md
 - Gotchas: the PlayerView lookup code moved into LookupSession, so a player regression would show in the existing Lookup classes first; Use for a card closes the popup; no ↺📄 reset or landscape UI test in the editor
+
+## 2026-11-28 21:10 · loop-tester · T-031 · round 2
+- Verdict: Pass. AC-1..AC-5 backed by LookupInEditorUITests + LookupSessionTests, green in 46208939041; the PlayerView refactor matches the old pause/resume/✕/scrubber/highlight/-uiTestingLookup rules
+- Could fix: bottom padding also in landscape (CardEditorView.swift:68); Sentence font changes on toggle
+- Unverified: landscape editor popup, the toggle's look in the glass bar, resize in the editor
+- Files: .loop/tasks/T-031-lookup-in-make-a-card.md (report only, no tests added)

@@ -75,3 +75,40 @@ _by loop-frontend · 2026-11-28 18:35_
 ## Fix round 2 · orchestrator
 - Run 46202416886 (990b0e4): 53 of 54 passed; the one failure was `DictionaryManagerUITests.testAReorderSurvivesReopeningTheSheet` (the old drag, snapping back), which the loop branch already replaces with T-037's arrow version (green in 46198477018). Brought T-037's DictionaryManagerUITests, DictionariesView and UITestSupport from the loop branch; nothing else changed.
 - CI: run 46208939041 (scope=tests). Pending, not watched.
+
+## Test report (round 2)
+_by loop-tester · 2026-11-28 21:10_
+
+Reviewed `git diff e7a0e44 HEAD` (T-037's copied DictionaryManagerUITests, DictionariesView, UITestSupport skipped). Evidence: CI 46202416886 (990b0e4, all: 53/54, the one failure the old reorder drag, replaced) and 46208939041 (029710b, tests: all four shards green), as read by the orchestrator; I ran nothing (Swift can't compile here).
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-1 toggle next to Save card, own key, off by default, kept, cleared by `-uiTesting` unless keep flag | Pass | LookupInEditorUITests: testTapUseForCardAndTogglingOff (starts Off, left of Save, same row), testEditorAndPlayerSettingsAreIndependent (kept across reopen), testEditorSettingIsKeptAcrossLaunches; ClipDeckApp.swift clears `LookupMode.editorKey` in the same branch as the player's key; icon/style identical to the player's (read) |
+| AC-2 Sentence is SelectableText while on, nothing pauses, off makes it editable with edits kept | Pass | testTapUseForCardAndTogglingOff: tap on 元 opens 元気 げんき; off → `card.field.sentence` reads 元気ですか and `typeText("x")` changes it. Both views read/write the same `values[.sentence]`; editor passes no `willStart`, so no pause path (read) |
+| AC-3 popup inside the sheet, moves/resizes, own place per orientation under own keys | Pass (landscape Unverified) | testTapUseForCardAndTogglingOff: popup minY ≥ Save card maxY and inside the window; testPopupKeepsItsOwnPlaceInTheEditor: drag moves it >100 pt and a new lookup reopens within 3 pt. Resize is the same `LookupPopupLayer` as T-029b; keys `cardEditor.popupFrame.*` differ from the player's (read). No landscape editor test |
+| AC-4 Use for a card replaces Word and Definition, editable, no new draft | Pass | testTapUseForCardAndTogglingOff: Word "元気", Definition "1. healthy; energetic", same editor still open (`card.save` exists) |
+| AC-5 UI tests, independence both ways, kept after reopen, existing tests, DESIGN.md | Pass | LookupInEditorUITests (4 tests) green in 46208939041; player Off after editor On, editor Off leaves player On; all other classes green across the two runs; DESIGN.md "In Make a Card" added |
+
+Refactor check (PlayerView → LookupSession), traced against the old code: `pauseForLookup` keeps the `miningRange == nil` + `LookupPauseRules.lookupMade` rule and now runs before `start` (old order cleared the highlight first; no observer depends on it); `closeLookup(resuming:)` still calls `lookupPause.closed()` then resumes only when `resuming && miningRange == nil`, so ✕ and the scrubber/user-play close are unchanged; the highlight's current-line check moved to `isCurrent: { text == model?.currentCue?.text }`; `-uiTestingLookup` now calls `pauseForLookup()` then `start`, as before. LookupModeUITests, LookupModeTesterUITests, LookupPopupUITests, LookupUseForCardUITests, MiningFlowUITests and PlayerLandscapeBehaviourUITests are green in 46208939041; LookupSessionTests covers newest-wins, close dropping a late answer, and highlight only when current.
+
+### Findings
+Could fix
+Where: ios/ClipDeck/Features/CardEditor/CardEditorView.swift:68
+Problem: the extra bottom padding is always `LookupPopupPlacement.portraitHeight`, also in landscape, where the popup sits top-trailing.
+Proof: Read it.
+Trigger: landscape editor with the popup open: 260 pt of empty scroll room.
+Fix: pad only when `verticalSizeClass != .compact`.
+
+Could fix
+Where: ios/ClipDeck/Features/CardEditor/CardEditorView.swift:260
+Problem: the tappable Sentence uses system title2, the field uses `.deckTitle` (rounded), so the text changes face when the toggle flips (implementer noted it).
+Proof: Read it.
+Fix: pass the deck font to `SelectableText` if it takes one.
+
+```text
+VERDICT: Pass
+SPEC: AC-1..AC-5 met; AC-3 landscape unverified
+CHECKS_RUN: none locally (ci_only); CI 46202416886 (all, 53/54, the failure replaced by T-037's test), 46208939041 (tests, all 4 shards green), per orchestrator
+UNVERIFIED: landscape editor popup (place, size, separate landscape key); the toggle's look in the iOS 26 glass bar; resize in the editor
+REVIEWED_AT: 029710b
+```
