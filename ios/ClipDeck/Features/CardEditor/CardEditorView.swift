@@ -41,6 +41,8 @@ struct CardEditorView: View {
         _hasImage = State(initialValue: draft.hasImage)
         _values = State(initialValue: [
             .sentence: draft.sentence,
+            .word: draft.word,
+            .definition: draft.definition,
             .source: CardDraft.sourceText(show: draft.showName, episode: draft.episodeTitle, startMs: draft.range.startMs),
         ])
     }

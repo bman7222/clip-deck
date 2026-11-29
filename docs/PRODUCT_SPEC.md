@@ -20,6 +20,7 @@ Language learners, Japanese learners in particular, who already mine cards with 
    - subtitle offset, and "Load different subtitles";
    - iOS Look Up on subtitle text;
    - Lookup Mode (📄🔍, next to Make a Card): tap a word on the subtitle line to look it up in your dictionaries (the video pauses, the word is highlighted and a popup shows the entries), or press and hold to select more or less text.
+   - "Use for a card" in the popup makes a card for the current line, like Make a Card, with Word (the dictionary form) and Definition (the first dictionary's senses as a numbered list) already filled in; both stay editable.
 3. **Make a Card:**
    - jumps to the current line's start and plays it to the end while cutting that audio and a screenshot;
    - opens an editor to replay the audio, extend or trim the range (whole or partial lines), re-record, and edit fields.
@@ -82,7 +83,6 @@ Everything in Core features and Main user flows:
 
 - **Other containers** (AVI, WebM, TS) and MKV video the iPhone can't play (H.264 10-bit, VP9, 4:2:2/4:4:4, 12-bit, Dolby Vision profile 5). Convert them on a computer, for example with HandBrake.
 - **Switching the audio track** of an MKV episode after import. Add it again to keep another track.
-- **Auto-filling Word/Definition** from a lookup ("Use for a card"). Lookups work; for now type the fields in.
 - **Exporting an .apkg** for AnkiMobile without a computer.
 - **Editing or re-opening a card** after saving. You can delete it from the Sync sheet.
 - **Renaming shows or episodes**, and moving an episode to another show.
