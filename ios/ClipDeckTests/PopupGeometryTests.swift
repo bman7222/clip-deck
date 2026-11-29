@@ -145,12 +145,18 @@ struct PopupGeometryTests {
 
     // MARK: Swipe down to dismiss (T-040)
 
-    @Test func onlyAMovePastTheBottomEdgeDismisses() {
-        let atBottom = CGRect(x: 100, y: 120, width: 300, height: 200)
-        #expect(!PopupGeometry.isDismissSwipe(atBottom, by: CGSize(width: 0, height: 59), in: area))
-        #expect(PopupGeometry.isDismissSwipe(atBottom, by: CGSize(width: 0, height: 61), in: area))
-        #expect(!PopupGeometry.isDismissSwipe(frame, by: CGSize(width: 0, height: 100), in: area), "a move that stays inside")
-        #expect(!PopupGeometry.isDismissSwipe(atBottom, by: CGSize(width: 0, height: -500), in: area))
+    @Test func theDismissTargetSitsAtTheBottomMiddleOfTheArea() {
+        #expect(PopupGeometry.dismissTargetCenter(in: area) == CGPoint(x: 210, y: 272))
+    }
+
+    @Test func onlyAFingerOnTheDismissTargetIsOverIt() {
+        let centre = PopupGeometry.dismissTargetCenter(in: area)
+        #expect(PopupGeometry.isOverDismissTarget(centre, in: area))
+        #expect(PopupGeometry.isOverDismissTarget(CGPoint(x: centre.x + 48, y: centre.y), in: area), "the grace ring counts")
+        #expect(!PopupGeometry.isOverDismissTarget(CGPoint(x: centre.x + 49, y: centre.y), in: area))
+        #expect(!PopupGeometry.isOverDismissTarget(CGPoint(x: centre.x, y: centre.y - 49), in: area))
+        #expect(!PopupGeometry.isOverDismissTarget(CGPoint(x: area.maxX, y: area.maxY), in: area), "the bottom-right corner is not the target")
+        #expect(!PopupGeometry.isOverDismissTarget(CGPoint(x: area.minX, y: area.minY), in: area))
     }
 
     // MARK: The remembered frame
