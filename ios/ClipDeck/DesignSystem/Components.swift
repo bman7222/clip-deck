@@ -102,27 +102,34 @@ struct DeckIconButtonStyle: ButtonStyle {
 }
 
 /// A press for a view that draws its own surface (the show tiles, episode rows): a shrink plus a top highlight.
-/// The press-scale is skipped under Reduce Motion.
+/// The press-scale is skipped under Reduce Motion. A wide row uses a smaller `scale` (a 0.96 shrink would pull its
+/// edges in by about 7 pt) and a `wash`, because a white highlight alone is invisible on a light row.
 struct DeckPressStyle: ButtonStyle {
     var radius: CGFloat = Radius.control
+    var scale: CGFloat = 0.96
+    var wash: Double = 0
 
     func makeBody(configuration: Configuration) -> some View {
-        Pressed(configuration: configuration, radius: radius)
+        Pressed(configuration: configuration, radius: radius, scale: scale, wash: wash)
     }
 
     private struct Pressed: View {
         let configuration: Configuration
         let radius: CGFloat
+        let scale: CGFloat
+        let wash: Double
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
+            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
             configuration.label
+                .background { shape.fill(Theme.ink.opacity(configuration.isPressed ? wash : 0)) }
                 .overlay {
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    shape
                         .fill(LinearGradient(colors: [.white.opacity(configuration.isPressed ? 0.28 : 0), .white.opacity(0)], startPoint: .top, endPoint: .center))
                         .allowsHitTesting(false)
                 }
-                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+                .scaleEffect(configuration.isPressed && !reduceMotion ? scale : 1)
                 .animation(reduceMotion ? nil : .spring(duration: 0.2), value: configuration.isPressed)
         }
     }
