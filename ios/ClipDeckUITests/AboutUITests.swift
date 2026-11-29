@@ -32,41 +32,41 @@ final class AboutUITests: XCTestCase {
 
     /// AC-7 (added by loop-tester): both source links are on screen, carry their versions, and open Safari when tapped.
     /// Queried by identifier with any element type, so the test does not depend on whether a List row exposes a Link
-    /// as a link or a button (the type is recorded in the about-02-links-tree attachment).
+    /// as a link or a button (the type is recorded in the about-02-links-tree attachment). One launch per link, so a test
+    /// never has to bring Clip Deck back from Safari (that timed out on CI, run 46198477018).
     @MainActor
-    func testSourceLinksAreShownAndOpenInSafari() throws {
+    func testTheFFmpegSourceLinkOpensSafari() throws {
+        try checkSourceLink("about.ffmpegSource", version: "n8.1.3", name: "about-03-safari-ffmpeg")
+    }
+
+    @MainActor
+    func testTheFFmpegBuildSourceLinkOpensSafari() throws {
+        try checkSourceLink("about.ffmpegBuildSource", version: "3.16.0", name: "about-04-safari-ffmpegbuild")
+    }
+
+    @MainActor
+    private func checkSourceLink(_ identifier: String, version: String, name: String) throws {
         let app = XCUIApplication()
         app.launchArguments += ["-uiTesting", "-uiTestingNoSeed"]
         openAbout(app)
 
-        let ffmpeg = app.descendants(matching: .any).matching(identifier: "about.ffmpegSource").firstMatch
-        let build = app.descendants(matching: .any).matching(identifier: "about.ffmpegBuildSource").firstMatch
+        let link = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         var tries = 0
-        while !(ffmpeg.exists && ffmpeg.isHittable && build.exists && build.isHittable) && tries < 20 {
+        while !(link.exists && link.isHittable) && tries < 20 {
             app.swipeUp(velocity: .slow)
             tries += 1
         }
         attach(text: app.debugDescription, name: "about-02-links-tree")
-        attach(screenshot: app.screenshot(), name: "about-02-links")
-        XCTAssertTrue(ffmpeg.exists && ffmpeg.isHittable, "FFmpeg source link is on screen")
-        XCTAssertTrue(build.exists && build.isHittable, "FFmpegBuild source link is on screen")
-        XCTAssertTrue(ffmpeg.label.contains("n8.1.3"), "FFmpeg link label: \(ffmpeg.label)")
-        XCTAssertTrue(build.label.contains("3.16.0"), "FFmpegBuild link label: \(build.label)")
+        XCTAssertTrue(link.exists && link.isHittable, "\(identifier) is on screen")
+        XCTAssertTrue(link.label.contains(version), "\(identifier) label: \(link.label)")
 
         // T-034: Safari can be slow to launch on a CI simulator. Wait for it generously; a lost tap leaves Clip Deck in the
         // foreground and Safari not running, and is tapped again.
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        openInSafari(ffmpeg, safari: safari, app: app)
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "FFmpeg source link opens Safari")
+        openInSafari(link, safari: safari, app: app)
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "\(identifier) opens Safari")
         // No Safari screenshot: a cold Safari on CI can time it out (run 46177232868); its tree is the evidence.
-        attach(text: safari.debugDescription, name: "about-03-safari-ffmpeg-tree")
-
-        app.activate()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
-        XCTAssertTrue(UITestSupport.wait(timeout: 15) { build.exists && build.isHittable }, "About screen is still open after returning")
-        openInSafari(build, safari: safari, app: app)
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "FFmpegBuild source link opens Safari")
-        attach(text: safari.debugDescription, name: "about-04-safari-ffmpegbuild-tree")
+        attach(text: safari.debugDescription, name: "\(name)-tree")
     }
 
     /// Added by loop-tester (T-012 round 2): the About screen shows the real app version (0.1.0 from MARKETING_VERSION,
