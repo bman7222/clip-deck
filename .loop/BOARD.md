@@ -24,7 +24,7 @@ Goal: player controls, Move-Text, offline dictionary, clip timeline · Branch: l
 | T-029b | Dictionary popup: move, resize and reset #35 | frontend | T-021, T-029a | done | 3 | 62a3248 |
 | T-030a | Lookup Mode in the player: tap or hold a word #36 | frontend | T-021, T-029b | done | 3 | fcd59bc |
 | T-030b | Lookup Mode in the player: Use for a card #37 | frontend | T-030a | done | 2 | 4f7d0b8 |
-| T-031 | Lookup in Make a Card #38 | frontend | T-030b | testing | 1 | run 46202416886: shard 1 green, shard 4 only the old reorder drag test (replaced by T-037), shards 2-3 running |
+| T-031 | Lookup in Make a Card #38 | frontend | T-030b | testing | 2 | Pass; on the loop branch as wip 75a7a64; landing run 46213183841 pending |
 
 ## History (earlier goals)
 
