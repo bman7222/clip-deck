@@ -690,10 +690,12 @@ struct PlayerView: View {
             ) {
                 SelectableText(
                     text: text, textStyle: .title3, weight: .bold, color: .white, outlined: true,
+                    outlineWidth: style.strokeWidth, outlineColor: style.outlineColor.uiColor,
                     font: style.uiFont(regionHeight: regionHeight), hugsWidth: true,
                     identifier: isSample ? "moveText.sample" : "player.subtitle",
                     highlight: isSample ? nil : lookupSession.highlight,
                     lookup: lookupMode && !isSample && !outlined ? lookupHandlers(for: text) : nil)
+                .subtitlePanel(style)
                 .opacity(isSample ? 0.5 : 1)
                 .measuredSize($subtitleLineSize)
                 .overlay {

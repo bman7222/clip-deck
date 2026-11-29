@@ -1149,3 +1149,9 @@
 ## 2026-11-28 · orchestrator · T-037 and T-030a landed
 - Done: T-037 0eef1f4 and T-030a fcd59bc, from landing run 46198477018 (every task test green; the squashed tree equals the tested 72ce39c). Also on the loop branch: 4ce0e45 (two long UI classes out of shard 4, which had hit the 60 min limit), 6060d5e (slow outline drag in MoveTextUITests) and the AboutUITests split (one launch per source link; the old test timed out switching back from Safari)
 - Next: T-030b lands as a patch with its own landing run; T-031's run 46202416886 is in progress (its only failure so far is the old reorder drag test, which T-037 replaced)
+
+## 2026-11-29 07:53 · loop-frontend · T-043 · round 1 (opus)
+- Done: SubtitleStyle `weight` (Regular-Heavy, old `bold` read as legacy), `outlineWidth` 0-8, `outlineColor` (4 dark oklch swatches), `backgroundOpacity` 0-100 %; portrait sheet Weight/Outline (live preview)/Background rows; line draws the stroke and a panel without layout change
+- Left: CI run (nothing compiled). Classes: ClipDeckTests (SubtitleWeightOutlineTests), UI SubtitleWeightOutlineUITests + SubtitleStyleUITests, SubtitleStyleSheetTesterUITests, SubtitleFontUITests, SubtitleStyleCardUITests
+- Files: ios/ClipDeck/Features/Player/{SubtitleStyle,SubtitleStyleSheet,SubtitleStyleCard,PlayerView}.swift, DesignSystem/Components.swift, ClipDeckTests/SubtitleWeightOutlineTests.swift, ClipDeckUITests/SubtitleWeightOutlineUITests.swift, docs/DESIGN.md, CLAUDE.md
+- Gotchas: landscape card has no new controls yet; picked fonts draw their bold face from Semibold up
