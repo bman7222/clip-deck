@@ -175,9 +175,14 @@ struct SelectableText: UIViewRepresentable {
     var hugsWidth = false
     /// Set on the UITextView itself so UI tests can find it.
     var identifier: String?
+    var highlight: NSRange?
+    var lookup: SelectableTextLookup?
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
+        view.delegate = context.coordinator
         view.isEditable = false
         view.isSelectable = true
         view.isScrollEnabled = false
@@ -186,6 +191,8 @@ struct SelectableText: UIViewRepresentable {
         view.textContainer.lineFragmentPadding = 0
         view.adjustsFontForContentSizeCategory = true
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        // Last: the text view adds its own double-tap only once it is selectable, and the single tap must wait for it.
+        context.coordinator.installTap(on: view)
         return view
     }
 
@@ -213,8 +220,74 @@ struct SelectableText: UIViewRepresentable {
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
-        view.attributedText = attributedString()
+        let coordinator = context.coordinator
+        coordinator.lookup = lookup
+        coordinator.tap?.isEnabled = lookup != nil
+        // Setting the text drops a selection and closes the edit menu, so it is set only when the text or its style
+        // changed; the highlight is changed in place.
+        let attributed = attributedString()
+        coordinator.isApplying = true
+        if coordinator.applied?.isEqual(to: attributed) != true {
+            let selection = view.selectedRange
+            let sameText = view.text == attributed.string
+            coordinator.applied = attributed
+            coordinator.highlighted = nil
+            view.attributedText = attributed
+            if sameText, selection.length > 0 { view.selectedRange = selection }
+        }
+        if coordinator.highlighted != highlight {
+            let storage = view.textStorage
+            storage.removeAttribute(.backgroundColor, range: NSRange(location: 0, length: storage.length))
+            if let highlight, highlight.location >= 0, NSMaxRange(highlight) <= storage.length {
+                storage.addAttribute(.backgroundColor, value: UIColor(Theme.accent).withAlphaComponent(0.35), range: highlight)
+            }
+            coordinator.highlighted = highlight
+        }
+        coordinator.isApplying = false
         view.accessibilityIdentifier = identifier
+    }
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var lookup: SelectableTextLookup?
+        var applied: NSAttributedString?
+        var highlighted: NSRange?
+        /// True while `updateUIView` sets the text, so the selection changes it causes aren't lookups.
+        var isApplying = false
+        private(set) var tap: UITapGestureRecognizer?
+
+        func installTap(on view: UITextView) {
+            let recognizer = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
+            recognizer.isEnabled = false
+            view.addGestureRecognizer(recognizer)
+            for other in view.gestureRecognizers ?? [] where (other as? UITapGestureRecognizer)?.numberOfTapsRequired == 2 {
+                recognizer.require(toFail: other)
+            }
+            tap = recognizer
+        }
+
+        @objc private func tapped(_ recognizer: UITapGestureRecognizer) {
+            guard let lookup, let view = recognizer.view as? UITextView,
+                  let offset = Self.characterOffset(at: recognizer.location(in: view), in: view),
+                  let index = LookupText.index(utf16Offset: offset, in: view.text)
+            else { return }
+            view.selectedTextRange = nil
+            lookup.onTap(index)
+        }
+
+        func textViewDidChangeSelection(_ view: UITextView) {
+            guard !isApplying, let lookup, let selected = LookupText.selectedText(in: view.text, range: view.selectedRange) else { return }
+            lookup.onSelect(selected)
+        }
+
+        /// `closestPosition` snaps to the nearest gap between characters, so a point in the previous character's box tapped that one.
+        private static func characterOffset(at point: CGPoint, in view: UITextView) -> Int? {
+            guard let gap = view.closestPosition(to: point) else { return nil }
+            let offset = view.offset(from: view.beginningOfDocument, to: gap)
+            guard offset > 0, let before = view.position(from: gap, offset: -1),
+                  let previous = view.textRange(from: before, to: gap)
+            else { return offset }
+            return view.firstRect(for: previous).contains(point) ? offset - 1 : offset
+        }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {

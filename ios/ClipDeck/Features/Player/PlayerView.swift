@@ -40,6 +40,11 @@ struct PlayerView: View {
     /// Where the user left the popup, per orientation (JSON; empty is the default place). ↺📄 empties the current one.
     @AppStorage(LookupPopupPlacement.portraitKey) private var popupFramePortrait = ""
     @AppStorage(LookupPopupPlacement.landscapeKey) private var popupFrameLandscape = ""
+    @AppStorage(LookupMode.key) private var lookupMode = false
+    @State private var lookupHighlight: NSRange?
+    /// A newer lookup or ✕ cancels it, so a slow answer can't reopen a closed popup.
+    @State private var lookupTask: Task<Void, Never>?
+    @State private var lookupPause = LookupPauseRules()
     @State private var miningRange: ClipRange?
     @State private var miningError: String?
     @State private var draft: CardDraft?
@@ -136,11 +141,15 @@ struct PlayerView: View {
             // Pausing (or a finished clip) brings the controls (and the portrait overlay) back; playing starts the countdown.
             // Only a real pause counts (true -> false). The model appearing paused (nil -> false) does not, so
             // landscape always starts with the controls hidden, also when the player opens already in landscape.
-            if wasPlaying == true, playing == false {
+            // A pause the lookup made keeps the controls away, so they don't cover the popup.
+            if wasPlaying == true, playing == false, !lookupPause.pausedByLookup {
                 if isLandscape { controlsVisible = true } else { portraitOverlayVisible = true }
             }
+            // Playback the user starts closes the popup; the recording playback of Make a Card doesn't.
+            if wasPlaying == false, playing == true, lookup != nil, miningRange == nil { closeLookup(resuming: false) }
             restartHideTimer()
         }
+        .onChange(of: model?.currentCueIndex) { lookupHighlight = nil }
         .onChange(of: keepsControlsUp) { restartHideTimer() }
         .onChange(of: moveTextOpen) { wasOpen, isOpen in
             guard wasOpen, !isOpen else { return }
@@ -247,7 +256,7 @@ struct PlayerView: View {
             LookupPopupLayer(
                 state: lookup, insets: insets, isLandscape: isLandscape,
                 storedFrame: isLandscape ? $popupFrameLandscape : $popupFramePortrait,
-                onClose: { self.lookup = nil })
+                onClose: { closeLookup(resuming: true) })
         }
     }
 
@@ -480,12 +489,17 @@ struct PlayerView: View {
                     .padding(Spacing.s)
             }
             // Full label when it fits, icon only on a very narrow panel.
-            // T-030a: the Lookup Mode toggle goes just left of Make a Card.
             ViewThatFits(in: .horizontal) {
-                makeCardButton(model, fullWidth: true, identifier: "player.panel.makeCard")
-                    .fixedSize(horizontal: false, vertical: true)
-                    .lineLimit(1)
-                makeCardButton(model, fullWidth: true, iconOnly: true, identifier: "player.panel.makeCard")
+                HStack(spacing: Spacing.s) {
+                    lookupModeButton(identifier: "player.panel.lookupMode")
+                    makeCardButton(model, fullWidth: true, identifier: "player.panel.makeCard")
+                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1)
+                }
+                HStack(spacing: Spacing.s) {
+                    lookupModeButton(identifier: "player.panel.lookupMode")
+                    makeCardButton(model, fullWidth: true, iconOnly: true, identifier: "player.panel.makeCard")
+                }
             }
             .padding(.horizontal, Spacing.s)
             .padding(.vertical, Spacing.xs)
@@ -533,7 +547,7 @@ struct PlayerView: View {
     /// Landscape bottom bar: scrubber, then transport and Make a Card on one row.
     private func bottomBar(_ model: PlayerModel, insets: EdgeInsets) -> some View {
         VStack(spacing: Spacing.xs) {
-            Scrubber(model: model)
+            Scrubber(model: model, onRelease: { closeLookup(resuming: false) })
             // With the side list open there is less room: fall back to an icon-only Make a Card, and when even that
             // doesn't fit, to two rows (the transport row above an icon-only Make a Card on the trailing side).
             ViewThatFits(in: .horizontal) {
@@ -559,7 +573,7 @@ struct PlayerView: View {
         HStack(spacing: Spacing.s) {
             transportButtons(model, landscape: true)
             Spacer(minLength: Spacing.s)
-            // T-030a: the Lookup Mode toggle goes just left of Make a Card.
+            lookupModeButton()
             makeCardButton(model, fullWidth: false, iconOnly: iconOnly)
         }
     }
@@ -573,7 +587,7 @@ struct PlayerView: View {
             }
             HStack(spacing: Spacing.s) {
                 Spacer(minLength: 0)
-                // T-030a: the Lookup Mode toggle goes just left of Make a Card.
+                lookupModeButton()
                 makeCardButton(model, fullWidth: false, iconOnly: true)
             }
         }
@@ -668,7 +682,9 @@ struct PlayerView: View {
                 SelectableText(
                     text: text, textStyle: .title3, weight: .bold, color: .white, outlined: true,
                     font: style.uiFont(regionHeight: regionHeight), hugsWidth: true,
-                    identifier: isSample ? "moveText.sample" : "player.subtitle")
+                    identifier: isSample ? "moveText.sample" : "player.subtitle",
+                    highlight: lookupHighlight,
+                    lookup: lookupMode && !isSample && !outlined ? lookupHandlers(for: text) : nil)
                 .opacity(isSample ? 0.5 : 1)
                 .measuredSize($subtitleLineSize)
                 .overlay {
@@ -784,13 +800,15 @@ struct PlayerView: View {
 
     private func controls(_ model: PlayerModel) -> some View {
         VStack(spacing: Spacing.s) {
-            Scrubber(model: model)
+            Scrubber(model: model, onRelease: { closeLookup(resuming: false) })
             HStack(spacing: Spacing.s) {
                 transportButtons(model, landscape: false)
                 Spacer(minLength: 0)
             }
-            // Second row. T-030a puts the Lookup Mode toggle (doc.text.magnifyingglass) just left of Make a Card.
-            makeCardButton(model, fullWidth: true)
+            HStack(spacing: Spacing.s) {
+                lookupModeButton()
+                makeCardButton(model, fullWidth: true)
+            }
             if let miningError {
                 ErrorBanner(message: miningError)
             }
@@ -868,6 +886,17 @@ struct PlayerView: View {
         }
     }
 
+    private func lookupModeButton(identifier: String = "player.lookupMode") -> some View {
+        Button {
+            lookupMode.toggle()
+            restartHideTimer()
+        } label: { Image(systemName: "doc.text.magnifyingglass") }
+            .buttonStyle(DeckIconButtonStyle(isActive: lookupMode))
+            .accessibilityLabel("Lookup Mode")
+            .accessibilityValue(lookupMode ? "On" : "Off")
+            .accessibilityIdentifier(identifier)
+    }
+
     private func makeCardButton(
         _ model: PlayerModel, fullWidth: Bool, iconOnly: Bool = false, identifier: String = "player.makeCard"
     ) -> some View {
@@ -884,6 +913,41 @@ struct PlayerView: View {
         .accessibilityIdentifier(identifier)
     }
 
+    // MARK: Lookup Mode
+
+    private func lookupHandlers(for text: String) -> SelectableTextLookup {
+        SelectableTextLookup(
+            onTap: { index in
+                startLookup(highlightingIn: text) { await LookupPopupState.resolve(scan: text, at: index, with: dictionaries) }
+            },
+            onSelect: { selected in
+                startLookup { await LookupPopupState.resolve(exact: selected, with: dictionaries) }
+            })
+    }
+
+    private func startLookup(highlightingIn text: String? = nil, _ query: @escaping () async -> LookupPopupState) {
+        lookupTask?.cancel()
+        lookupHighlight = nil
+        if lookupPause.lookupMade(isPlaying: model?.isPlaying ?? false) { model?.pause() }
+        if lookup == nil { lookup = .loading }
+        lookupTask = Task {
+            let state = await query()
+            guard !Task.isCancelled else { return }
+            lookup = state
+            if let text, text == model?.currentCue?.text, case .entries(let result) = state {
+                lookupHighlight = NSRange(result.range, in: text)
+            }
+        }
+    }
+
+    private func closeLookup(resuming: Bool) {
+        lookupTask?.cancel()
+        lookupTask = nil
+        lookup = nil
+        lookupHighlight = nil
+        if lookupPause.closed(), resuming { model?.play() }
+    }
+
     // MARK: Actions
 
     private func setUp() {
@@ -896,10 +960,8 @@ struct PlayerView: View {
         )
         model = newModel
         #if DEBUG
-        // `-uiTestingLookup <text>` opens the popup on an exact lookup; T-030a opens it from a tap instead.
         if let text = LaunchFlags.lookupText {
-            lookup = .loading
-            Task { lookup = await LookupPopupState.resolve(exact: text, with: dictionaries) }
+            startLookup { await LookupPopupState.resolve(exact: text, with: dictionaries) }
         }
         #endif
     }
@@ -1081,6 +1143,7 @@ private extension View {
 
 private struct Scrubber: View {
     @Bindable var model: PlayerModel
+    var onRelease: () -> Void = {}
     @State private var dragValue: Double = 0
 
     var body: some View {
@@ -1102,6 +1165,7 @@ private struct Scrubber: View {
                     } else {
                         model.isScrubbing = false
                         Task { await model.seek(toMs: Int(dragValue)) }
+                        onRelease()
                     }
                 }
             )

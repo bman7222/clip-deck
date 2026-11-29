@@ -36,6 +36,7 @@ final class DictionaryManagerModel {
     @ObservationIgnored private let temporaryFolder: URL
     @ObservationIgnored private var runTask: Task<Void, any Error>?
     @ObservationIgnored private var lastWrite: Task<Void, Never>?
+    @ObservationIgnored private var engine: LookupEngine?
 
     private(set) var dictionaries: [DictionaryInfo] = []
     private(set) var phase = Phase.idle
@@ -65,10 +66,13 @@ final class DictionaryManagerModel {
         do { dictionaries = try await store.dictionaries() } catch { errorMessage = error.localizedDescription }
     }
 
-    /// A lookup engine on this model's store, or nil when the store or the bundled deconjugation rules can't be opened.
+    /// Built once: the store never changes, and every tap in the player looks up.
     func makeEngine() -> LookupEngine? {
+        if let engine { return engine }
         guard let store, let rules = try? Deconjugator.bundled(Bundle(for: DictionaryManagerModel.self)) else { return nil }
-        return LookupEngine(store: store, deconjugator: rules)
+        let made = LookupEngine(store: store, deconjugator: rules)
+        engine = made
+        return made
     }
 
     // MARK: Order, switch, delete
