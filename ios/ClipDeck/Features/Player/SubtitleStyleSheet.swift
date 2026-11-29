@@ -31,6 +31,21 @@ nonisolated extension SubtitleStyle {
     /// "20 percent up", or "At the default height".
     var verticalSpoken: String { upPercent > 0 ? "\(upPercent) percent up" : "At the default height" }
 
+    /// "3", or "Off" with no outline.
+    var outlineText: String { outlineWidth > 0 ? "\(Self.clamp(outlineWidth, to: Self.outlineRange))" : "Off" }
+    /// "3 of 8", or "Off".
+    var outlineSpoken: String { outlineWidth > 0 ? "\(outlineText) of \(Self.outlineRange.upperBound)" : "Off" }
+    /// "40%", or "Off" with no panel.
+    var backgroundText: String { backgroundOpacity > 0 ? "\(Self.clamp(backgroundOpacity, to: Self.backgroundRange))%" : "Off" }
+    /// "40 percent", or "Off".
+    var backgroundSpoken: String { backgroundOpacity > 0 ? "\(Self.clamp(backgroundOpacity, to: Self.backgroundRange)) percent" : "Off" }
+
+    /// "Heavy, outline 3 of 8 navy, background 40 percent".
+    var previewSpoken: String {
+        let outline = outlineWidth > 0 ? "\(outlineSpoken) \(outlineColor.rawValue)" : "Off"
+        return "\(weight.title), outline \(outline), background \(backgroundSpoken)"
+    }
+
     /// The Bold control's spoken value: "On" or "Off", or why Bold can't change the picked font.
     var boldSpoken: String {
         if pickedFontIsAlwaysBold { return "This font is always bold" }
@@ -299,6 +314,19 @@ extension View {
     func fittedFirstDetent(clearance: SheetClearance?, waitWhile: Binding<Bool> = .constant(false)) -> some View {
         modifier(FirstDetentFit(clearance: clearance, waitWhile: waitWhile))
     }
+
+    /// The line's background panel at the style's opacity, drawn just around the text without changing its layout.
+    func subtitlePanel(_ style: SubtitleStyle) -> some View {
+        background {
+            if style.backgroundAlpha > 0 {
+                RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+                    .fill(Color.black.opacity(style.backgroundAlpha))
+                    .padding(.horizontal, -Spacing.s)
+                    .padding(.vertical, -Spacing.xs)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
 }
 
 /// One 44 pt icon control of the style menu: its label and value are spoken, and its identifier is
@@ -354,6 +382,7 @@ struct SubtitleStyleSheet: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var sampleSize: CGFloat = 20
+    @ScaledMetric(relativeTo: .title3) private var previewSize: CGFloat = 24
     /// The system font picker is presented over this sheet. While it is, the sheet underneath is moved and scaled by
     /// the system, so its top must not be measured (a wrong rise would be cached).
     @State private var showingFontPicker = false
@@ -371,7 +400,24 @@ struct SubtitleStyleSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.m) {
                     fontSection(current)
-                    sizeSection(current)
+                    // Size stays right under Font, where older tests and muscle memory expect it.
+                    stepperSection(
+                        "Size", id: "size", valueText: current.sizeText, spoken: current.sizeSpoken,
+                        symbols: ("textformat.size.smaller", "textformat.size.larger"),
+                        labels: ("Smaller text", "Larger text"), enabled: (current.canSizeDown, current.canSizeUp)
+                    ) { _ = $0.stepSize($1) }
+                    stepperSection(
+                        "Weight", id: "weight", valueText: current.weight.title, spoken: current.weight.title,
+                        symbols: ("minus", "plus"), labels: ("Lighter text", "Heavier text"),
+                        enabled: (current.canWeightDown, current.canWeightUp)
+                    ) { _ = $0.stepWeight($1) }
+                    outlineSection(current)
+                    stepperSection(
+                        "Background", id: "background", valueText: current.backgroundText,
+                        spoken: current.backgroundSpoken, symbols: ("minus", "plus"),
+                        labels: ("Lighter background", "Darker background"),
+                        enabled: (current.canBackgroundDown, current.canBackgroundUp)
+                    ) { _ = $0.stepBackground($1) }
                     resetButton(current)
                 }
                 .padding(.horizontal, Spacing.l)
@@ -434,7 +480,7 @@ struct SubtitleStyleSheet: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             sectionTitle("Font")
             ForEach(SubtitleFont.allCases, id: \.self) { font in
-                fontRow(font, selected: current.pickedFontName == nil && current.font == font, bold: current.bold)
+                fontRow(font, selected: current.pickedFontName == nil && current.font == font, weight: current.weight)
             }
             moreFontsRow(current)
             if current.pickedFontName != nil, !current.pickedFontHasBold {
@@ -456,8 +502,8 @@ struct SubtitleStyleSheet: View {
     }
 
     /// One preset: its name and the sample "Aa あア漢字" drawn in that font, so both scripts can be judged.
-    private func fontRow(_ font: SubtitleFont, selected: Bool, bold: Bool) -> some View {
-        let sample = SubtitleStyle(font: font, bold: bold).uiFont(pointSize: sampleSize)
+    private func fontRow(_ font: SubtitleFont, selected: Bool, weight: SubtitleWeight) -> some View {
+        let sample = SubtitleStyle(font: font, weight: weight).uiFont(pointSize: sampleSize)
         let stacked = dynamicTypeSize.isAccessibilitySize
         let layout = stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
@@ -562,27 +608,102 @@ struct SubtitleStyleSheet: View {
         .padding(.leading, Spacing.m)
     }
 
-    private func sizeSection(_ current: SubtitleStyle) -> some View {
+    /// A titled row of down, value and up, like Size. The buttons are `subtitleStyle.<id>Down`/`<id>Up` and speak
+    /// `spoken`; the value text is `subtitleStyle.<id>Value`.
+    private func stepperSection(
+        _ title: String, id: String, valueText: String, spoken: String, symbols: (down: String, up: String),
+        labels: (down: String, up: String), enabled: (down: Bool, up: Bool),
+        step: @escaping (inout SubtitleStyle, Int) -> Void
+    ) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            sectionTitle("Size")
+            sectionTitle(title)
             HStack(spacing: Spacing.m) {
                 iconButton(
-                    "textformat.size.smaller", id: "sizeDown", label: "Smaller text",
-                    value: current.sizeSpoken, enabled: current.canSizeDown
-                ) { _ = $0.stepSize(-1) }
+                    symbols.down, id: "\(id)Down", label: labels.down, value: spoken, enabled: enabled.down
+                ) { step(&$0, -1) }
                 Spacer(minLength: Spacing.s)
-                Text(current.sizeText)
+                Text(valueText)
                     .font(.deckHeadline.monospacedDigit())
                     .foregroundStyle(Theme.inkSoft)
                     .contentTransition(.numericText())
-                    .accessibilityIdentifier("subtitleStyle.sizeValue")
+                    .accessibilityIdentifier("subtitleStyle.\(id)Value")
                 Spacer(minLength: Spacing.s)
                 iconButton(
-                    "textformat.size.larger", id: "sizeUp", label: "Larger text",
-                    value: current.sizeSpoken, enabled: current.canSizeUp
-                ) { _ = $0.stepSize(1) }
+                    symbols.up, id: "\(id)Up", label: labels.up, value: spoken, enabled: enabled.up
+                ) { step(&$0, 1) }
             }
         }
+    }
+
+    /// The outline: a preview of the line on a video-like backdrop, the width stepper and the colour swatches.
+    private func outlineSection(_ current: SubtitleStyle) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.m) {
+            preview(current)
+            stepperSection(
+                "Outline", id: "outline", valueText: current.outlineText, spoken: current.outlineSpoken,
+                symbols: ("minus", "plus"), labels: ("Thinner outline", "Thicker outline"),
+                enabled: (current.canOutlineDown, current.canOutlineUp)
+            ) { _ = $0.stepOutline($1) }
+            HStack(spacing: Spacing.s) {
+                Text("Colour")
+                    .font(.deckHeadline)
+                    .foregroundStyle(Theme.ink)
+                    .accessibilityHidden(true)
+                Spacer(minLength: Spacing.s)
+                ForEach(SubtitleOutlineColor.allCases, id: \.self) { color in
+                    outlineSwatch(color, current)
+                }
+            }
+            .padding(.leading, Spacing.m)
+        }
+    }
+
+    private func outlineSwatch(_ color: SubtitleOutlineColor, _ current: SubtitleStyle) -> some View {
+        let selected = current.outlineColor == color
+        return Button {
+            update { $0.outlineColor = color }
+        } label: {
+            Circle()
+                .fill(Color(color.uiColor))
+                .frame(width: 22, height: 22)
+                .overlay(Circle().strokeBorder(Theme.ink.opacity(0.2), lineWidth: 1))
+        }
+        .buttonStyle(DeckIconButtonStyle(isActive: selected))
+        .disabled(current.outlineWidth <= 0)
+        .accessibilityLabel("\(color.title) outline")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("subtitleStyle.outlineColor.\(color.rawValue)")
+    }
+
+    /// "Aa あア漢字" drawn as the line draws it (font, weight, outline and panel) over a light-to-dark backdrop, so
+    /// it can be judged on bright and dark frames even when no line is on screen.
+    private func preview(_ current: SubtitleStyle) -> some View {
+        SelectableText(
+            text: "Aa あア漢字", color: .white, outlined: true, outlineWidth: current.strokeWidth,
+            outlineColor: current.outlineColor.uiColor, font: current.uiFont(pointSize: previewSize), hugsWidth: true)
+            .subtitlePanel(current)
+            .fixedSize()
+            .allowsHitTesting(false)
+            .padding(.vertical, Spacing.l)
+            .frame(maxWidth: .infinity)
+            .background(
+                // oklch(0.86 0.05 230), (0.58 0.06 245), (0.28 0.04 260): a sky to a night frame.
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.692, green: 0.847, blue: 0.925), Color(red: 0.361, green: 0.496, blue: 0.611),
+                        Color(red: 0.114, green: 0.161, blue: 0.238),
+                    ],
+                    startPoint: .leading, endPoint: .trailing),
+                in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+                    .strokeBorder(Theme.ink.opacity(0.12), lineWidth: 1)
+            )
+            .accessibilityElement()
+            .accessibilityLabel("Preview")
+            .accessibilityValue(current.previewSpoken)
+            .accessibilityIdentifier("subtitleStyle.preview")
     }
 
     private func resetButton(_ current: SubtitleStyle) -> some View {

@@ -110,7 +110,7 @@ struct SubtitleStyleCard: View {
     /// One preset chip: "Aあ" drawn in that font and the current weight, so both scripts can be judged.
     private func presetChip(_ font: SubtitleFont, _ current: SubtitleStyle) -> some View {
         let selected = current.pickedFontName == nil && current.font == font
-        let sample = SubtitleStyle(font: font, bold: current.bold).uiFont(pointSize: 18)
+        let sample = SubtitleStyle(font: font, weight: current.weight).uiFont(pointSize: 18)
         return Button {
             update {
                 $0.font = font
