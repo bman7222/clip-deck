@@ -382,7 +382,9 @@ struct SubtitleStyleSheet: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var sampleSize: CGFloat = 20
-    @ScaledMetric(relativeTo: .title3) private var previewSize: CGFloat = 24
+    @ScaledMetric(relativeTo: .title3) private var scaledPreviewSize: CGFloat = 24
+    /// Capped, so the preview stays a sample and not a wall of text at the largest accessibility size.
+    private var previewSize: CGFloat { min(scaledPreviewSize, 48) }
     /// The system font picker is presented over this sheet. While it is, the sheet underneath is moved and scaled by
     /// the system, so its top must not be measured (a wrong rise would be cached).
     @State private var showingFontPicker = false
@@ -423,7 +425,7 @@ struct SubtitleStyleSheet: View {
                 .padding(.horizontal, Spacing.l)
                 .padding(.top, Spacing.s)
                 .padding(.bottom, Spacing.xl)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: stored)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: stored)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -532,7 +534,7 @@ struct SubtitleStyleSheet: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DeckPressStyle(radius: Radius.control))
         .accessibilityLabel("\(font.title) font")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("subtitleStyle.font.\(font.rawValue)")
@@ -581,7 +583,7 @@ struct SubtitleStyleSheet: View {
             )
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(DeckPressStyle(radius: Radius.control))
         .accessibilityLabel("More fonts")
         .accessibilityValue(pickedName ?? "None")
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -644,14 +646,20 @@ struct SubtitleStyleSheet: View {
                 symbols: ("minus", "plus"), labels: ("Thinner outline", "Thicker outline"),
                 enabled: (current.canOutlineDown, current.canOutlineUp)
             ) { _ = $0.stepOutline($1) }
-            HStack(spacing: Spacing.s) {
+            // Stacked at accessibility sizes, where the label would squeeze the four 44 pt swatches off the row.
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+                : AnyLayout(HStackLayout(spacing: Spacing.s))
+            layout {
                 Text("Colour")
                     .font(.deckHeadline)
                     .foregroundStyle(Theme.ink)
                     .accessibilityHidden(true)
-                Spacer(minLength: Spacing.s)
-                ForEach(SubtitleOutlineColor.allCases, id: \.self) { color in
-                    outlineSwatch(color, current)
+                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: Spacing.s) }
+                HStack(spacing: Spacing.s) {
+                    ForEach(SubtitleOutlineColor.allCases, id: \.self) { color in
+                        outlineSwatch(color, current)
+                    }
                 }
             }
             .padding(.leading, Spacing.m)
@@ -682,8 +690,10 @@ struct SubtitleStyleSheet: View {
             text: "Aa あア漢字", color: .white, outlined: true, outlineWidth: current.strokeWidth,
             outlineColor: current.outlineColor.uiColor, font: current.uiFont(pointSize: previewSize), hugsWidth: true)
             .subtitlePanel(current)
-            .fixedSize()
+            // Wraps instead of running off the sheet at the largest text sizes; the line's own clearance keeps the stroke inside.
+            .fixedSize(horizontal: false, vertical: true)
             .allowsHitTesting(false)
+            .padding(.horizontal, Spacing.l)
             .padding(.vertical, Spacing.l)
             .frame(maxWidth: .infinity)
             .background(

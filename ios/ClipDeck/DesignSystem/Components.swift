@@ -243,6 +243,8 @@ struct SelectableText: UIViewRepresentable {
         view.isEditable = false
         view.isSelectable = true
         view.isScrollEnabled = false
+        // A thick outline on the heaviest weight reaches past the glyph box; clipping would flatten it at the edges.
+        view.clipsToBounds = false
         view.backgroundColor = .clear
         view.textContainerInset = .zero
         view.textContainer.lineFragmentPadding = 0
