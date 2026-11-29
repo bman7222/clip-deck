@@ -343,11 +343,11 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         dragHandle(app, by: CGVector(dx: 0, dy: 90))
         UITestSupport.settle()
         setBars(app, shown: true)
-        let barPlay = app.buttons["player.playPause"]
-        XCTAssertTrue(barPlay.waitForExistence(timeout: 10), "The bottom bar shows")
+        let bar = app.descendants(matching: .any).matching(identifier: "player.bottomBar").firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 10), "The bottom bar shows")
         let from = handle(app).frame
-        // The circle's centre is 56 pt above the bar's top (8 pt gap, 16 pt inset, 32 pt radius); the bar's top is about 12 pt above its play button.
-        let target = CGPoint(x: area.midX, y: barPlay.frame.minY - 12 - 56)
+        // The circle's centre is 56 pt above the bar's top (8 pt gap, 16 pt inset, 32 pt radius).
+        let target = CGPoint(x: area.midX, y: bar.frame.minY - 56)
         dragHandle(app, by: CGVector(dx: target.x - from.midX, dy: target.y - from.midY))
         XCTAssertTrue(UITestSupport.wait(timeout: 10) { !popup(app).exists }, "Dropped on the circle above the bar the popup is gone")
     }
