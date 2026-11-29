@@ -12,6 +12,7 @@ struct ClipTimeline: Equatable {
     static let mergeMs = 1
     static let defaultWindowMs = 30_000
     static let longClipMs = 25_000
+    static let minWindowMs = 1_000
 
     let durationMs: Int
     let range: ClipRange
@@ -21,7 +22,8 @@ struct ClipTimeline: Equatable {
     let window: ClipRange
 
     /// Pass `window` to keep the current window while a handle moves; omit it to centre on `range`.
-    init(track: CueTrack, offsetMs: Int, videoDurationMs: Int, range: ClipRange, widthPt: CGFloat, window: ClipRange? = nil) {
+    /// `windowLengthMs` is the user's zoom: the centred window's length instead of the default.
+    init(track: CueTrack, offsetMs: Int, videoDurationMs: Int, range: ClipRange, widthPt: CGFloat, window: ClipRange? = nil, windowLengthMs: Int? = nil) {
         let fallback = (track.cues.map(\.endMs).max() ?? 0) + offsetMs
         durationMs = videoDurationMs > 0 ? videoDurationMs : max(0, fallback)
         self.range = range
@@ -34,15 +36,28 @@ struct ClipTimeline: Equatable {
         }
         notches = merged
 
-        self.window = window ?? Self.centredWindow(on: range, durationMs: durationMs)
+        self.window = window ?? Self.centredWindow(on: range, durationMs: durationMs, lengthMs: windowLengthMs)
     }
 
-    private static func centredWindow(on range: ClipRange, durationMs: Int) -> ClipRange {
-        let length = range.durationMs > longClipMs ? Int((Double(range.durationMs) * 1.2).rounded()) : defaultWindowMs
+    private static func centredWindow(on range: ClipRange, durationMs: Int, lengthMs: Int?) -> ClipRange {
+        let length = lengthMs ?? (range.durationMs > longClipMs ? Int((Double(range.durationMs) * 1.2).rounded()) : defaultWindowMs)
         if length >= durationMs { return ClipRange(startMs: 0, endMs: durationMs) }
         let start = min(max(0, range.midpointMs - length / 2), durationMs - length)
         return ClipRange(startMs: start, endMs: start + length)
     }
+
+    // MARK: Zoom
+
+    /// The shortest window: 1 s, or 1.5 times the clip so both handles stay on the track.
+    private var minZoomMs: Int { min(max(Self.minWindowMs, range.durationMs * 3 / 2), durationMs) }
+
+    /// The window length after zooming by `factor` (above 1 zooms out), held between `minZoomMs` and the whole episode.
+    func zoomedLength(factor: Double) -> Int {
+        min(max(Int((Double(window.durationMs) * factor).rounded()), minZoomMs), durationMs)
+    }
+
+    var canZoomIn: Bool { window.durationMs > minZoomMs }
+    var canZoomOut: Bool { window.durationMs < durationMs }
 
     // MARK: Mapping
 
