@@ -182,7 +182,7 @@ struct ClipTimelineTests {
         let tl = long(ClipRange(startMs: 100_000, endMs: 102_000))
         #expect(tl.window.durationMs == 30_000)
         #expect(tl.zoomedLength(factor: 0.5) == 15_000)
-        #expect(tl.zoomedLength(factor: 0.001) == ClipTimeline.minWindowMs)
+        #expect(tl.zoomedLength(factor: 0.001) == 3_000) // 1.5 x the 2 s clip keeps both handles on the track
         #expect(tl.zoomedLength(factor: 1_000) == 600_000)
     }
 
@@ -190,7 +190,7 @@ struct ClipTimelineTests {
         let zoomed = ClipTimeline(track: sample, offsetMs: 0, videoDurationMs: 600_000,
                                   range: ClipRange(startMs: 2_000, endMs: 4_000), widthPt: 300, windowLengthMs: 3_000)
         #expect(zoomed.window == ClipRange(startMs: 1_500, endMs: 4_500))
-        #expect(zoomed.canZoomIn && zoomed.canZoomOut)
+        #expect(!zoomed.canZoomIn && zoomed.canZoomOut)
         // 10 ms per point: 4.0 s is at x 250; a pointer at 255 snaps to it, at 270 does not.
         #expect(zoomed.snap(pointerX: 255, current: nil, enabled: true).ms == 4_000)
         #expect(zoomed.snap(pointerX: 270, current: nil, enabled: true).ms == 4_200)
