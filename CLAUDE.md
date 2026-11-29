@@ -46,7 +46,7 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
   setup with `UITestSupport.rotateToLandscape`, which relaunches the app once if that stall hits (docs/DEVELOPMENT.md, Tests).
 - Subtitle style (`player.subtitleStyle` in the standard defaults): every `-uiTesting` launch clears it, unless
   `-uiTestingKeepSubtitleStyle` is passed. `-uiTestingSubtitleStyle <json>` then seeds one, for example
-  `{"font":"serif","bold":false,"sizeStep":5,"up":0.2,"right":-0.2}`; the old form `"upSteps":4,"rightSteps":-4` (steps x 0.05) is read too, and the new keys win when both are given (a missing or invalid field takes the default; an invalid new `up`/`right` key falls back to a valid old `upSteps`/`rightSteps`, then the default).
+  `{"font":"serif","weight":"medium","sizeStep":5,"up":0.2,"right":-0.2,"outlineWidth":4,"outlineColor":"navy","backgroundOpacity":40}`; the old forms `"bold":false` (Regular; true is Bold) and `"upSteps":4,"rightSteps":-4` (steps x 0.05) are read too, and the new keys win when both are given (a missing or invalid field takes the default; an invalid new `weight`/`up`/`right` key falls back to a valid old `bold`/`upSteps`/`rightSteps`, then the default).
 - `-uiTestingDictionary` (Debug, with `-uiTesting`) imports `$CLIPDECK_FIXTURES/dictionaries/` words-v3, words-second, then frequency
   (the zips of `scripts/fixtures/dictionaries`, copied there by `make-test-media.sh`) through the real importer before the library shows.
   Every `-uiTesting` launch uses a new empty temporary dictionary database, never the real one. UI tests never download JMdict.

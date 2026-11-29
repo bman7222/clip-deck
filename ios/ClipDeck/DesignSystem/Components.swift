@@ -221,6 +221,9 @@ struct SelectableText: UIViewRepresentable {
     var weight: UIFont.Weight = .bold
     var color: UIColor = .label
     var outlined = false
+    /// Percent of the point size; 0 draws no outline.
+    var outlineWidth: CGFloat = 3
+    var outlineColor: UIColor = .black
     var alignment: NSTextAlignment = .center
     /// A ready-made font (the subtitle style's). When nil the system font at `textStyle` and `weight` is used.
     var font: UIFont?
@@ -265,10 +268,10 @@ struct SelectableText: UIViewRepresentable {
             .foregroundColor: color,
             .paragraphStyle: paragraph,
         ]
-        if outlined {
+        if outlined, outlineWidth > 0 {
             // Negative stroke width = fill and stroke, so subtitles stay readable on any frame.
-            attributes[.strokeColor] = UIColor.black
-            attributes[.strokeWidth] = -3.0
+            attributes[.strokeColor] = outlineColor
+            attributes[.strokeWidth] = -outlineWidth
         }
         return NSAttributedString(string: text, attributes: attributes)
     }
@@ -298,6 +301,9 @@ struct SelectableText: UIViewRepresentable {
             coordinator.highlighted = highlight
         }
         coordinator.isApplying = false
+        // Only an outlined line unclips: its stroke reaches at most half the width (percent of the point size) past the glyph box
+        // and would be flattened at the edges. Plain text (the card editor's Sentence field) keeps clipping, so it never draws over a neighbour.
+        view.clipsToBounds = !(outlined && outlineWidth > 0)
         view.accessibilityIdentifier = identifier
     }
 
