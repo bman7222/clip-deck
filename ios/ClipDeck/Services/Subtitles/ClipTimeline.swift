@@ -48,13 +48,15 @@ struct ClipTimeline: Equatable {
 
     // MARK: Zoom
 
-    /// The window length after zooming by `factor` (above 1 zooms out), held between 1 s and the whole episode.
+    /// The shortest window: 1 s, or 1.5 times the clip so both handles stay on the track.
+    private var minZoomMs: Int { min(max(Self.minWindowMs, range.durationMs * 3 / 2), durationMs) }
+
+    /// The window length after zooming by `factor` (above 1 zooms out), held between `minZoomMs` and the whole episode.
     func zoomedLength(factor: Double) -> Int {
-        let wanted = Int((Double(window.durationMs) * factor).rounded())
-        return min(max(wanted, min(Self.minWindowMs, durationMs)), durationMs)
+        min(max(Int((Double(window.durationMs) * factor).rounded()), minZoomMs), durationMs)
     }
 
-    var canZoomIn: Bool { window.durationMs > min(Self.minWindowMs, durationMs) }
+    var canZoomIn: Bool { window.durationMs > minZoomMs }
     var canZoomOut: Bool { window.durationMs < durationMs }
 
     // MARK: Mapping
