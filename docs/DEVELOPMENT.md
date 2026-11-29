@@ -32,7 +32,8 @@ Only the scripts and the tests use these:
 | Variable | Used by | Purpose | Default |
 |---|---|---|---|
 | `SIM_NAME` | `run-ios.sh`, `test-ios.sh` | Simulator to use, e.g. `iPhone 17 Pro` | booted iPhone, else the newest |
-| `CLIPDECK_FIXTURES` | The MKV unit tests (unit-test process); the app under `-uiTestingMKV` (Debug) | Folder with the generated MKV fixtures | `<repo>/build/fixtures` in the unit tests; none in the app |
+| `SETTLE_SECONDS` | `test-ios.sh` | When the script boots the simulator itself, the tests start no sooner than this many seconds after the boot (the build runs meanwhile). A fresh simulator spends about 10 minutes on first-boot work (an Apple Intelligence banner, slow terminate and screenshot calls) | 660 when `CI` is set, else 0 |
+| `CLIPDECK_FIXTURES` | The MKV unit tests (unit-test process); the app under `-uiTestingMKV` and `-uiTestingDictionary` (Debug) | Folder with the generated MKV fixtures and a `dictionaries/` folder (a copy of `scripts/fixtures/dictionaries`) | `<repo>/build/fixtures` in the unit tests; none in the app |
 | `TEST_RUNNER_CLIPDECK_FIXTURES` | `test-ios.sh` exports it | `xcodebuild test` strips the `TEST_RUNNER_` prefix and passes `CLIPDECK_FIXTURES` to the test process | `<repo>/build/fixtures` |
 
 To run the fixture tests from Xcode against another folder, set `CLIPDECK_FIXTURES` in the scheme's Test action
@@ -97,7 +98,7 @@ With Claude Code, the `ios-simulator-skill` skill can drive the running app. It 
 - `library.sync`, `library.upload`, `library.show.<name>`;
 - `episode.row.<title>`;
 - `cue.row.<n>`, `player.makeCard`, `player.offset`, `player.back` (landscape top bar), `player.video`, `player.panelToggle` (landscape top bar), `player.sidePanel`, `player.panelHandle`, `player.panel.makeCard`;
-- `card.save`, `card.addNext`, `card.rerecord`, `card.field.<field>`;
+- `card.save`, `card.addNext`, `card.rerecord`, `card.field.<field>`, `card.timeline`, `card.timeline.start`, `card.timeline.end`, `card.timeline.snap`;
 - `sync.start`.
 
 ## Tests
@@ -123,6 +124,53 @@ rebuild, or run `./scripts/make-test-media.sh [folder]` by hand. No media files 
 CI installs `ffmpeg` and generates them fresh on every run. The tests find the folder through `CLIPDECK_FIXTURES`
 (see Environment variables).
 
+**CI jobs and shards.** `ios-simulator.yml` runs the simulator tests as four parallel jobs (`fail-fast: false`), planned by
+a small `plan` job:
+
+- **simulator (shard 1):** `ClipDeckTests` plus an explicit list of UI classes (`SHARD1_UI` in the workflow), then
+  `scripts/run-ios.sh` (the launch screenshot). Artifact `simulator-results-1`.
+- **simulator (shard 2):** an explicit list of UI classes (`SHARD2_UI`). Artifact `simulator-results-2`.
+- **simulator (shard 3):** another explicit list of UI classes (`SHARD3_UI`). Artifact `simulator-results-3`.
+- **simulator (shard 4):** everything else, as `-skip-testing` of `ClipDeckTests` and the three lists, so a new UI class or a
+  new test target always runs here without any edit. Artifact `simulator-results-4`.
+- **ipa:** builds the unsigned IPA (artifact `ClipDeck-ipa`).
+
+Each artifact holds the screenshots and the xcresult of its job. `workflow_dispatch` inputs: `scope` (`all`, `tests` =
+the simulator jobs only, `ipa`) and `only_testing` (a non-empty value runs just that filter in a single job, shard 1;
+the other shards are not created). To rebalance, move class names between the three lists (the workflow's comment has the timings); aim for about 22 to 25 minutes per job. `test-ios.sh` takes several `-only-testing`
+values as arguments or as the space-separated `ONLY_TESTING` / `SKIP_TESTING` environment variables.
+
+**UI-test helpers (`ios/ClipDeckUITests/UITestSupport.swift`).** CI runners are slow and lose taps, so UI tests wait for
+state, not for time:
+- `launchSeeded(app)` launches with `-uiTesting` and waits (45 s) for "Sample Show"; if the library is still empty it
+  relaunches once, which seeds again. `openSampleEpisode` and `launchAndOpenSampleEpisode` go on into the player.
+  Never write your own "Seeded show should appear" wait.
+- `wait(timeout:until:)`, `waitForLabel`, `waitForValue` and `waitForFrame` poll a condition (first check at once,
+  then every 0.2 s) instead of a fixed sleep.
+- `tap(_:until:)` taps and waits for a state; only if the state did not come does it tap again, and only while the
+  button still exists and is hittable. `tapStep(_:reader:from:to:)` is the same for a button that steps a stored value
+  (Up): a lost tap leaves the old value and is repeated, a doubled step shows another value and fails the test.
+- `readTogether(_:)` reads value and label from one snapshot. `settle`, `attachText` and `attachScreenshot` are the
+  shared settle and evidence helpers.
+- A test that plays the video asks for a longer clip with `-uiTestingSampleSeconds` (20 or 30) so a slow runner can't
+  play the 6 s clip to its end. `TestMediaFactory` (DEBUG) waits up to 60 s per writer input, not 1,000 x 5 ms, and the
+  seeder retries once.
+- `rotateToLandscape(app)` is how a test's setup turns the player (open in portrait) to landscape. It guards against
+  the **idle stall**: on a slow runner the app can stop answering XCTest's "animations idle" wait within about a
+  second of that rotation, for the rest of the process (6 of 375 rotations, T-034), and every later action then waits
+  2 x 60 s. After the rotation it sets the same orientation again, which is only XCTest's wait for idle (under a
+  second, or 60 s when stalled). Over 50 s it logs the stall, terminates the app, opens the player again (by default
+  `launchAndOpenSampleEpisode` with the same launch arguments) and rotates once more; it relaunches only once. A
+  rotation in the middle of a test (where the state before it matters) stays a plain `XCUIDevice` rotation.
+- When the guard fires you see it in three places: an activity named "Idle stall guard…" with an `idle-stall-guard`
+  attachment in the xcresult, a `UITestSupport: Idle stall guard…` line on the runner's stdout, and a GitHub warning
+  ("UI test idle stall", printed by `test-ios.sh` from the exported attachments) on the run page. A healthy run
+  shows none of them.
+- `UITestAnimationWatch` (app, DEBUG, `-uiTesting` only) hunts the cause. Every 2 s it walks the windows' layer trees
+  and prints, once each, any animation that stays on a layer for 3 s or more ("UITestAnimationWatch: …" in the app's
+  stdout in the xcresult). iOS 26 Liquid Glass "match" animations (infinite duration, no delegate) are skipped as permanent noise. A spinner during a slow seed shows up as one line and proves it runs. No line near a stall
+  means the animation XCTest waits for is no longer on a layer in any window.
+
 **Unit tests (`ClipDeckTests`, Swift Testing):**
 - **SubtitleParserTests:**
   - SRT, including CRLF, tags and missing blank lines;
@@ -143,11 +191,19 @@ CI installs `ffmpeg` and generates them fresh on every run. The tests find the f
 - **MediaAndFileTests:**
   - file names and locations, and importing;
   - real clip extraction from a generated MP4 (2-second clip within ±150 ms, padding clamped, screenshot written).
+- **GlossaryHTMLTests, LookupPageTests:** the glossary to safe HTML converter (escaping, the tag and style allow lists, links as text, images dropped, script and event attributes inert, depth limit); the popup page (furigana, badges, section order, CSP, palette); the popup's default frames; and the exact lookup behind the popup against the dictionary fixtures.
+- **PopupGeometryTests:** the popup's move, resize and clamp maths (each edge and corner, the minimum and maximum, a maximum-size popup staying put, a smaller area pulling the frame in) and the remembered frame's JSON.
 
 **UI tests (`ClipDeckUITests`):**
 - **LaunchUITests:** the empty library offers Upload, and the upload sheet stays disabled without a video.
 - **AboutUITests:** Settings › About and licences shows the Clip Deck licence and the LGPL text, and both source links open Safari.
 - **MKVImportUITests:** with `-uiTestingMKV`, the converted fixture-4 episode lists its three subtitle lines, plays line 2 and makes a card (`mkv-01-player`, `mkv-02-card`); the upload sheet offers MKV and keeps Add episode disabled without a video.
+- **LookupPopupUITests:** with `-uiTestingLookup <text>` (and `-uiTestingDictionary`): the popup shows 元気 with its definition text and a frequency badge in both orientations and ✕ closes it; "No entries for …" and "No dictionaries yet"; the default frame (portrait and landscape) against the area the popup labels itself with, and `player.playPause` stays hittable.
+- **LookupPopupMoveResizeUITests:** with `-uiTestingLookup 元気` and no dictionaries, in both orientations: the handle moves the popup (within 3 pt) and a drag to the screen's corners leaves it inside its area; the right, left, top and bottom borders resize it, it can't shrink below the default size, and every border dragged outwards makes it as big as the area and a corner drag then leaves it there; the place survives a relaunch with `-uiTestingKeepLookupPopup` and not without it; each orientation keeps its own frame across rotations; ↺📄 restores the default and shows only while the popup is open.
+- **LookupModeUITests:** with `-uiTestingDictionary`, in both orientations: the toggle sits left of Make a Card (portrait row, landscape bar, side panel) and the three share one state; with Lookup Mode off a tap opens nothing; a tap on 元気 opens the popup ("元気 げんき") with the video paused and another tap replaces its content; ✕ leaves a video the user had paused paused; with `-uiTestingLongLine -uiTestingSampleSeconds 30` a lookup pauses the playing video, ✕ resumes it, and Play closes the popup; press and hold on 元気, then dragging the selection's end handle, changes the popup; the toggle survives a relaunch only with `-uiTestingKeepLookupMode`. Shared helpers: `UITestSupport+Lookup.swift`.
+- **LookupUseForCardUITests:** with `-uiTestingDictionary`, portrait: tap 元気 with Lookup Mode on, then Use for a card: the recording badge shows with the popup still open, the editor opens with `card.field.word` "元気" and `card.field.definition` "1. healthy; energetic"; after Save (and, in a second test, Discard) the popup is still open.
+- **LookupInEditorUITests:** in the card editor of line 2 (portrait): the toggle sits left of Save card and starts off; with it on, tapping 元気 in the Sentence opens the popup inside the sheet, Use for a card fills `card.field.word` ("元気") and `card.field.definition` ("1. healthy; energetic") and closes the popup, turning the toggle off makes the Sentence editable again (typing works); a moved popup reopens where it was left; the editor's and the player's settings don't change each other, the editor's survives reopening the editor and a relaunch with `-uiTestingKeepLookupMode`. The editor takes up to 60 s to open on CI.
+- **CardTimelineUITests:** the Make a Card timeline on the sample's line 2 (120 s video): both handles exist, a snapped drag of the end handle lands on 5.5 s and Re-record then Save works, an unsnapped drag lands between edges, a +0.1 nudge moves the end handle, and the Snap chip survives a relaunch with `-uiTestingKeepTimelineSnap`.
 - **MiningFlowUITests:** the full primary flow on the seeded sample:
   1. open the show, then the episode;
   2. tap line 2 in the list;

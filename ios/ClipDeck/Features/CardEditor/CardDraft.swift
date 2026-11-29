@@ -9,6 +9,9 @@ struct CardDraft: Identifiable, Equatable {
     let range: ClipRange
     let sentence: String
     let hasImage: Bool
+    /// Starting text for Word and Definition ("Use for a card"); empty when the card isn't made from a lookup.
+    var word = ""
+    var definition = ""
 
     var audioFileName: String { CardMediaNames.audio(for: id) }
     var imageFileName: String { CardMediaNames.image(for: id) }

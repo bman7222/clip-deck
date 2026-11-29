@@ -1,30 +1,26 @@
 import XCTest
 
 final class AboutUITests: XCTestCase {
+    // A Safari left running makes XCTest's next terminate of Clip Deck time out (T-035, CI 46121764180 and 46123625075).
+    override func tearDown() async throws {
+        await MainActor.run { XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate() }
+        try await super.tearDown()
+    }
+
     @MainActor
     func testAboutShowsLicences() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-uiTesting", "-uiTestingNoSeed"]
-        app.launch()
-
-        XCTAssertTrue(app.buttons["library.settings"].waitForExistence(timeout: 10))
-        app.buttons["library.settings"].tap()
-
-        let row = app.buttons["settings.about"]
-        scrollTo(row, in: app)
-        XCTAssertTrue(row.exists, "Settings has an About and licences row")
-        row.tap()
-
-        XCTAssertTrue(app.navigationBars["About and licences"].waitForExistence(timeout: 5))
+        openAbout(app)
 
         let appLicense = app.staticTexts["about.appLicense"]
         scrollTo(appLicense, in: app)
-        XCTAssertTrue(appLicense.exists)
+        XCTAssertTrue(UITestSupport.wait(timeout: 10) { appLicense.exists })
         XCTAssertTrue(appLicense.label.contains("All rights reserved"), "Clip Deck licence text is shown")
 
         let lgpl = app.staticTexts["about.lgpl"]
         scrollTo(lgpl, in: app)
-        XCTAssertTrue(lgpl.exists)
+        XCTAssertTrue(UITestSupport.wait(timeout: 10) { lgpl.exists })
         XCTAssertTrue(lgpl.label.contains("GNU LESSER GENERAL PUBLIC LICENSE"), "LGPL text is shown")
 
         scrollTo(app.links["about.ffmpegSource"], in: app, upward: false)
@@ -36,47 +32,41 @@ final class AboutUITests: XCTestCase {
 
     /// AC-7 (added by loop-tester): both source links are on screen, carry their versions, and open Safari when tapped.
     /// Queried by identifier with any element type, so the test does not depend on whether a List row exposes a Link
-    /// as a link or a button (the type is recorded in the about-02-links-tree attachment).
+    /// as a link or a button (the type is recorded in the about-02-links-tree attachment). One launch per link, so a test
+    /// never has to bring Clip Deck back from Safari (that timed out on CI, run 46198477018).
     @MainActor
-    func testSourceLinksAreShownAndOpenInSafari() throws {
+    func testTheFFmpegSourceLinkOpensSafari() throws {
+        try checkSourceLink("about.ffmpegSource", version: "n8.1.3", name: "about-03-safari-ffmpeg")
+    }
+
+    @MainActor
+    func testTheFFmpegBuildSourceLinkOpensSafari() throws {
+        try checkSourceLink("about.ffmpegBuildSource", version: "3.16.0", name: "about-04-safari-ffmpegbuild")
+    }
+
+    @MainActor
+    private func checkSourceLink(_ identifier: String, version: String, name: String) throws {
         let app = XCUIApplication()
         app.launchArguments += ["-uiTesting", "-uiTestingNoSeed"]
-        app.launch()
+        openAbout(app)
 
-        XCTAssertTrue(app.buttons["library.settings"].waitForExistence(timeout: 10))
-        app.buttons["library.settings"].tap()
-        let row = app.buttons["settings.about"]
-        scrollTo(row, in: app)
-        row.tap()
-        XCTAssertTrue(app.navigationBars["About and licences"].waitForExistence(timeout: 5))
-
-        let ffmpeg = app.descendants(matching: .any).matching(identifier: "about.ffmpegSource").firstMatch
-        let build = app.descendants(matching: .any).matching(identifier: "about.ffmpegBuildSource").firstMatch
+        let link = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         var tries = 0
-        while !(ffmpeg.exists && ffmpeg.isHittable && build.exists && build.isHittable) && tries < 20 {
+        while !(link.exists && link.isHittable) && tries < 20 {
             app.swipeUp(velocity: .slow)
             tries += 1
         }
         attach(text: app.debugDescription, name: "about-02-links-tree")
-        attach(screenshot: app.screenshot(), name: "about-02-links")
-        XCTAssertTrue(ffmpeg.exists && ffmpeg.isHittable, "FFmpeg source link is on screen")
-        XCTAssertTrue(build.exists && build.isHittable, "FFmpegBuild source link is on screen")
-        XCTAssertTrue(ffmpeg.label.contains("n8.1.3"), "FFmpeg link label: \(ffmpeg.label)")
-        XCTAssertTrue(build.label.contains("3.16.0"), "FFmpegBuild link label: \(build.label)")
+        XCTAssertTrue(link.exists && link.isHittable, "\(identifier) is on screen")
+        XCTAssertTrue(link.label.contains(version), "\(identifier) label: \(link.label)")
 
+        // T-034: Safari can be slow to launch on a CI simulator. Wait for it generously; a lost tap leaves Clip Deck in the
+        // foreground and Safari not running, and is tapped again.
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        ffmpeg.tap()
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 15), "FFmpeg source link opens Safari")
-        attach(text: safari.debugDescription, name: "about-03-safari-ffmpeg-tree")
-        attach(screenshot: safari.screenshot(), name: "about-03-safari-ffmpeg")
-
-        app.activate()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        XCTAssertTrue(build.waitForExistence(timeout: 5) && build.isHittable, "About screen is still open after returning")
-        build.tap()
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 15), "FFmpegBuild source link opens Safari")
-        attach(text: safari.debugDescription, name: "about-04-safari-ffmpegbuild-tree")
-        attach(screenshot: safari.screenshot(), name: "about-04-safari-ffmpegbuild")
+        openInSafari(link, safari: safari, app: app)
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "\(identifier) opens Safari")
+        // No Safari screenshot: a cold Safari on CI can time it out (run 46177232868); its tree is the evidence.
+        attach(text: safari.debugDescription, name: "\(name)-tree")
     }
 
     /// Added by loop-tester (T-012 round 2): the About screen shows the real app version (0.1.0 from MARKETING_VERSION,
@@ -86,14 +76,7 @@ final class AboutUITests: XCTestCase {
     func testAboutShowsVersionAndNoticeTextIntact() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-uiTesting", "-uiTestingNoSeed"]
-        app.launch()
-
-        XCTAssertTrue(app.buttons["library.settings"].waitForExistence(timeout: 10))
-        app.buttons["library.settings"].tap()
-        let row = app.buttons["settings.about"]
-        scrollTo(row, in: app)
-        row.tap()
-        XCTAssertTrue(app.navigationBars["About and licences"].waitForExistence(timeout: 5))
+        openAbout(app)
 
         // Versions section is at the top. On iOS 26 the LabeledContent row is one StaticText labelled
         // "Clip Deck, 0.1.0" (CI run 44679269822, about-05-versions-tree).
@@ -101,13 +84,13 @@ final class AboutUITests: XCTestCase {
         let versionValue = app.staticTexts.matching(NSPredicate(format: "label == %@", "0.1.0")).firstMatch
         attach(text: app.debugDescription, name: "about-05-versions-tree")
         attach(screenshot: app.screenshot(), name: "about-05-versions")
-        XCTAssertTrue(versionRow.exists || versionValue.exists, "About shows app version 0.1.0")
+        XCTAssertTrue(UITestSupport.wait(timeout: 15) { versionRow.exists || versionValue.exists }, "About shows app version 0.1.0")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label == %@ OR label == %@", "1.0", "Clip Deck, 1.0"))
                         .firstMatch.exists, "About no longer shows XcodeGen's default 1.0")
 
         let notice = app.staticTexts["about.ffmpegNotice"]
         scrollTo(notice, in: app)
-        XCTAssertTrue(notice.exists)
+        XCTAssertTrue(UITestSupport.wait(timeout: 10) { notice.exists })
         XCTAssertTrue(notice.label.contains("Copyright (c) 2000-2026 the FFmpeg developers"), "FFmpeg copyright line is shown")
 
         let other = app.staticTexts["about.otherComponents"]
@@ -116,7 +99,7 @@ final class AboutUITests: XCTestCase {
             app.swipeUp(velocity: .fast)
             tries += 1
         }
-        XCTAssertTrue(other.exists, "Other components text is shown")
+        XCTAssertTrue(UITestSupport.wait(timeout: 10) { other.exists }, "Other components text is shown")
         let text = other.label
         attach(text: text, name: "about-06-other-components-label")
         // A screenshot of the whole (very tall) Text element fails to render on CI, so take the screen instead.
@@ -126,6 +109,33 @@ final class AboutUITests: XCTestCase {
         XCTAssertTrue(text.contains("Iñaki García Etxebarrria"), "ure.c notice with ñ and í")
         XCTAssertFalse(text.contains("\u{FFFD}"), "no replacement characters")
         XCTAssertFalse(text.contains("Ã") || text.contains("Â"), "no UTF-8 read as Latin-1")
+    }
+
+    /// Launches (no seeded show), opens Settings, then "About and licences". The waits are generous because a slow CI VM
+    /// needed 19.8 s for one launch and 11.6 s for one tap (45083671012); a lost tap is tapped again. This is the only
+    /// launch: a second `app.launch()` in the test first terminates the instance just started (T-034 S1).
+    @MainActor
+    private func openAbout(_ app: XCUIApplication) {
+        app.launch()
+        let settings = app.buttons["library.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 45), "The library's Settings button appears")
+        let row = app.buttons["settings.about"]
+        let settingsBar = app.navigationBars["Anki settings"]
+        UITestSupport.tap(settings, patience: 10) { settingsBar.exists }
+        scrollTo(row, in: app)
+        XCTAssertTrue(UITestSupport.wait(timeout: 10) { row.exists }, "Settings has an About and licences row")
+        let bar = app.navigationBars["About and licences"]
+        UITestSupport.tap(row, patience: 10) { bar.exists }
+        XCTAssertTrue(bar.waitForExistence(timeout: 20), "About and licences opens")
+    }
+
+    /// Taps a link and waits for Safari to come to the front. If Clip Deck is still in front after the wait, the tap
+    /// was lost and the link is tapped again; once Clip Deck is in the background, Safari is only slow, so it just waits.
+    @MainActor
+    private func openInSafari(_ link: XCUIElement, safari: XCUIApplication, app: XCUIApplication) {
+        UITestSupport.tap(link, attempts: 3, patience: 15) {
+            safari.state == .runningForeground || app.state != .runningForeground
+        }
     }
 
     @MainActor

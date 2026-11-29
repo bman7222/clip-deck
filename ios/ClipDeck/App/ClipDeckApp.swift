@@ -5,10 +5,15 @@ import SwiftUI
 @main
 struct ClipDeckApp: App {
     @State private var settings: SettingsStore
+    @State private var dictionaries: DictionaryManagerModel
     private let container: ModelContainer
 
     init() {
         let isUITesting = LaunchFlags.isUITesting
+        #if DEBUG
+        // UI tests only: prints any animation that never finishes, to find the cause of the idle stall (T-034).
+        if isUITesting { UITestAnimationWatch.start() }
+        #endif
         // UI tests get a fresh in-memory library and default settings on every launch.
         // -uiTestingKeepExpiryDismissal keeps only the expiry-banner dismissal day, so a test can relaunch the same day.
         if isUITesting {
@@ -29,6 +34,19 @@ struct ClipDeckApp: App {
             if !arguments.contains("-uiTestingKeepSubtitleStyle") {
                 UserDefaults.standard.removeObject(forKey: SubtitleStyle.storageKey)
             }
+            if !arguments.contains("-uiTestingKeepTimelineSnap") {
+                UserDefaults.standard.removeObject(forKey: ClipTimelineView.snapKey)
+            }
+            if !arguments.contains("-uiTestingKeepLookupPopup") {
+                UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.portraitKey)
+                UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.landscapeKey)
+                UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.editorPortraitKey)
+                UserDefaults.standard.removeObject(forKey: LookupPopupPlacement.editorLandscapeKey)
+            }
+            if !arguments.contains("-uiTestingKeepLookupMode") {
+                UserDefaults.standard.removeObject(forKey: LookupMode.key)
+                UserDefaults.standard.removeObject(forKey: LookupMode.editorKey)
+            }
             if let seed = SubtitleStyle.seedJSON(in: arguments) {
                 UserDefaults.standard.set(SubtitleStyle.seeded(from: seed).json, forKey: SubtitleStyle.storageKey)
             }
@@ -36,6 +54,11 @@ struct ClipDeckApp: App {
         _settings = State(initialValue: isUITesting
             ? SettingsStore(defaults: UserDefaults(suiteName: "uiTesting") ?? .standard, key: "ankiSettings.uiTesting")
             : SettingsStore())
+        // UI tests never touch the real dictionary database: each launch gets an empty one (-uiTestingDictionary fills it).
+        _dictionaries = State(initialValue: isUITesting
+            ? DictionaryManagerModel(url: FileManager.default.temporaryDirectory
+                .appending(path: "uiTestingDictionaries-\(UUID().uuidString)/dictionaries.sqlite"))
+            : DictionaryManagerModel())
         do {
             container = try ModelContainer(
                 for: Show.self, Episode.self, PendingCard.self,
@@ -58,6 +81,7 @@ struct ClipDeckApp: App {
         }
         .modelContainer(container)
         .environment(settings)
+        .environment(dictionaries)
     }
 }
 
@@ -68,8 +92,29 @@ enum LaunchFlags {
     static var shouldSeedSample: Bool {
         isUITesting && !ProcessInfo.processInfo.arguments.contains("-uiTestingNoSeed") && !shouldSeedMKV
     }
+    /// `-uiTesting -uiTestingSampleSeconds <n>` (Debug): the seeded "Sample Show" video is n seconds long (1 to 600)
+    /// instead of 6, so tests that play it can't run into its end on a slow runner. The subtitles stay the same.
+    static var sampleSeconds: Int {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "-uiTestingSampleSeconds"), flag + 1 < arguments.count,
+              let seconds = Int(arguments[flag + 1])
+        else { return 6 }
+        return min(max(seconds, 1), 600)
+    }
+    /// `-uiTestingLongLine` (Debug): the sample's second line lasts 0:02 to 0:25 so a test can tap a word during playback.
+    static var longLine: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingLongLine") }
     /// `-uiTesting -uiTestingMKV` (Debug): instead of "Sample Show", import MKV fixture 4 through `EpisodeImporter`
     /// as "MKV Show / Episode 1" with the sample SRT. The fixture folder comes from the CLIPDECK_FIXTURES
     /// environment variable (UI tests forward it through `launchEnvironment`).
     static var shouldSeedMKV: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingMKV") }
+    /// `-uiTesting -uiTestingDictionary` (Debug): imports the dictionary fixtures from `$CLIPDECK_FIXTURES/dictionaries/`
+    /// (words-v3, words-second, frequency) through the real importer before the library shows.
+    static var shouldSeedDictionary: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingDictionary") }
+    /// `-uiTesting -uiTestingLookup <text>` (Debug): the player runs an exact lookup of `<text>` when it appears and opens the
+    /// dictionary popup. With `-uiTestingDictionary` the seed also imports `popup-frequency`, so 元気 has a frequency badge.
+    static var lookupText: String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard isUITesting, let flag = arguments.firstIndex(of: "-uiTestingLookup"), flag + 1 < arguments.count else { return nil }
+        return arguments[flag + 1]
+    }
 }
