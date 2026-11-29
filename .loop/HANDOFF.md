@@ -1155,3 +1155,9 @@
 - Left: CI (nothing compiled); run ClipDeckTests (new OKLCHColorTests) plus UI classes that open Show and player (MiningFlowUITests, PlaybackOverlayUITests, PlayerLandscapeUITests, SubtitleStyleCardUITests, MoveTextUITests); screenshots for AC-3
 - Files: ios/ClipDeck/DesignSystem/{Theme,Components}.swift, Features/Library/{LibraryView,ShowDetailView}.swift, Features/Player/PlayerView.swift, ClipDeckTests/OKLCHColorTests.swift, docs/DESIGN.md
 - Gotchas: `navigationLinkIndicatorVisibility` (iOS 26, behind #available) is unverified API; Show-row Subtitles button now DeckIconButtonStyle instead of .borderless
+
+## 2026-11-29 12:29 · loop-tester · T-044 · round 1
+- Verdict: Fail. CI 46264440209 (attempt 3, 96611d7) is all green, 661/661 runs, OKLCHColorTests 3/3, and the iOS 26 indicator API compiles. Should fix: press rule not met on the episode row (system grey highlight only) and the show tile (shrink, no top highlight)
+- AC-3 partly: light screenshots for Library, Show, portrait player, landscape bars, Aa and Move-Text cards; no dark ones for Library/Show/portrait player (nothing sets dark on CI)
+- Could fix: bar hairline runs across the black inset areas (pixel-checked), easeInOut left on the line avoidance and cue scroll, Show subtitles icon swap has no transition
+- Files: ios/ClipDeckUITests/ShowDetailTesterUITests.swift (new, uncommitted, not run yet: Subtitles tap opens only the picker); report in .loop/tasks/T-044.md
