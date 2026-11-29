@@ -243,8 +243,6 @@ struct SelectableText: UIViewRepresentable {
         view.isEditable = false
         view.isSelectable = true
         view.isScrollEnabled = false
-        // A thick outline on the heaviest weight reaches past the glyph box; clipping would flatten it at the edges.
-        view.clipsToBounds = false
         view.backgroundColor = .clear
         view.textContainerInset = .zero
         view.textContainer.lineFragmentPadding = 0
@@ -303,6 +301,9 @@ struct SelectableText: UIViewRepresentable {
             coordinator.highlighted = highlight
         }
         coordinator.isApplying = false
+        // Only an outlined line unclips: its stroke reaches at most half the width (percent of the point size) past the glyph box
+        // and would be flattened at the edges. Plain text (the card editor's Sentence field) keeps clipping, so it never draws over a neighbour.
+        view.clipsToBounds = !(outlined && outlineWidth > 0)
         view.accessibilityIdentifier = identifier
     }
 
