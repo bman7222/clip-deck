@@ -153,7 +153,7 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
             abs($0.minX - area.minX) <= exact && abs($0.minY - area.minY) <= exact
         }
         XCTAssertEqual(topLeft.size.width, start.width, accuracy: exact)
-        // Down only to 30 pt past the area's bottom: 60 pt or more is the swipe-down that dismisses (T-040).
+        // The finger ends at the window's right edge, far from the close circle at the bottom-middle (T-040).
         dragHandle(app, by: CGVector(dx: 5000, dy: area.maxY - popup(app).frame.maxY + 30))
         waitFrame(app, "Dragged to the bottom-right corner the popup sits in the area's bottom-right corner") {
             abs($0.maxX - area.maxX) <= exact && abs($0.maxY - area.maxY) <= exact
@@ -320,12 +320,31 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         XCTAssertTrue(app.windows.firstMatch.frame.contains(back), "The popup never left the screen")
     }
 
-    /// Swipe down on the handle past the bottom of the area closes the popup.
+    /// T-040: dragging the handle shows a close circle at the bottom-middle of the area; letting go on it closes the popup.
+    @MainActor func testDroppingThePopupOnTheCloseTargetClosesItPortrait() throws { try checkDropOnTarget(landscape: false) }
+    @MainActor func testDroppingThePopupOnTheCloseTargetClosesItLandscape() throws { try checkDropOnTarget(landscape: true) }
+
     @MainActor
-    func testSwipingTheHandleDownPastTheBottomDismissesThePopup() throws {
+    private func checkDropOnTarget(landscape: Bool) throws {
+        let app = openPlayer(landscape: landscape)
+        let area = popupArea(app)
+        let from = handle(app).frame
+        let target = CGPoint(x: area.midX, y: area.maxY - 16 - 32)
+        dragHandle(app, by: CGVector(dx: target.x - from.midX, dy: target.y - from.midY))
+        XCTAssertTrue(UITestSupport.wait(timeout: 10) { !popup(app).exists }, "Dropped on the close circle the popup is gone")
+    }
+
+    /// Letting go short of the circle (here 120 pt above it) does not close the popup: the circle only counts under the finger.
+    @MainActor
+    func testLettingGoShortOfTheCloseTargetKeepsThePopupPortrait() throws {
         let app = openPlayer(landscape: false)
-        dragHandle(app, by: CGVector(dx: 0, dy: 400))
-        XCTAssertTrue(UITestSupport.wait(timeout: 10) { !popup(app).exists }, "The popup is gone after the swipe down")
+        let area = popupArea(app)
+        let from = handle(app).frame
+        let near = CGPoint(x: area.midX, y: area.maxY - 16 - 32 - 120)
+        dragHandle(app, by: CGVector(dx: near.x - from.midX, dy: near.y - from.midY))
+        UITestSupport.settle()
+        XCTAssertTrue(popup(app).exists, "The popup stays open when the finger lifts away from the circle")
+        XCTAssertFalse(app.descendants(matching: .any)["lookup.popup.dismissTarget"].exists, "The circle goes away with the drag")
     }
 
     // MARK: Reset

@@ -48,6 +48,8 @@ struct LookupPopupView: View {
     struct Mover {
         let gesture: (PopupGeometry.Drag) -> AnyGesture<DragGesture.Value>
         let nudge: (CGSize) -> Void
+        /// Closes the popup without a drag: VoiceOver's "Close dictionary" action on the handle.
+        let dismiss: () -> Void
     }
 
     private static let edgeZoneSize: CGFloat = 16
@@ -102,6 +104,7 @@ struct LookupPopupView: View {
             .accessibilityAction(named: "Move down") { mover.nudge(CGSize(width: 0, height: 40)) }
             .accessibilityAction(named: "Move left") { mover.nudge(CGSize(width: -40, height: 0)) }
             .accessibilityAction(named: "Move right") { mover.nudge(CGSize(width: 40, height: 0)) }
+            .accessibilityAction(named: "Close dictionary", mover.dismiss)
     }
 
     private var edgeZones: some View {

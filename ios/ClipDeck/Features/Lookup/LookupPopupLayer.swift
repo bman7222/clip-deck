@@ -17,34 +17,58 @@ struct LookupPopupLayer: View {
     private struct Live: Equatable {
         var drag: PopupGeometry.Drag
         var translation: CGSize
+        var location: CGPoint
     }
 
     private struct Place {
         let area: CGRect
         let minSize: CGSize
         let base: CGRect
+        /// `area` in screen coordinates, where the drag's finger is measured.
+        let screenArea: CGRect
     }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
-            let place = makePlace(in: proxy.size)
+            let global = proxy.frame(in: .global)
+            let place = makePlace(in: proxy.size, origin: global.origin)
+            let isMoving = live?.drag == .move
+            let armed = live.map { $0.drag == .move && PopupGeometry.isOverDismissTarget($0.location, in: place.screenArea) } ?? false
             let frame = live.map {
                 PopupGeometry.applied($0.drag, to: place.base, by: $0.translation, minSize: place.minSize, in: place.area)
             } ?? place.base
-            let global = proxy.frame(in: .global)
+            ZStack(alignment: .topLeading) {
             LookupPopupView(
                 state: state, label: label(area: place.area.offsetBy(dx: global.minX, dy: global.minY)), onClose: onClose,
                 onUseForCard: onUseForCard,
                 mover: LookupPopupView.Mover(
                     gesture: { gesture($0, place) },
-                    nudge: { save(PopupGeometry.moved(place.base, by: $0, minSize: place.minSize, in: place.area)) })
+                    nudge: { save(PopupGeometry.moved(place.base, by: $0, minSize: place.minSize, in: place.area)) },
+                    dismiss: onClose)
             )
+            // Over the target the popup shrinks and dims: letting go now closes it, and moving back out cancels.
+            .opacity(armed ? 0.55 : 1)
+            .scaleEffect(armed && !reduceMotion ? 0.94 : 1)
+            .animation(.easeOut(duration: 0.16), value: armed)
             .frame(width: frame.width, height: frame.height)
             .offset(x: frame.minX, y: frame.minY)
+            Group {
+                if isMoving {
+                    let centre = PopupGeometry.dismissTargetCenter(in: place.area)
+                    LookupDismissTarget(armed: armed, reduceMotion: reduceMotion)
+                        .offset(x: centre.x - LookupDismissTarget.width / 2, y: centre.y + PopupGeometry.dismissTargetDiameter / 2 - LookupDismissTarget.height)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.8)))
+                }
+            }
+            .animation(.easeOut(duration: 0.18), value: isMoving)
+            }
+            .sensoryFeedback(trigger: armed) { _, now in now ? .impact(weight: .light) : nil }
         }
     }
 
-    private func makePlace(in size: CGSize) -> Place {
+    private func makePlace(in size: CGSize, origin: CGPoint) -> Place {
         let area = CGRect(
             x: insets.leading, y: insets.top,
             width: max(0, size.width - insets.leading - insets.trailing),
@@ -52,15 +76,17 @@ struct LookupPopupLayer: View {
         let standard = LookupPopupPlacement.defaultFrame(in: area, isLandscape: isLandscape)
         let base = PopupGeometry.clamped(
             LookupPopupPlacement.frame(fromJSON: storedFrame) ?? standard, minSize: standard.size, in: area)
-        return Place(area: area, minSize: standard.size, base: base)
+        return Place(area: area, minSize: standard.size, base: base, screenArea: area.offsetBy(dx: origin.x, dy: origin.y))
     }
 
     private func gesture(_ drag: PopupGeometry.Drag, _ place: Place) -> AnyGesture<DragGesture.Value> {
         AnyGesture(
             DragGesture(minimumDistance: 1, coordinateSpace: .global)
-                .updating($live) { value, state, _ in state = Live(drag: drag, translation: value.translation) }
+                .updating($live) { value, state, _ in
+                    state = Live(drag: drag, translation: value.translation, location: value.location)
+                }
                 .onEnded { value in
-                    if drag == .move, PopupGeometry.isDismissSwipe(place.base, by: value.translation, in: place.area) {
+                    if drag == .move, PopupGeometry.isOverDismissTarget(value.location, in: place.screenArea) {
                         onClose()
                         return
                     }
@@ -81,6 +107,42 @@ struct LookupPopupLayer: View {
         }
         #endif
         return "Dictionary"
+    }
+}
+
+/// The circle that shows at the bottom of the area while the handle is dragged. Dropping the popup on it closes it; it fills
+/// red and says "Release to close" while the finger is on it, and dragging back out disarms it. It never takes touches.
+private struct LookupDismissTarget: View {
+    static let width: CGFloat = 160
+    static let height: CGFloat = PopupGeometry.dismissTargetDiameter + 30
+    let armed: Bool
+    let reduceMotion: Bool
+
+    var body: some View {
+        VStack(spacing: Spacing.xs) {
+            Text("Release to close")
+                .font(.deckCaption)
+                .foregroundStyle(Theme.danger)
+                .padding(.horizontal, Spacing.s)
+                .padding(.vertical, Spacing.xs)
+                .background(Theme.panel, in: Capsule())
+                .opacity(armed ? 1 : 0)
+            Image(systemName: "xmark")
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .foregroundStyle(armed ? Color.white : Theme.ink)
+                .frame(width: PopupGeometry.dismissTargetDiameter, height: PopupGeometry.dismissTargetDiameter)
+                .background(armed ? Theme.danger : Theme.panel, in: Circle())
+                .overlay(Circle().strokeBorder(Theme.ink.opacity(0.2)))
+                .shadow(color: .black.opacity(0.2), radius: 6, y: 2)
+                .scaleEffect(armed && !reduceMotion ? 1.12 : 1)
+        }
+        .frame(width: Self.width, height: Self.height, alignment: .bottom)
+        .animation(.easeOut(duration: 0.16), value: armed)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Drop here to close the dictionary")
+        .accessibilityValue(armed ? "Release to close" : "")
+        .accessibilityIdentifier("lookup.popup.dismissTarget")
     }
 }
 

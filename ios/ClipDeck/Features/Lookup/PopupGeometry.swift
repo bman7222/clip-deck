@@ -48,11 +48,21 @@ nonisolated enum PopupGeometry {
         }
     }
 
-    /// A move that pushes the popup this far past the bottom of the area is a swipe down to dismiss (T-040).
-    static let dismissOvershoot: CGFloat = 60
+    /// The drop target that shows while the handle is dragged (T-040): a circle this wide, `dismissTargetInset` above the area's bottom.
+    static let dismissTargetDiameter: CGFloat = 64
+    static let dismissTargetInset: CGFloat = 16
+    /// Letting go within this many points of the circle's edge still counts, so a thumb doesn't have to be exact.
+    static let dismissTargetGrace: CGFloat = 16
 
-    static func isDismissSwipe(_ frame: CGRect, by translation: CGSize, in area: CGRect) -> Bool {
-        frame.maxY + translation.height > area.maxY + dismissOvershoot
+    static func dismissTargetCenter(in area: CGRect) -> CGPoint {
+        CGPoint(x: area.midX, y: area.maxY - dismissTargetInset - dismissTargetDiameter / 2)
+    }
+
+    /// Whether a finger at `point` is on the drop target. The finger decides, not the popup's frame, which is clamped and can be big.
+    /// One radius for both arming and letting go, so what the user sees armed is exactly what a release does.
+    static func isOverDismissTarget(_ point: CGPoint, in area: CGRect) -> Bool {
+        let centre = dismissTargetCenter(in: area)
+        return hypot(point.x - centre.x, point.y - centre.y) <= dismissTargetDiameter / 2 + dismissTargetGrace
     }
 
     /// `value` between `low` and `high`; when they cross, `high` wins (the area is the hard limit).
