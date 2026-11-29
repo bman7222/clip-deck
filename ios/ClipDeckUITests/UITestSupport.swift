@@ -95,7 +95,7 @@ enum UITestSupport {
 
     /// Records one guard event: an activity, a text attachment named `name` (the summary on its first line, then
     /// `tree`) and a stdout line. scripts/test-ios.sh turns each attachment into a GitHub warning.
-    private static func logGuard(_ summary: String, name: String, tree: String) {
+    static func logGuard(_ summary: String, name: String, tree: String) {
         print("UITestSupport: \(summary)")
         XCTContext.runActivity(named: summary) { activity in
             let attachment = XCTAttachment(string: summary + "\n\n" + tree)
