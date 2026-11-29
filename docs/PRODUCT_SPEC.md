@@ -18,7 +18,8 @@ Language learners, Japanese learners in particular, who already mine cards with 
    - play/pause, scrubbing and ±5 s skips;
    - subtitle overlay (drawn in a saved style: font, bold, size and position, and it always stays inside the video), changed from a style menu next to the subtitles button, plus a subtitle list you tap to jump;
    - subtitle offset, and "Load different subtitles";
-   - iOS Look Up on subtitle text.
+   - iOS Look Up on subtitle text;
+   - Lookup Mode (📄🔍, next to Make a Card): tap a word on the subtitle line to look it up in your dictionaries (the video pauses, the word is highlighted and a popup shows the entries), or press and hold to select more or less text.
 3. **Make a Card:**
    - jumps to the current line's start and plays it to the end while cutting that audio and a screenshot;
    - opens an editor to replay the audio, extend or trim the range (whole or partial lines), re-record, and edit fields.
@@ -66,7 +67,7 @@ Nothing syncs between devices. Cards are copied to Anki on Sync.
 
 - **Accounts:** none.
 - **Integration:** desktop Anki via the AnkiConnect add-on over the local network (HTTP, optional API key). Anki itself syncs to AnkiWeb, and from there to AnkiMobile.
-- **Dictionary:** iOS's built-in Look Up on selected subtitle text; installable Yomitan dictionaries and a JMdict download are managed from the Library (lookups from them come later). Field names default to the Lapis/Yomitan note type so cards match existing mining decks.
+- **Dictionary:** iOS's built-in Look Up on selected subtitle text; installable Yomitan dictionaries and a JMdict download are managed from the Library, and Lookup Mode looks words up in them offline. Field names default to the Lapis/Yomitan note type so cards match existing mining decks.
 - **Device capabilities:** Local Network (to reach Anki), Files app access, background audio. No camera, microphone, location or photos.
 
 ## Initial scope (v1)
@@ -81,7 +82,7 @@ Everything in Core features and Main user flows:
 
 - **Other containers** (AVI, WebM, TS) and MKV video the iPhone can't play (H.264 10-bit, VP9, 4:2:2/4:4:4, 12-bit, Dolby Vision profile 5). Convert them on a computer, for example with HandBrake.
 - **Switching the audio track** of an MKV episode after import. Add it again to keep another track.
-- **Looking words up in the installed dictionaries** (popups) and auto-filling Word/Definition. Installing dictionaries works; for now use iOS Look Up and type them in.
+- **Auto-filling Word/Definition** from a lookup ("Use for a card"). Lookups work; for now type the fields in.
 - **Exporting an .apkg** for AnkiMobile without a computer.
 - **Editing or re-opening a card** after saving. You can delete it from the Sync sheet.
 - **Renaming shows or episodes**, and moving an episode to another show.
