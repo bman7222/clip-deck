@@ -15,13 +15,49 @@ nonisolated enum SubtitleFont: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// The line's font weight, lightest first. Semibold and heavier count as bold.
+nonisolated enum SubtitleWeight: String, Codable, CaseIterable, Sendable {
+    case regular, medium, semibold, bold, heavy
+
+    var title: String { rawValue.capitalized }
+    var index: Int { Self.allCases.firstIndex(of: self) ?? 0 }
+    var isBold: Bool { index >= SubtitleWeight.semibold.index }
+
+    var uiWeight: UIFont.Weight {
+        switch self {
+        case .regular: return .regular
+        case .medium: return .medium
+        case .semibold: return .semibold
+        case .bold: return .bold
+        case .heavy: return .heavy
+        }
+    }
+}
+
+/// The outline colours, all dark so the white text keeps its contrast. Picked in oklch (L C h noted per case).
+nonisolated enum SubtitleOutlineColor: String, Codable, CaseIterable, Sendable {
+    case black, grey, navy, wine
+
+    var title: String { rawValue.capitalized }
+
+    var uiColor: UIColor {
+        switch self {
+        case .black: return .black
+        case .grey: return UIColor(red: 0.334, green: 0.334, blue: 0.334, alpha: 1) // oklch(0.45 0 0)
+        case .navy: return UIColor(red: 0.064, green: 0.182, blue: 0.415, alpha: 1) // oklch(0.32 0.11 262)
+        case .wine: return UIColor(red: 0.370, green: 0.062, blue: 0.126, alpha: 1) // oklch(0.32 0.11 15)
+        }
+    }
+}
+
 /// How the line on the video is drawn: font, weight, size and place. One global value, saved as JSON under
 /// `player.subtitleStyle`. The size is an Int step. The position is a continuous fraction of the video region (`up`,
 /// `right`), rounded to 4 decimals on every write so repeated taps never drift. The default is today's look.
 ///
 /// Decoding is tolerant: every field falls back to its default when missing or invalid, unknown fields are
 /// ignored (a later build may add some), and every field is clamped to its range. The position reads `up`/`right`,
-/// or else the old `upSteps`/`rightSteps` x 0.05; it is always written under the new keys only. A picked font that is no longer
+/// or else the old `upSteps`/`rightSteps` x 0.05; it is always written under the new keys only. The weight reads `weight`,
+/// or else the old `bold` (true is Bold, false Regular). A picked font that is no longer
 /// installed is dropped on read and the style uses Sans.
 /// Not `RawRepresentable` on purpose: a type that is both that and `Codable` recurses forever.
 nonisolated struct SubtitleStyle: Codable, Equatable, Sendable {
@@ -37,36 +73,57 @@ nonisolated struct SubtitleStyle: Codable, Equatable, Sendable {
     static let storageKey = "player.subtitleStyle"
     /// The line is never smaller than this many points, however small the video area is.
     static let minimumPointSize: CGFloat = 12
+    /// Outline width in percent of the point size (the attributed string's stroke width). 0 is no outline.
+    static let outlineRange = 0...8
+    static let defaultOutlineWidth = 3
+    /// Background panel opacity in percent, moved in steps of `backgroundStep`. 0 is no panel.
+    static let backgroundRange = 0...100
+    static let backgroundStep = 10
     static let `default` = SubtitleStyle()
 
     var font: SubtitleFont
-    var bold: Bool
+    var weight: SubtitleWeight
     var sizeStep: Int
     var up: Double
     var right: Double
     /// PostScript name of a font picked in the system font picker. When set it takes the place of `font`; picking a
     /// preset clears it. Not checked here (tests build styles with synthetic names); decoding and drawing check it.
     var pickedFontName: String?
+    var outlineWidth: Int
+    var outlineColor: SubtitleOutlineColor
+    var backgroundOpacity: Int
 
+    /// Semibold or heavier. Setting it picks Bold or Regular, so the Bold control is a shortcut over the weight.
+    var bold: Bool {
+        get { weight.isBold }
+        set { weight = newValue ? .bold : .regular }
+    }
+
+    /// `weight` wins over `bold` when both are given.
     init(
         font: SubtitleFont = .sans, bold: Bool = true, sizeStep: Int = 0, up: Double = 0, right: Double = 0,
-        pickedFontName: String? = nil
+        pickedFontName: String? = nil, weight: SubtitleWeight? = nil,
+        outlineWidth: Int = SubtitleStyle.defaultOutlineWidth,
+        outlineColor: SubtitleOutlineColor = .black, backgroundOpacity: Int = 0
     ) {
         self.pickedFontName = pickedFontName
         self.font = font
-        self.bold = bold
+        self.weight = weight ?? (bold ? .bold : .regular)
         self.sizeStep = Self.clamp(sizeStep, to: Self.sizeRange)
         self.up = Self.clampPosition(up, to: Self.upRange)
         self.right = Self.clampPosition(right, to: Self.rightRange)
+        self.outlineWidth = Self.clamp(outlineWidth, to: Self.outlineRange)
+        self.outlineColor = outlineColor
+        self.backgroundOpacity = Self.clamp(backgroundOpacity, to: Self.backgroundRange)
     }
 
     private enum CodingKeys: String, CodingKey {
-        case font, bold, sizeStep, up, right, pickedFontName
+        case font, weight, sizeStep, up, right, pickedFontName, outlineWidth, outlineColor, backgroundOpacity
     }
 
-    /// The keys before the position became a fraction (read only, never written).
+    /// Keys of older builds (read only, never written): the position in steps, and the weight as a Bool.
     private enum LegacyKeys: String, CodingKey {
-        case upSteps, rightSteps
+        case upSteps, rightSteps, bold
     }
 
     init(from decoder: Decoder) throws {
@@ -82,13 +139,20 @@ nonisolated struct SubtitleStyle: Codable, Equatable, Sendable {
         let rightFraction: Double? = try? container.decodeIfPresent(Double.self, forKey: .right)
         let upOld: Int? = try? legacy?.decodeIfPresent(Int.self, forKey: .upSteps)
         let rightOld: Int? = try? legacy?.decodeIfPresent(Int.self, forKey: .rightSteps)
+        let savedWeight: SubtitleWeight? = try? container.decodeIfPresent(SubtitleWeight.self, forKey: .weight)
+        let boldOld: Bool? = try? legacy?.decodeIfPresent(Bool.self, forKey: .bold)
         self.init(
             font: dropped ? .sans : savedFont,
-            bold: (try? container.decodeIfPresent(Bool.self, forKey: .bold)) ?? fallback.bold,
             sizeStep: (try? container.decodeIfPresent(Int.self, forKey: .sizeStep)) ?? fallback.sizeStep,
             up: upFraction ?? upOld.map { Double($0) * Self.positionStep } ?? fallback.up,
             right: rightFraction ?? rightOld.map { Double($0) * Self.positionStep } ?? fallback.right,
-            pickedFontName: installedName
+            pickedFontName: installedName,
+            weight: savedWeight ?? boldOld.map { $0 ? SubtitleWeight.bold : .regular } ?? fallback.weight,
+            outlineWidth: (try? container.decodeIfPresent(Int.self, forKey: .outlineWidth)) ?? fallback.outlineWidth,
+            outlineColor: (try? container.decodeIfPresent(SubtitleOutlineColor.self, forKey: .outlineColor))
+                ?? fallback.outlineColor,
+            backgroundOpacity: (try? container.decodeIfPresent(Int.self, forKey: .backgroundOpacity))
+                ?? fallback.backgroundOpacity
         )
     }
 
@@ -112,20 +176,19 @@ nonisolated struct SubtitleStyle: Codable, Equatable, Sendable {
     /// The same style with every field inside its range (for a value built by setting the properties directly).
     func clamped() -> SubtitleStyle {
         SubtitleStyle(
-            font: font, bold: bold, sizeStep: sizeStep, up: up, right: right,
-            pickedFontName: pickedFontName
+            font: font, sizeStep: sizeStep, up: up, right: right, pickedFontName: pickedFontName, weight: weight,
+            outlineWidth: outlineWidth, outlineColor: outlineColor, backgroundOpacity: backgroundOpacity
         )
     }
 
     /// The default style has no picked font. Both groups are at their defaults.
     var isDefault: Bool { clamped() == SubtitleStyle.default }
 
-    /// Font, picked font, bold and size are all at their defaults.
+    /// Everything but the position (font, picked font, weight, size, outline and panel) is at its default.
     var isFontDefault: Bool {
-        let now = clamped()
-        let base = SubtitleStyle.default
-        return now.font == base.font && now.pickedFontName == base.pickedFontName && now.bold == base.bold
-            && now.sizeStep == base.sizeStep
+        var now = clamped()
+        now.resetPosition()
+        return now == SubtitleStyle.default
     }
 
     /// Up and right are both at their defaults.
@@ -134,13 +197,10 @@ nonisolated struct SubtitleStyle: Codable, Equatable, Sendable {
         return now.up == SubtitleStyle.default.up && now.right == SubtitleStyle.default.right
     }
 
-    /// Restores font, picked font, bold and size. The position stays.
+    /// Restores everything but the position: font, picked font, weight, size, outline and panel.
     mutating func resetFont() {
-        let base = SubtitleStyle.default
-        font = base.font
-        pickedFontName = base.pickedFontName
-        bold = base.bold
-        sizeStep = base.sizeStep
+        let (up, right) = (self.up, self.right)
+        self = SubtitleStyle(up: up, right: right)
     }
 
     /// Restores up and right. The font group stays.
@@ -176,6 +236,30 @@ nonisolated struct SubtitleStyle: Codable, Equatable, Sendable {
         return delta > 0 ? canMoveRight : (delta < 0 ? canMoveLeft : false)
     }
 
+    /// A positive delta is heavier, from Regular up to Heavy.
+    @discardableResult
+    mutating func stepWeight(_ delta: Int) -> Bool {
+        let all = SubtitleWeight.allCases
+        weight = all[Self.clampedSum(weight.index, delta, to: 0...(all.count - 1))]
+        return delta > 0 ? canWeightUp : (delta < 0 ? canWeightDown : false)
+    }
+
+    /// A positive delta is a thicker outline, by one percent of the point size each.
+    @discardableResult
+    mutating func stepOutline(_ delta: Int) -> Bool {
+        outlineWidth = Self.clampedSum(outlineWidth, delta, to: Self.outlineRange)
+        return delta > 0 ? canOutlineUp : (delta < 0 ? canOutlineDown : false)
+    }
+
+    /// A positive delta makes the panel more opaque, by `backgroundStep` percent each.
+    @discardableResult
+    mutating func stepBackground(_ delta: Int) -> Bool {
+        let steps = Self.backgroundRange.upperBound / Self.backgroundStep
+        backgroundOpacity = Self.clampedSum(
+            backgroundOpacity, Self.clamp(delta, to: -steps...steps) * Self.backgroundStep, to: Self.backgroundRange)
+        return delta > 0 ? canBackgroundUp : (delta < 0 ? canBackgroundDown : false)
+    }
+
     /// The value clamped first, then the delta added and clamped again, so a field set to Int.max or Int.min in
     /// code (or a huge delta) can't overflow and trap.
     static func clampedSum(_ value: Int, _ delta: Int, to range: ClosedRange<Int>) -> Int {
@@ -196,6 +280,21 @@ nonisolated struct SubtitleStyle: Codable, Equatable, Sendable {
     var canMoveDown: Bool { Self.clampPosition(up, to: Self.upRange) > Self.upRange.lowerBound }
     var canMoveRight: Bool { Self.clampPosition(right, to: Self.rightRange) < Self.rightRange.upperBound }
     var canMoveLeft: Bool { Self.clampPosition(right, to: Self.rightRange) > Self.rightRange.lowerBound }
+    var canWeightUp: Bool { weight != SubtitleWeight.allCases.last }
+    var canWeightDown: Bool { weight != SubtitleWeight.allCases.first }
+    var canOutlineUp: Bool { Self.clamp(outlineWidth, to: Self.outlineRange) < Self.outlineRange.upperBound }
+    var canOutlineDown: Bool { Self.clamp(outlineWidth, to: Self.outlineRange) > Self.outlineRange.lowerBound }
+    var canBackgroundUp: Bool { Self.clamp(backgroundOpacity, to: Self.backgroundRange) < Self.backgroundRange.upperBound }
+    var canBackgroundDown: Bool {
+        Self.clamp(backgroundOpacity, to: Self.backgroundRange) > Self.backgroundRange.lowerBound
+    }
+
+    // MARK: Drawing
+
+    /// The stroke width for the attributed string, in percent of the point size (drawn negative: fill and stroke).
+    var strokeWidth: CGFloat { CGFloat(Self.clamp(outlineWidth, to: Self.outlineRange)) }
+    /// 0 ... 1; 0 draws no panel.
+    var backgroundAlpha: Double { Double(Self.clamp(backgroundOpacity, to: Self.backgroundRange)) / 100 }
 
     // MARK: Saved form
 
@@ -363,16 +462,16 @@ nonisolated struct SubtitleStyle: Codable, Equatable, Sendable {
         min(size, max(minimumPointSize, regionHeight / 4))
     }
 
-    /// The one place a style becomes a font. Weight is bold or regular. The default style gives the system bold
-    /// font, as the line used before styles existed.
+    /// The one place a style becomes a font. A preset uses the weight itself; a picked font only has its regular and
+    /// bold faces, so Semibold and heavier draw its bold face. The default style gives the system bold font, as the
+    /// line used before styles existed.
     func uiFont(pointSize: CGFloat) -> UIFont {
         if let base = pickedBaseFont(size: pointSize) {
             return pickedUIFont(base: base, pointSize: pointSize)
         }
         // A picked font that is gone leaves Sans.
         let preset: SubtitleFont = pickedFontName == nil ? font : .sans
-        let weight: UIFont.Weight = bold ? .bold : .regular
-        let system = UIFont.systemFont(ofSize: pointSize, weight: weight)
+        let system = UIFont.systemFont(ofSize: pointSize, weight: weight.uiWeight)
         let design: UIFontDescriptor.SystemDesign
         switch preset {
         case .sans: return system
