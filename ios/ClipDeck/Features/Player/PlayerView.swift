@@ -729,9 +729,9 @@ struct PlayerView: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
             .measuredSize($subtitleVideoSize)
         }
-        .animation(.easeOut(duration: 0.2), value: bottomObstruction)
-        .animation(.easeOut(duration: 0.2), value: topObstruction)
-        .animation(.easeOut(duration: 0.2), value: avoidsOverlay)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: bottomObstruction)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: topObstruction)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: avoidsOverlay)
     }
 
     // MARK: Overlay timing
@@ -1204,6 +1204,7 @@ struct CuePanel: View {
     let model: PlayerModel
     /// Compact rows (time above the text, tighter padding) for the narrow landscape panel.
     var compact = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         if model.track.isEmpty {
@@ -1230,7 +1231,7 @@ struct CuePanel: View {
                 }
                 .onChange(of: model.currentCueIndex) { _, index in
                     guard let index else { return }
-                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(index, anchor: .center) }
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { proxy.scrollTo(index, anchor: .center) }
                 }
             }
         }
