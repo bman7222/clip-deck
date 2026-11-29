@@ -369,8 +369,8 @@ struct PlayerView: View {
                                 .transition(.opacity)
                         }
                     }
-                    .animation(.easeInOut(duration: 0.25), value: styleMenuOpen)
-                    .animation(.easeInOut(duration: 0.25), value: moveCard)
+                    .animation(.easeOut(duration: 0.25), value: styleMenuOpen)
+                    .animation(.easeOut(duration: 0.25), value: moveCard)
                     .frame(width: videoWidth, alignment: .leading)
                     .clipped()
                     .environment(\.colorScheme, .dark)
@@ -378,7 +378,7 @@ struct PlayerView: View {
                 }
             }
             .clipped()
-            .animation(.easeInOut(duration: 0.2), value: shown)
+            .animation(.easeOut(duration: 0.2), value: shown)
             if showSidePanel {
                 sidePanel(model, width: panelWidth, insets: insets)
                     .overlay(alignment: .leading) { panelHandle(usable: usableWidth, fraction: fraction) }
@@ -548,7 +548,13 @@ struct PlayerView: View {
         .padding(.top, insets.top)
         .padding(.leading, insets.leading)
         .padding(.trailing, insets.trailing)
-        .background(Color.black.opacity(0.55))
+        .background {
+            Color.black.opacity(0.55)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Theme.hairline).frame(height: 1)
+                        .padding(.leading, insets.leading).padding(.trailing, insets.trailing)
+                }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player.topBar")
     }
@@ -573,7 +579,13 @@ struct PlayerView: View {
         .padding(.bottom, insets.bottom)
         .padding(.leading, insets.leading)
         .padding(.trailing, insets.trailing)
-        .background(Color.black.opacity(0.55))
+        .background {
+            Color.black.opacity(0.55)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(Theme.hairline).frame(height: 1)
+                        .padding(.leading, insets.leading).padding(.trailing, insets.trailing)
+                }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player.bottomBar")
     }
@@ -652,7 +664,7 @@ struct PlayerView: View {
                         .transition(.opacity)
                 }
             }
-            .animation(.easeInOut(duration: 0.2), value: showsOverlay)
+            .animation(.easeOut(duration: 0.2), value: showsOverlay)
         }
         // The recording badge is drawn after (above) the line, so a line moved up and left can't cover it.
         .overlay {
@@ -717,9 +729,9 @@ struct PlayerView: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
             .measuredSize($subtitleVideoSize)
         }
-        .animation(.easeInOut(duration: 0.2), value: bottomObstruction)
-        .animation(.easeInOut(duration: 0.2), value: topObstruction)
-        .animation(.easeInOut(duration: 0.2), value: avoidsOverlay)
+        .animation(.easeOut(duration: 0.2), value: bottomObstruction)
+        .animation(.easeOut(duration: 0.2), value: topObstruction)
+        .animation(.easeOut(duration: 0.2), value: avoidsOverlay)
     }
 
     // MARK: Overlay timing
@@ -737,15 +749,18 @@ struct PlayerView: View {
         return voiceOverOn || dialogs || styleMenu || busy
     }
 
-    /// The card rises from the bottom while fading in, or only fades under Reduce Motion; it leaves the same way.
+    /// The card grows from its button while fading in, or only fades under Reduce Motion; it leaves the same way.
     private var styleCardTransition: AnyTransition {
-        reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: AnyTransition.opacity)
+        reduceMotion ? AnyTransition.opacity : Self.growsFromBar
     }
+
+    /// Both cards grow out of the bottom bar's leading side, where Aa and Move-Text sit.
+    private static var growsFromBar: AnyTransition { AnyTransition.scale(scale: 0.94, anchor: .bottomLeading).combined(with: .opacity) }
 
     private var moveTextOpen: Bool { showMoveTextSheet || moveTextCardOpen }
 
     private var moveCardTransition: AnyTransition {
-        reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .top).combined(with: AnyTransition.opacity)
+        reduceMotion ? AnyTransition.opacity : Self.growsFromBar
     }
 
     private func toggleControls() {
@@ -828,14 +843,18 @@ struct PlayerView: View {
     /// overlay now. Play/pause is plain while playing and aqua while paused.
     @ViewBuilder
     private func transportButtons(_ model: PlayerModel, landscape: Bool) -> some View {
-        Button { model.togglePlay() } label: { Image(systemName: model.isPlaying ? "pause.fill" : "play.fill") }
+        Button { model.togglePlay() } label: {
+            Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
+                .contentTransition(.symbolEffect(.replace))
+                .animation(.easeOut(duration: 0.2), value: model.isPlaying)
+        }
             .buttonStyle(DeckIconButtonStyle(isActive: !model.isPlaying))
             .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
             .accessibilityValue(model.isPlaying ? "Playing" : "Paused")
             .accessibilityIdentifier("player.playPause")
         Button { showOffset = true } label: {
             Text(TimeFormat.offset(model.offsetMs))
-                .font(.deckCaption)
+                .font(.deckCaption.monospacedDigit())
                 .lineLimit(1)
                 .frame(width: 60)
         }
@@ -857,7 +876,7 @@ struct PlayerView: View {
                     .font(.system(size: 18, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 44, height: 44)
-                    .background(Theme.shell, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+                    .deckChip()
             }
             .accessibilityLabel("Subtitles")
             .accessibilityIdentifier("player.subtitlesMenu")
@@ -1037,7 +1056,7 @@ private struct RecordingBadge: View {
 
     var body: some View {
         Label("\(TimeFormat.clock(range.startMs)) – \(TimeFormat.clock(range.endMs))", systemImage: "record.circle.fill")
-            .font(.deckCaption)
+            .font(.deckCaption.monospacedDigit())
             .foregroundStyle(.white)
             .padding(.horizontal, Spacing.s)
             .padding(.vertical, Spacing.xs)
@@ -1063,6 +1082,8 @@ private struct PlaybackOverlay: View {
                     .position(x: proxy.size.width * 0.25, y: proxy.size.height / 2)
                 Button { model.togglePlay(); onInteract() } label: {
                     Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
+                        .contentTransition(.symbolEffect(.replace))
+                        .animation(.easeOut(duration: 0.2), value: model.isPlaying)
                 }
                 .buttonStyle(OverlayButtonStyle(diameter: 52, glyphSize: 24))
                 .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
@@ -1101,6 +1122,7 @@ private struct OverlayButtonStyle: ButtonStyle {
                 .foregroundStyle(.white)
                 .frame(width: diameter, height: diameter)
                 .background(Color.black.opacity(0.5), in: Circle())
+                .overlay { DeckSurfaceEdge(shape: Circle(), isPressed: configuration.isPressed, border: .white.opacity(0.18)) }
                 .contentShape(Circle())
                 .scaleEffect(configuration.isPressed && !reduceMotion ? 0.92 : 1)
                 .animation(reduceMotion ? nil : .spring(duration: 0.2), value: configuration.isPressed)
@@ -1208,7 +1230,7 @@ struct CuePanel: View {
                 }
                 .onChange(of: model.currentCueIndex) { _, index in
                     guard let index else { return }
-                    withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(index, anchor: .center) }
+                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(index, anchor: .center) }
                 }
             }
         }

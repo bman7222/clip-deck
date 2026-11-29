@@ -13,20 +13,55 @@ enum Theme {
     /// Sunflower: reserved for "waiting to sync".
     static let pending = Color("Pending")
     static let danger = Color("Danger")
+    /// Idle control fill: Shell-like on a light panel, a lighter layer on a dark one (depth in dark mode).
+    static let controlFill = ink.opacity(0.07)
+    /// Translucent border that blends into whatever is behind it.
+    static let hairline = ink.opacity(0.10)
 
-    /// One bright hue per show tile, like the colourful icons on a 3DS home menu.
+    /// One bright hue per show tile, like the colourful icons on a 3DS home menu. Chosen in oklch so they read as
+    /// equally light.
     static let tileHues: [Color] = [
-        Color(red: 0.95, green: 0.40, blue: 0.37), // coral
-        Color(red: 0.96, green: 0.62, blue: 0.18), // tangerine
-        Color(red: 0.29, green: 0.72, blue: 0.36), // leaf
-        Color(red: 0.12, green: 0.64, blue: 0.84), // aqua
-        Color(red: 0.54, green: 0.39, blue: 0.82), // grape
-        Color(red: 0.89, green: 0.36, blue: 0.61), // rose
+        Color(oklch: 0.68, 0.16, 25), // coral
+        Color(oklch: 0.72, 0.15, 58), // tangerine
+        Color(oklch: 0.68, 0.15, 145), // leaf
+        Color(oklch: 0.68, 0.12, 232), // aqua
+        Color(oklch: 0.64, 0.15, 295), // grape
+        Color(oklch: 0.66, 0.17, 355), // rose
     ]
 
     static func hue(_ index: Int) -> Color {
         let count = tileHues.count
         return tileHues[((index % count) + count) % count]
+    }
+}
+
+extension Color {
+    /// An oklch colour (lightness 0...1, chroma, hue in degrees), clamped to sRGB.
+    init(oklch lightness: Double, _ chroma: Double, _ hue: Double, opacity: Double = 1) {
+        let rgb = Self.linearSRGB(oklch: lightness, chroma, hue).map { min(max($0, 0), 1) }
+        self.init(.sRGBLinear, red: rgb[0], green: rgb[1], blue: rgb[2], opacity: opacity)
+    }
+
+    /// Björn Ottosson's OKLab to linear sRGB, unclamped.
+    nonisolated static func linearSRGB(oklch lightness: Double, _ chroma: Double, _ hue: Double) -> [Double] {
+        let a = chroma * cos(hue * .pi / 180), b = chroma * sin(hue * .pi / 180)
+        let l = pow(lightness + 0.3963377774 * a + 0.2158037573 * b, 3)
+        let m = pow(lightness - 0.1055613458 * a - 0.0638541728 * b, 3)
+        let s = pow(lightness - 0.0894841775 * a - 1.2914855480 * b, 3)
+        return [
+            4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+        ]
+    }
+}
+
+extension View {
+    /// Three faint shadows instead of one big one.
+    func layeredShadow(_ color: Color = .black, strength: Double = 1) -> some View {
+        shadow(color: color.opacity(0.10 * strength), radius: 1, y: 1)
+            .shadow(color: color.opacity(0.08 * strength), radius: 4, y: 3)
+            .shadow(color: color.opacity(0.06 * strength), radius: 12, y: 8)
     }
 }
 
