@@ -25,6 +25,14 @@ Goal: player controls, Move-Text, offline dictionary, clip timeline · Branch: l
 | T-030a | Lookup Mode in the player: tap or hold a word #36 | frontend | T-021, T-029b | done | 3 | fcd59bc |
 | T-030b | Lookup Mode in the player: Use for a card #37 | frontend | T-030a | done | 2 | 4f7d0b8 |
 | T-031 | Lookup in Make a Card #38 | frontend | T-030b | testing | 2 | Pass; on the loop branch as wip 75a7a64; landing run 46213183841 pending |
+| T-038 | Pause always wins a tap on the video #tbd | frontend | — | todo | | |
+| T-039 | Landscape: the top banner never blocks the dictionary popup #tbd | frontend | T-040 | todo | | |
+| T-040 | Dictionary popup: drag anywhere (portrait), never offscreen, easy dismiss #tbd | frontend | — | todo | | |
+| T-041 | Popup edges: visible resize, long-press body to move, reset icon #tbd | frontend | T-040 | todo | | |
+| T-042 | Make a Card: clean top layout and zoomable timeline #tbd | frontend | — | todo | | |
+| T-043 | Change font: weight and border controls #tbd | frontend | — | todo | | |
+| T-044 | Design pass on every screen #tbd | frontend | — | todo | | |
+| T-045 | Move-Text: entering closes the popup and highlights at once #tbd | frontend | T-041 | todo | | |
 
 ## History (earlier goals)
 
