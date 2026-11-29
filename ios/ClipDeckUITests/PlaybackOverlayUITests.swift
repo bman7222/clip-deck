@@ -69,9 +69,18 @@ final class PlaybackOverlayUITests: XCTestCase {
         XCTAssertEqual(readValue(app, id: "player.overlay.playPause", expecting: "Playing").value, "Playing",
                        "The overlay button starts playback")
         if !overlayPlay.exists { showOverlay(app) }
-        // T-038: showing the overlay with a tap on the playing video already paused it; only pause when still playing.
-        if overlayPlay.value as? String == "Playing" { overlayPlay.tap() }
+        // T-038: showing the overlay with a tap on the playing video already paused it. Play again with the overlay
+        // button, so the pause below is the button's own doing, then check the time stops moving.
+        if overlayPlay.value as? String == "Paused" {
+            overlayPlay.tap()
+            XCTAssertTrue(waitForValue(overlayPlay, "Playing", timeout: 5), "The overlay button plays again")
+        }
+        overlayPlay.tap()
         XCTAssertTrue(waitForValue(overlayPlay, "Paused", timeout: 5), "The overlay button pauses playback")
+        let pausedAt = try XCTUnwrap(elapsedSeconds(app), "The elapsed time is readable")
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        let laterAt = try XCTUnwrap(elapsedSeconds(app), "The elapsed time is still readable")
+        XCTAssertEqual(laterAt, pausedAt, accuracy: 0.15, "Paused: the time doesn't advance for a second")
     }
 
     // MARK: Timing
