@@ -95,9 +95,12 @@ final class LookupModeUITests: XCTestCase {
         return false
     }
 
-    /// "Playing" or "Paused", read from the bar's play button. Landscape shows the bars first when they are hidden.
+    /// "Playing" or "Paused", read from the video's value, which needs no tap (since T-038 a tap on a playing video pauses
+    /// it). Falls back to the bar's play button; landscape shows the bars first when they are hidden.
     @MainActor
     private func playState(_ app: XCUIApplication, landscape: Bool) -> String? {
+        let video = app.descendants(matching: .any).matching(identifier: "player.video").firstMatch
+        if video.exists, let value = video.value as? String, value == "Playing" || value == "Paused" { return value }
         let button = app.buttons["player.playPause"]
         for _ in 0..<4 {
             if let value = UITestSupport.readTogether(button)?.value { return value }

@@ -633,6 +633,8 @@ struct PlayerView: View {
         ZStack(alignment: .bottom) {
             PlayerLayerView(player: model.player)
                 .accessibilityIdentifier("player.video")
+                // VoiceOver hears the playback state on the video; tests read it without a tap (a tap now pauses, T-038).
+                .accessibilityValue(model.isPlaying ? "Playing" : "Paused")
                 .onTapGesture(perform: onTap)
         }
         // The line is an overlay, so it takes the video's size and never changes the video's layout. While the
