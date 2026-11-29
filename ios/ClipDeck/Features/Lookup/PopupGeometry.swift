@@ -48,6 +48,13 @@ nonisolated enum PopupGeometry {
         }
     }
 
+    /// A move that pushes the popup this far past the bottom of the area is a swipe down to dismiss (T-040).
+    static let dismissOvershoot: CGFloat = 60
+
+    static func isDismissSwipe(_ frame: CGRect, by translation: CGSize, in area: CGRect) -> Bool {
+        frame.maxY + translation.height > area.maxY + dismissOvershoot
+    }
+
     /// `value` between `low` and `high`; when they cross, `high` wins (the area is the hard limit).
     private static func span(_ value: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat {
         min(max(value, low), high)

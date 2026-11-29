@@ -289,6 +289,32 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         return popupArea(app)
     }
 
+    // MARK: Over the controls (T-040)
+
+    /// AC-4: drag the popup over the play button and back; it never leaves the area (the screen's safe area).
+    @MainActor
+    func testPopupDragsOverThePlayButtonAndBackPortrait() throws {
+        let app = openPlayer(landscape: false)
+        let area = popupArea(app)
+        let standard = defaultFrame(in: area, landscape: false)
+        let start = waitFrame(app, "The popup sits at its default place") { near($0, standard, exact) }
+        let play = app.buttons["player.playPause"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "The play button is on screen")
+        XCTAssertLessThan(area.minY, play.frame.minY, "The area reaches the play button")
+
+        // Moves the popup's centre onto the play button's centre.
+        let toPlay = CGVector(dx: play.frame.midX - start.midX, dy: play.frame.midY - start.midY)
+        dragHandle(app, by: toPlay)
+        let over = waitFrame(app, "The popup moved over the play button") { $0.contains(CGPoint(x: play.frame.midX, y: play.frame.midY)) }
+        XCTAssertTrue(area.insetBy(dx: -exact, dy: -exact).contains(over), "The popup is inside its area over the button: \(over)")
+        UITestSupport.settle()
+
+        dragHandle(app, by: CGVector(dx: -toPlay.dx, dy: -toPlay.dy))
+        let back = waitFrame(app, "The popup came back to where it started") { near($0, start, tolerance) }
+        XCTAssertTrue(area.insetBy(dx: -exact, dy: -exact).contains(back), "The popup is inside its area again: \(back)")
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(back), "The popup never left the screen")
+    }
+
     // MARK: Reset
 
     @MainActor func testResetPutsThePopupBackAtTheDefaultPortrait() throws { try checkReset(landscape: false) }
@@ -325,7 +351,7 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["player.moveText"].exists, "It sits in the bar with ✥A")
         if !landscape {
             let controlsBottom = max(reset.frame.maxY, app.buttons["player.makeCard"].frame.maxY)
-            XCTAssertGreaterThanOrEqual(popupArea(app).minY, controlsBottom, "The portrait popup's area starts below the controls")
+            XCTAssertLessThan(popupArea(app).minY, controlsBottom, "The portrait popup's area is the whole safe area, controls included (T-040)")
         }
         if landscape { setBars(app, shown: false) }
 

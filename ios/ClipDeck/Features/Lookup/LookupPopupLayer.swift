@@ -60,6 +60,10 @@ struct LookupPopupLayer: View {
             DragGesture(minimumDistance: 1, coordinateSpace: .global)
                 .updating($live) { value, state, _ in state = Live(drag: drag, translation: value.translation) }
                 .onEnded { value in
+                    if drag == .move, PopupGeometry.isDismissSwipe(place.base, by: value.translation, in: place.area) {
+                        onClose()
+                        return
+                    }
                     save(PopupGeometry.applied(drag, to: place.base, by: value.translation, minSize: place.minSize, in: place.area))
                 }
         )
