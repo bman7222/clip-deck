@@ -101,18 +101,27 @@ struct DeckIconButtonStyle: ButtonStyle {
     }
 }
 
-/// A shrink on press for a view that draws its own surface (the show tiles). The press-scale is skipped under Reduce Motion.
+/// A press for a view that draws its own surface (the show tiles, episode rows): a shrink plus a top highlight.
+/// The press-scale is skipped under Reduce Motion.
 struct DeckPressStyle: ButtonStyle {
+    var radius: CGFloat = Radius.control
+
     func makeBody(configuration: Configuration) -> some View {
-        Pressed(configuration: configuration)
+        Pressed(configuration: configuration, radius: radius)
     }
 
     private struct Pressed: View {
         let configuration: Configuration
+        let radius: CGFloat
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
             configuration.label
+                .overlay {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(LinearGradient(colors: [.white.opacity(configuration.isPressed ? 0.28 : 0), .white.opacity(0)], startPoint: .top, endPoint: .center))
+                        .allowsHitTesting(false)
+                }
                 .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
                 .animation(reduceMotion ? nil : .spring(duration: 0.2), value: configuration.isPressed)
         }

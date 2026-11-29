@@ -33,12 +33,14 @@ struct ShowDetailView: View {
                         NavigationLink(value: episode) {
                             EpisodeRow(episode: episode, hue: Theme.hue(show.colorIndex), store: store)
                         }
+                        .buttonStyle(DeckPressStyle())
                         .hidesSystemLinkIndicator()
                         .accessibilityIdentifier("episode.row.\(episode.title)")
                         Button {
                             subtitleEpisode = episode
                         } label: {
                             Image(systemName: episode.subtitlePath == nil ? "captions.bubble" : "captions.bubble.fill")
+                                .contentTransition(.symbolEffect(.replace))
                         }
                         .buttonStyle(DeckIconButtonStyle(isActive: episode.subtitlePath != nil))
                         .accessibilityLabel("Subtitles for \(episode.title)")

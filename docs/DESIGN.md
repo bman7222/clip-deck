@@ -74,7 +74,7 @@ Subtitles default to the system font (Hiragino Sans for Japanese), bold, with a 
 
 ## Components
 
-- `DeckTile`: a rounded-square show icon with a big initial glyph, a top highlight (inset 3 pt, radius 3 pt smaller, so the corners stay concentric), a black 8 % hairline and a layered hue-tinted shadow (three faint shadows, `layeredShadow`). In the Library it is pressed with `DeckPressStyle` (a 0.96 shrink, no colour change).
+- `DeckTile`: a rounded-square show icon with a big initial glyph, a top highlight (inset 3 pt, radius 3 pt smaller, so the corners stay concentric), a black 8 % hairline and a layered hue-tinted shadow (three faint shadows, `layeredShadow`). In the Library it is pressed with `DeckPressStyle` (a 0.96 shrink and a top highlight, the same press as the controls; the episode rows use it too).
 - `DeckPrimaryButtonStyle`: a filled aqua (or red) block button with a press-scale, a layered tinted shadow and `DeckSurfaceEdge`. Used for Make a Card, Sync, Play clip and Re-record.
 - `DeckIconButtonStyle`: a 44×44 rounded-square control on a panel (`deckChip`). Idle = `controlFill` and Ink glyph; active = aqua fill and a white glyph; disabled = 0.45 opacity (the same value as `DeckPrimaryButtonStyle`). The press-scale is skipped under Reduce Motion. The portrait subtitles Menu draws the same chip. The Show screen's per-episode subtitles button uses it too (aqua once subtitles are assigned).
 - `DeckSurfaceEdge`: every control's edge: a 1 pt `hairline` border and, while pressed, a white top highlight (28 % fading to clear at the middle). The overlay circles use it with a white 18 % border.

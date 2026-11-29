@@ -548,8 +548,13 @@ struct PlayerView: View {
         .padding(.top, insets.top)
         .padding(.leading, insets.leading)
         .padding(.trailing, insets.trailing)
-        .background(Color.black.opacity(0.55))
-        .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+        .background {
+            Color.black.opacity(0.55)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Theme.hairline).frame(height: 1)
+                        .padding(.leading, insets.leading).padding(.trailing, insets.trailing)
+                }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player.topBar")
     }
@@ -574,8 +579,13 @@ struct PlayerView: View {
         .padding(.bottom, insets.bottom)
         .padding(.leading, insets.leading)
         .padding(.trailing, insets.trailing)
-        .background(Color.black.opacity(0.55))
-        .overlay(alignment: .top) { Rectangle().fill(Theme.hairline).frame(height: 1) }
+        .background {
+            Color.black.opacity(0.55)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(Theme.hairline).frame(height: 1)
+                        .padding(.leading, insets.leading).padding(.trailing, insets.trailing)
+                }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player.bottomBar")
     }
@@ -719,9 +729,9 @@ struct PlayerView: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
             .measuredSize($subtitleVideoSize)
         }
-        .animation(.easeInOut(duration: 0.2), value: bottomObstruction)
-        .animation(.easeInOut(duration: 0.2), value: topObstruction)
-        .animation(.easeInOut(duration: 0.2), value: avoidsOverlay)
+        .animation(.easeOut(duration: 0.2), value: bottomObstruction)
+        .animation(.easeOut(duration: 0.2), value: topObstruction)
+        .animation(.easeOut(duration: 0.2), value: avoidsOverlay)
     }
 
     // MARK: Overlay timing
@@ -1220,7 +1230,7 @@ struct CuePanel: View {
                 }
                 .onChange(of: model.currentCueIndex) { _, index in
                     guard let index else { return }
-                    withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(index, anchor: .center) }
+                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(index, anchor: .center) }
                 }
             }
         }
