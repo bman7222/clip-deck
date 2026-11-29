@@ -14,6 +14,8 @@ struct ClipTimelineView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var window: ClipRange
     @State private var drag: Drag?
+    /// The zoomed window's length once the user zooms; nil keeps the default.
+    @State private var zoomMs: Int?
 
     private struct Drag {
         let handle: ClipTimeline.Handle
@@ -38,19 +40,30 @@ struct ClipTimelineView: View {
     }
 
     private func timeline(width: CGFloat, window: ClipRange?) -> ClipTimeline {
-        ClipTimeline(track: track, offsetMs: offsetMs, videoDurationMs: videoDurationMs, range: range, widthPt: width, window: window)
+        ClipTimeline(track: track, offsetMs: offsetMs, videoDurationMs: videoDurationMs, range: range, widthPt: width, window: window, windowLengthMs: zoomMs)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             overview
             zoomedTrack
-            HStack {
-                Text(TimeFormat.clock(window.startMs)).accessibilityIdentifier("card.timeline.windowStart")
-                Spacer()
-                snapChip
-                Spacer()
-                Text(TimeFormat.clock(window.endMs)).accessibilityIdentifier("card.timeline.windowEnd")
+            // One row; at accessibility text sizes the controls drop onto their own line under the two times.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) {
+                    windowLabel(window.startMs, id: "card.timeline.windowStart")
+                    Spacer(minLength: 0)
+                    controls
+                    Spacer(minLength: 0)
+                    windowLabel(window.endMs, id: "card.timeline.windowEnd")
+                }
+                VStack(spacing: 0) {
+                    HStack {
+                        windowLabel(window.startMs, id: "card.timeline.windowStart")
+                        Spacer(minLength: 0)
+                        windowLabel(window.endMs, id: "card.timeline.windowEnd")
+                    }
+                    controls
+                }
             }
             .font(.deckTime)
             .foregroundStyle(Theme.inkSoft)
@@ -154,6 +167,34 @@ struct ClipTimelineView: View {
             .accessibilityHidden(true)
     }
 
+    private func windowLabel(_ ms: Int, id: String) -> some View {
+        Text(TimeFormat.clock(ms)).lineLimit(1).accessibilityIdentifier(id)
+    }
+
+    private var controls: some View {
+        HStack(spacing: 0) {
+            zoomButton(in: false)
+            snapChip
+            zoomButton(in: true)
+        }
+    }
+
+    private func zoomButton(in zoomIn: Bool) -> some View {
+        let tl = timeline(width: 0, window: window)
+        let enabled = zoomIn ? tl.canZoomIn : tl.canZoomOut
+        return Button { zoom(by: zoomIn ? 0.5 : 2) } label: {
+            Image(systemName: zoomIn ? "plus.magnifyingglass" : "minus.magnifyingglass")
+                .foregroundStyle(Theme.ink)
+                .frame(width: Self.hitSize, height: Self.hitSize)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(DeckPressStyle(radius: Radius.chip))
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.45)
+        .accessibilityLabel(zoomIn ? "Zoom in" : "Zoom out")
+        .accessibilityIdentifier(zoomIn ? "card.timeline.zoomIn" : "card.timeline.zoomOut")
+    }
+
     private var snapChip: some View {
         let hasNotches = !track.cues.isEmpty
         return Button { snapOn.toggle() } label: {
@@ -189,6 +230,12 @@ struct ClipTimelineView: View {
         current.notch = snapped.notch
         drag = current
         range = tl.dragged(current.handle, toMs: snapped.ms)
+    }
+
+    /// Zooms around the clip: the window is re-centred on the range at the new length.
+    private func zoom(by factor: Double) {
+        zoomMs = timeline(width: 0, window: window).zoomedLength(factor: factor)
+        window = timeline(width: 0, window: nil).window
     }
 
     private func recentre(after handle: ClipTimeline.Handle?) {

@@ -39,7 +39,9 @@ Choices that avoid the generic defaults: no cream/serif look and no black/acid-g
 | Pending (sunflower) | #E0A400 | #F5C02E | Sync badge, "waiting" icons only |
 | Danger | #C9302C | #FF6B6B | Recording chip, errors, Re-record |
 
-The show tile hues are the same in both modes: coral, tangerine, leaf, aqua, grape and rose. They are assigned in creation order.
+The show tile hues are the same in both modes: coral, tangerine, leaf, aqua, grape and rose. They are assigned in creation order. They are set in oklch (`Color(oklch:)` in `Theme.swift`) at nearly the same lightness (0.64 to 0.72), so no tile looks heavier than another.
+
+Two alpha tokens come from Ink, so they adapt to light and dark: `Theme.controlFill` (Ink at 7 %, the idle icon-button fill: Shell-like on a light panel, a lighter layer on a dark one) and `Theme.hairline` (Ink at 10 %, every control's border and the landscape bars' inner edge).
 
 **Type roles:** SF Rounded throughout, scaled with Dynamic Type (`Font.system(_:design: .rounded, weight:)`):
 - large title: heavy;
@@ -67,14 +69,19 @@ Subtitles default to the system font (Hiragino Sans for Japanese), bold, with a 
 - **Zoomed track:** a 28 pt rounded Shell track, full width of the panel minus the handle radius at each end. Solid `Theme.accent` 2×10 pt notches at line edges, a 25 % accent fill between the handles (the notches stay visible inside it), and two 28 pt white handles with a 3 pt accent border and 44 pt hit areas (`card.timeline.start`, `card.timeline.end`). Labels under it show the window's start and end (m:ss.t).
 - **Dragging:** one drag on the whole track; `ClipTimeline` picks the handle (nearest, then drag direction), clamps it and snaps it. A bubble (Ink fill, Panel text) above the handle shows its time and stays inside the track's edges. The window re-centres with a 0.2 s ease (none under Reduce Motion) when a drag ends at the window's edge or the range leaves the window, for example after a nudge.
 - **Snap chip** (`card.timeline.snap`, value On or Off): on by default, remembered in the standard defaults (`cardEditor.timelineSnap`). With no subtitle lines there are no notches and the chip is disabled.
+- **Zoom:** minus and plus buttons (`card.timeline.zoomOut`, `card.timeline.zoomIn`, 44 pt, press-shrink) either side of the Snap chip halve or double the window, held between 1 s (or 1.5 times the clip, so both handles stay on the track) and the whole episode and re-centred on the clip; a button dims at its limit. Snapping works at any zoom (the 10 pt hold is in points, so zoomed in it is a finer time). Pinch is not built.
+- **Top bar:** Discard on the left, the Lookup Mode toggle and Save (label "Save", VoiceOver "Save card") grouped on the right so the title keeps its room.
 - **One range:** handles and nudge rows both write the editor's `range`, so a drag leaves Save disabled and shows Re-record exactly like a nudge.
 - **VoiceOver:** each handle is adjustable by 0.1 s, labelled "Clip start" or "Clip end", with its m:ss.t as the value.
 
 ## Components
 
-- `DeckTile`: a rounded-square show icon with a big initial glyph, a top highlight and a hue-tinted shadow.
-- `DeckPrimaryButtonStyle`: a filled aqua (or red) block button with a press-scale. Used for Make a Card, Sync, Play clip and Re-record.
-- `DeckIconButtonStyle`: a 44×44 rounded-square control on a panel. Idle = Shell fill and Ink glyph; active = aqua fill and a white glyph; disabled = 0.45 opacity (the same value as `DeckPrimaryButtonStyle`). The press-scale is skipped under Reduce Motion.
+- `DeckTile`: a rounded-square show icon with a big initial glyph, a top highlight (inset 3 pt, radius 3 pt smaller, so the corners stay concentric), a black 8 % hairline and a layered hue-tinted shadow (three faint shadows, `layeredShadow`). In the Library it is pressed with `DeckPressStyle` (a 0.96 shrink and a top highlight, the same press as the controls; the episode rows use it too).
+- `DeckPrimaryButtonStyle`: a filled aqua (or red) block button with a press-scale, a layered tinted shadow and `DeckSurfaceEdge`. Used for Make a Card, Sync, Play clip and Re-record.
+- `DeckIconButtonStyle`: a 44×44 rounded-square control on a panel (`deckChip`). Idle = `controlFill` and Ink glyph; active = aqua fill and a white glyph; disabled = 0.45 opacity (the same value as `DeckPrimaryButtonStyle`). The press-scale is skipped under Reduce Motion. The portrait subtitles Menu draws the same chip. The Show screen's per-episode subtitles button uses it too (aqua once subtitles are assigned).
+- `DeckSurfaceEdge`: every control's edge: a 1 pt `hairline` border and, while pressed, a white top highlight (28 % fading to clear at the middle). The overlay circles use it with a white 18 % border.
+- Episode rows (Show screen): on iOS 26 the system disclosure chevron is hidden and the row draws its own bold rounded `chevron.right` in InkSoft, matching the bold title beside it; earlier systems keep the system chevron.
+- Counts and times use tabular digits (`monospacedDigit`): episode counts, the pending badge, the offset button, the recording badge and every time label.
 - `PendingBadge`: a sunflower count capsule on the Sync button.
 - `ErrorBanner`: a red-tinted inline message with an optional fix action.
 - `ImportProgressView`: "Converting… n%" in bold rounded type with monospaced digits, an aqua bar and a red Cancel, plus "Keep Clip Deck open until it finishes." Shared by the upload sheet and Missing video.
@@ -206,7 +213,8 @@ Motion is used only where something changes:
 - **Buttons:** press-scale.
 - **Playback overlay:** a 0.2 s opacity fade in and out (no movement, so it is the same under Reduce Motion).
 - **Toasts:** slide up.
-- **Subtitle style card (landscape):** rises from the bottom of the video column while fading in, and leaves the same way (0.25 s ease); under Reduce Motion it only fades.
+- **Subtitle style and Move-Text cards (landscape):** grow from their buttons (scale 0.94 to 1 from the bottom-leading corner, where Aa and Move-Text sit in the bottom bar) while fading in, and leave the same way (0.25 s ease-out); under Reduce Motion they only fade. The bars and the centre overlay fade with a 0.2 s ease-out.
+- **Play/pause glyphs** (bar and overlay) swap with the symbol replace transition (a short blur and scale), 0.2 s ease-out.
 - **Subtitle style sheet:** rises with the system sheet animation, which follows Reduce Motion. The size value animates with `.numericText()` and the selection colour fades in 0.15 s, both skipped under Reduce Motion.
 - **Landscape side panel:** slides in from the trailing edge with the standard spring; content 25 % of the usable width by default (minimum 180 pt, maximum 50 %), plus the trailing inset; resizable with the divider grip, remembered as a fraction.
 
