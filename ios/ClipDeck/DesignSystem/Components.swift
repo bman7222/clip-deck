@@ -8,13 +8,18 @@ struct DeckTile: View {
     var size: CGFloat = 96
 
     var body: some View {
-        RoundedRectangle(cornerRadius: Radius.tile * size / 96, style: .continuous)
+        let radius = Radius.tile * size / 96
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
             .fill(hue.gradient)
             .overlay(alignment: .top) {
                 // The one bit of gloss in the app: a soft highlight across the top of each tile.
-                RoundedRectangle(cornerRadius: Radius.tile * size / 96, style: .continuous)
+                RoundedRectangle(cornerRadius: radius - 3, style: .continuous)
                     .fill(LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)], startPoint: .top, endPoint: .center))
                     .padding(3)
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
             }
             .overlay {
                 Text(glyph)
@@ -25,7 +30,7 @@ struct DeckTile: View {
                     .padding(size * 0.12)
             }
             .frame(width: size, height: size)
-            .shadow(color: hue.opacity(0.35), radius: 8, y: 5)
+            .layeredShadow(hue, strength: 2.5)
             .accessibilityHidden(true)
     }
 
@@ -50,13 +55,15 @@ struct DeckPrimaryButtonStyle: ButtonStyle {
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
+            let shape = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
             configuration.label
             .font(.deckHeadline)
             .foregroundStyle(.white)
             .padding(.horizontal, Spacing.l)
             .padding(.vertical, Spacing.m)
             .frame(minHeight: 48)
-            .background(tint, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+            .background { shape.fill(tint).layeredShadow(tint, strength: isEnabled ? 2 : 0) }
+            .overlay { DeckSurfaceEdge(shape: shape, isPressed: configuration.isPressed) }
             .saturation(isEnabled ? 1 : 0)
             .opacity(isEnabled ? 1 : 0.45)
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
@@ -86,14 +93,61 @@ struct DeckIconButtonStyle: ButtonStyle {
                 .font(.system(size: 18, weight: .bold, design: .rounded))
                 .foregroundStyle(isActive ? .white : Theme.ink)
                 .frame(width: 44, height: 44)
-                .background(
-                    isActive ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.shell),
-                    in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
-                )
+                .deckChip(isActive: isActive, isPressed: configuration.isPressed)
                 .opacity(isEnabled ? 1 : 0.45)
                 .scaleEffect(configuration.isPressed && !reduceMotion ? 0.92 : 1)
                 .animation(reduceMotion ? nil : .spring(duration: 0.2), value: configuration.isPressed)
         }
+    }
+}
+
+/// A press for a view that draws its own surface (the show tiles, episode rows): a shrink plus a top highlight.
+/// The press-scale is skipped under Reduce Motion.
+struct DeckPressStyle: ButtonStyle {
+    var radius: CGFloat = Radius.control
+
+    func makeBody(configuration: Configuration) -> some View {
+        Pressed(configuration: configuration, radius: radius)
+    }
+
+    private struct Pressed: View {
+        let configuration: Configuration
+        let radius: CGFloat
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        var body: some View {
+            configuration.label
+                .overlay {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(LinearGradient(colors: [.white.opacity(configuration.isPressed ? 0.28 : 0), .white.opacity(0)], startPoint: .top, endPoint: .center))
+                        .allowsHitTesting(false)
+                }
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+                .animation(reduceMotion ? nil : .spring(duration: 0.2), value: configuration.isPressed)
+        }
+    }
+}
+
+/// The edge of a control's surface: a translucent border, plus a top highlight while pressed.
+struct DeckSurfaceEdge<S: InsettableShape>: View {
+    let shape: S
+    var isPressed = false
+    var border: Color = Theme.hairline
+
+    var body: some View {
+        shape
+            .fill(LinearGradient(colors: [.white.opacity(isPressed ? 0.28 : 0), .white.opacity(0)], startPoint: .top, endPoint: .center))
+            .overlay { shape.strokeBorder(border, lineWidth: 1) }
+            .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// The 44 pt icon control's surface: aqua when active, otherwise the idle control fill, with its edge.
+    func deckChip(isActive: Bool = false, isPressed: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+        return background(isActive ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.controlFill), in: shape)
+            .overlay { DeckSurfaceEdge(shape: shape, isPressed: isPressed) }
     }
 }
 
@@ -103,7 +157,7 @@ struct PendingBadge: View {
 
     var body: some View {
         Text(count > 99 ? "99+" : "\(count)")
-            .font(.deckCaption)
+            .font(.deckCaption.monospacedDigit())
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, 6)
             .frame(minWidth: 20, minHeight: 20)

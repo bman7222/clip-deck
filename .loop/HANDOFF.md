@@ -1149,3 +1149,15 @@
 ## 2026-11-28 · orchestrator · T-037 and T-030a landed
 - Done: T-037 0eef1f4 and T-030a fcd59bc, from landing run 46198477018 (every task test green; the squashed tree equals the tested 72ce39c). Also on the loop branch: 4ce0e45 (two long UI classes out of shard 4, which had hit the 60 min limit), 6060d5e (slow outline drag in MoveTextUITests) and the AboutUITests split (one launch per source link; the old test timed out switching back from Safari)
 - Next: T-030b lands as a patch with its own landing run; T-031's run 46202416886 is in progress (its only failure so far is the old reorder drag test, which T-037 replaced)
+
+## 2026-11-29 07:50 · loop-frontend · T-044 · round 1 (opus)
+- Done: visual pass on Library, Show/episode rows, player bars and overlay: `deckChip` (alpha hairline, controlFill, press highlight), layered shadows, oklch tile hues, concentric tile gloss, tabular counts/times, symbol-replace play/pause, cards grow from the bar, ease-out curves; no identifiers or behaviour changed
+- Left: CI (nothing compiled); run ClipDeckTests (new OKLCHColorTests) plus UI classes that open Show and player (MiningFlowUITests, PlaybackOverlayUITests, PlayerLandscapeUITests, SubtitleStyleCardUITests, MoveTextUITests); screenshots for AC-3
+- Files: ios/ClipDeck/DesignSystem/{Theme,Components}.swift, Features/Library/{LibraryView,ShowDetailView}.swift, Features/Player/PlayerView.swift, ClipDeckTests/OKLCHColorTests.swift, docs/DESIGN.md
+- Gotchas: `navigationLinkIndicatorVisibility` (iOS 26, behind #available) is unverified API; Show-row Subtitles button now DeckIconButtonStyle instead of .borderless
+
+## 2026-11-29 12:29 · loop-tester · T-044 · round 1
+- Verdict: Fail. CI 46264440209 (attempt 3, 96611d7) is all green, 661/661 runs, OKLCHColorTests 3/3, and the iOS 26 indicator API compiles. Should fix: press rule not met on the episode row (system grey highlight only) and the show tile (shrink, no top highlight)
+- AC-3 partly: light screenshots for Library, Show, portrait player, landscape bars, Aa and Move-Text cards; no dark ones for Library/Show/portrait player (nothing sets dark on CI)
+- Could fix: bar hairline runs across the black inset areas (pixel-checked), easeInOut left on the line avoidance and cue scroll, Show subtitles icon swap has no transition
+- Files: ios/ClipDeckUITests/ShowDetailTesterUITests.swift (new, uncommitted, not run yet: Subtitles tap opens only the picker); report in .loop/tasks/T-044.md
