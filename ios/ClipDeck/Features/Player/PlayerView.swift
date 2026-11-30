@@ -717,17 +717,13 @@ struct PlayerView: View {
                     if outlined {
                         MoveTextOutline(lifted: lineDrag != nil)
                             .gesture(
-                                LongPressGesture(minimumDuration: 0.25)
-                                    .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
-                                    .updating($lineDrag) { value, state, _ in
-                                        if case .second(true, let drag) = value { state = drag?.translation ?? .zero }
-                                    }
-                                    .onEnded { value in
-                                        if case .second(true, let drag?) = value {
-                                            storedSubtitleStyle = dragged(drag.translation).json
-                                        }
-                                    }
+                                // Immediate: no long press. 3 pt of slop keeps a plain tap on the video working.
+                                DragGesture(minimumDistance: 3, coordinateSpace: .global)
+                                    .updating($lineDrag) { drag, state, _ in state = drag.translation }
+                                    .onEnded { drag in storedSubtitleStyle = dragged(drag.translation).json }
                             )
+                            // A plain tap on the outline does nothing (it doesn't close the menu).
+                            .onTapGesture {}
                     }
                 }
             }
@@ -803,6 +799,8 @@ struct PlayerView: View {
 
     private func openMoveText(_ model: PlayerModel, landscape: Bool) {
         guard !moveTextOpen, !showStyleSheet, !styleMenuOpen else { return }
+        // The popup and its highlight would sit over the line being moved. Moving never resumes the video.
+        closeLookup(resuming: false)
         moveTextPausedIt = model.isPlaying
         if model.isPlaying { model.pause() }
         if landscape { moveTextCardOpen = true } else { showMoveTextSheet = true }

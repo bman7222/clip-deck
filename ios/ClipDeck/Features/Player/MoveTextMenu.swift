@@ -180,30 +180,23 @@ struct MoveTextOutline: View {
     private static let arrowSize: CGFloat = 16
     private static let arrowGap: CGFloat = 8
 
-    /// True while a long press has lifted it for dragging (the drag itself is on the caller's gesture).
+    /// True while a finger is dragging it: the outline lifts a little (no lift under Reduce Motion, a thicker stroke instead).
     var lifted = false
 
     @AppStorage(SubtitleStyle.storageKey) private var stored = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// False for the first frame, so the arrows ease in when Move-Text opens.
+    @State private var arrowsIn = false
 
     var body: some View {
         RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
             .strokeBorder(Theme.accent, lineWidth: lifted && reduceMotion ? 3 : Self.lineWidth)
             .contentShape(Rectangle())
             .padding(-Self.gap)
-            .overlay {
-                if lifted {
-                    Color.clear
-                        .overlay(alignment: .top) { arrow("arrow.up").offset(y: -Self.arrowSize - Self.arrowGap) }
-                        .overlay(alignment: .bottom) { arrow("arrow.down").offset(y: Self.arrowSize + Self.arrowGap) }
-                        .overlay(alignment: .leading) { arrow("arrow.left").offset(x: -Self.arrowSize - Self.arrowGap) }
-                        .overlay(alignment: .trailing) { arrow("arrow.right").offset(x: Self.arrowSize + Self.arrowGap) }
-                        .allowsHitTesting(false)
-                }
-            }
             .scaleEffect(lifted && !reduceMotion ? 1.06 : 1)
             .animation(reduceMotion ? nil : .spring(duration: 0.3), value: lifted)
             .sensoryFeedback(trigger: lifted) { _, isLifted in isLifted ? SensoryFeedback.impact(weight: .light) : nil }
+            .sensoryFeedback(.impact(flexibility: .soft), trigger: arrowsIn) { _, isIn in isIn }
             .accessibilityElement()
             .accessibilityLabel("Subtitle position")
             .accessibilityValue(SubtitleStyle.decoded(from: stored).positionText)
@@ -217,6 +210,24 @@ struct MoveTextOutline: View {
             .accessibilityAction(named: "Move left") { nudge(right: -1) }
             .accessibilityAction(named: "Move right") { nudge(right: 1) }
             .accessibilityIdentifier("moveText.outline")
+            // The four arrows are always there while Move-Text is open: they show the line can be dragged. A sibling of the
+            // outline element so a test can see it; no label, so VoiceOver skips it (it has the adjustable outline).
+            .overlay { arrows }
+            .onAppear { arrowsIn = true }
+    }
+
+    private var arrows: some View {
+        Color.clear
+            .overlay(alignment: .top) { arrow("arrow.up").offset(y: -Self.arrowSize - Self.arrowGap) }
+            .overlay(alignment: .bottom) { arrow("arrow.down").offset(y: Self.arrowSize + Self.arrowGap) }
+            .overlay(alignment: .leading) { arrow("arrow.left").offset(x: -Self.arrowSize - Self.arrowGap) }
+            .overlay(alignment: .trailing) { arrow("arrow.right").offset(x: Self.arrowSize + Self.arrowGap) }
+            .opacity(arrowsIn ? 1 : 0)
+            .scaleEffect(arrowsIn || reduceMotion ? 1 : 0.85)
+            .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0.2), value: arrowsIn)
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityIdentifier("moveText.arrows")
     }
 
     private func arrow(_ name: String) -> some View {
