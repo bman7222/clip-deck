@@ -210,6 +210,13 @@ enum UITestSupport {
     /// (the tap lands on the video and shows the bars again). `opened` is checked first each try, so an open menu that
     /// a slow snapshot missed is never tapped away (T-034 S2, T-036).
     @discardableResult
+    /// T-038: a tap on a playing video pauses it. After such a tap to bring the controls back, play again, so a test
+    /// that means to run while the video plays still does.
+    static func resumeIfPausedByTap(_ app: XCUIApplication) {
+        let play = app.buttons["player.playPause"]
+        if play.exists, play.value as? String == "Paused" { play.tap() }
+    }
+
     static func tapBarButtonWhilePlaying(_ app: XCUIApplication, _ button: XCUIElement,
                                          until opened: XCUIElement) -> Bool {
         for _ in 0..<3 {
@@ -217,6 +224,7 @@ enum UITestSupport {
             if !button.exists {
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.35)).tap()
                 _ = wait(timeout: 3, interval: 0.05) { button.exists }
+                resumeIfPausedByTap(app)
             }
             guard let frame = try? button.snapshot().frame else { continue }
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
