@@ -1197,3 +1197,9 @@
 - Done: T-052/T-053 Edit and Delete only on unsynced cards; preview stays Clip Deck-styled and offline; edits never reach Anki; T-047 hint always shown
 - Left: GitHub issues still not created (gh issue create denied)
 - Gotchas: T-054 needs a Debug `-uiTestingSyncedCard` seed flag for its UI test; duplicates stay in "Cards"
+
+## 2026-11-30 · loop-frontend · T-046 · round 1 (opus)
+- Done: shared `MovableLook` + `MovableTouch` (DesignSystem/Movable.swift); Move-Text outline uses it (pressed on touch-down via one min-0 DragGesture, lifted past 3 pt, spring settle, haptics); probe `moveText.pressCount`; DESIGN.md "Movable objects"
+- Left: CI run (nothing compiled). Classes: ClipDeckTests (MovableTouchTests), UI MoveTextPressUITests (new, shard 4), MoveTextUITests, MoveTextTesterUITests, MoveTextEntryUITests
+- Files: ios/ClipDeck/DesignSystem/Movable.swift, Features/Player/{MoveTextMenu,PlayerView}.swift, ClipDeckTests/MovableTouchTests.swift, ClipDeckUITests/MoveTextPressUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); T-047 should track the popup body move with MovableTouch from a min-0 drag's startLocation, not from the sequenced drag (main CI #171 lost 7.7 of 40 pt)

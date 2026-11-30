@@ -3,9 +3,9 @@ id: T-046
 title: "New look and feel for things you can move, starting with the Move-Text outline"
 lane: frontend
 depends_on: []
-status: todo
-round: 0
-base_sha:
+status: review
+round: 1
+base_sha: 88f4288
 issue: 54
 spec:
 model: opus
@@ -45,3 +45,60 @@ Brent pressed the Move-Text box and the arrows didn't expand, so it didn't feel 
 - The dictionary popup (T-047).
 - The Move-Text arrow buttons in the sheet and card (`moveText.left|up|down|right`).
 - Changing how far a drag or tap moves the line.
+
+## Implementation notes (round 1)
+Builder: loop-frontend (opus), branch `loop/T-046-movable-look`, base 88f4288. Nothing compiled here (Windows); CI only.
+
+### What changed
+- New shared piece `ios/ClipDeck/DesignSystem/Movable.swift`:
+  - `MovableLook` view modifier, `.movableLook(isPressed:isLifted:cornerRadius:gripsIdentifier:)`. No Move-Text types. States: idle (2 pt accent frame, four 22 pt accent grip discs with white heavy arrows, 4 pt outside each edge), pressed/lifted (grips push 6 pt out, stroke crossfades to 3 pt, 14 % accent tint, light haptic; lifted adds a 1.03 grow), settling (spring back 0.35 s bounce 0.15, soft haptic on a drop after a move). Reduce Motion: no push or grow, only the stroke, tint and fades (0.15 s ease-out).
+  - `MovableTouch` (nonisolated value type): a finger measured from its touch-down point, with a 3 pt slop latch (`hasMoved`).
+- `MoveTextOutline` (MoveTextMenu.swift): the old lift (1.06 scale after movement), the old arrow drawing and the Reduce-Motion 3 pt stroke are removed and replaced by `.movableLook`. It takes `pressed` and `lifted`. Kept: `moveText.outline`, `moveText.arrows` (now the grips), label/value, adjustable action, Move left/right, the 6 pt gap, the soft haptic on open. New Debug probe `moveText.pressCount` (UI-test launches only), counted on each rise of `pressed`.
+- PlayerView: the outline's `DragGesture(minimumDistance: 3)` plus `GestureState lineDrag` became one `DragGesture(minimumDistance: 0, coordinateSpace: .global)` updating `GestureState lineTouch: MovableTouch?`. pressed = `lineTouch != nil` (touch-down, within one frame); lifted = `hasMoved`. The line follows `SubtitlePlacement.dragged` only once `hasMoved`; on release it saves only if the final translation is past the slop, so a still press leaves the line in place. `.onTapGesture {}` kept as before.
+- docs/DESIGN.md: new "Movable objects" section (states, timings, haptics, tracking rule, Reduce Motion, accessibility). "Move-Text menu and outline" now points to it, plus a probe line.
+- Tests: `ClipDeckTests/MovableTouchTests.swift` (3 Swift Testing cases). `ClipDeckUITests/MoveTextPressUITests.swift` (portrait: press 0.6 s, count rises, `moveText.down` value unchanged, menu still open; then a slow 80 pt drag changes the value).
+
+### Coordinator input: 1:1 tracking for hold-to-move (for T-047)
+The popup's body move (`LongPressGesture(0.3).sequenced(before: DragGesture(minimumDistance: 0))`) loses the movement made during the hold, because the sequenced drag's translation starts where the hold ended (main CI run #171: 40 pt drag, 32.3 pt move). The shared rule is now `MovableTouch`: measure from the touch-down point of a `DragGesture(minimumDistance: 0)` (its `startLocation`). For T-047: keep the long press only to decide "lifted", and track the move with `MovableTouch.tracking(touch, start: drag.startLocation, location: drag.location)` from a min-0 drag that starts at touch-down (for example a `simultaneousGesture` beside the hold), then move by `touch.translation`. The outline already works this way (no hold).
+
+### Skills invoked (Skill tool) and what each changed
+- `impeccable`: ran `impeccable context` (no PRODUCT.md; scoped redesign inside DESIGN.md tokens, no new tokens). Native path: followed its iOS motion rule (Reduce Motion = crossfade, no travel) and the craft floor (one material idea: the frame and grips; layered shadows with offset).
+- `animate`: gate = occasional use, purpose = feedback + state indication. Press spring 0.18 s (inside the 100-160 ms press band in feel), release spring 0.35 s, no ease-in, interruptible springs.
+- `gestures`: track phase 1:1 with no animation on the line (the line follows the finger directly); bounce only at the end of a drag; small elements get more bounce (grips 0.3 on press). Led to `MovableTouch` and the slop latch.
+- `emil-design-eng`: no scale(0) (grips enter from 0.85), transitions that retarget (springs, not keyframes), stroke crossfade instead of a jump.
+- `apple-design`: respond on touch-down, not after movement (the root cause of the bug); "hint in the direction of the gesture" gave the grips pushing outward; haptics on the causal frames only (press, drop).
+- `taste-skill:design-taste-frontend`: invoked; it targets marketing pages, so only its anti-slop checks applied (no decorative glow or gradient; one look, one system). Nothing in the code came from its web kit.
+- `mobbin:redesign-screen`: invoked. Mobbin `search_screens` answered "Mobbin MCP requires a paid plan", so Mobbin was not used again for this task. No Mobbin evidence is claimed.
+- Also: `ponytail` (one gesture instead of two, no new options), `karpathy-build-and-explain` (surgical diff, tests for the new branchy logic).
+
+### Brent's 16 rules
+1. Concentric radius: partial. The frame keeps `Radius.chip` 6 pt outside a line that has no radius; the optional subtitle panel (radius 10, 8/4 pt padding) is not nested concentrically (pre-existing; the 6 pt gap is pinned by tests).
+2. Alpha borders: pass (grip ring white 35 %; the accent frame is a state stroke, not a grey border).
+3. oklch: n/a (only the existing `Theme.accent` token; no new colours).
+4. Icon stroke matches type: pass (heavy arrows beside bold subtitle text).
+5. Fade, don't cut: n/a.
+6. Icon swaps blur: n/a (no icon swaps).
+7. Depth in dark mode: pass (grips are accent discs with a light ring; they do not rely on shadow).
+8. dvh: n/a.
+9. Multiply: n/a.
+10. Tabular numbers: n/a.
+11. Layered shadows: pass (three faint layers on each grip).
+12. Balanced wrapping: n/a.
+13. Menus grow from trigger: n/a (unchanged).
+14. Ease, don't stop dead: pass (springs for press and settle; ease-out under Reduce Motion).
+15. A press is a shrink: partial. The frame cannot shrink without touching the text (6 pt gap), so the press shows as grips pushing out, a tint and a thicker stroke (top-highlight equivalent), then a grow on lift.
+16. Bigger hit areas: partial. The outline's hit area is the whole line plus 6 pt; the 22 pt grips take no touches (as the old arrows), so a tap on a grip closes the menu.
+
+### How I checked
+- Quote-parity scan and bracket counts on the 5 changed Swift files: clean.
+- Not run: any Swift build or test (Windows, `ci_only: true`).
+
+### Tester: look closely at
+- A tap on the outline must still not close the menu, and a tap elsewhere must close it, now that the outline gesture is min-distance 0 (MoveTextUITests, MoveTextTesterUITests).
+- The recording: the pressed look (grips out, tint) must show before any movement in the 0.6 s press.
+- Outline frame tests (6 pt gap) and `moveText.arrows` existence (MoveTextEntryUITests): the look moved into an overlay inside the negative padding.
+- Landscape is not covered by the new press test (same code path as portrait).
+
+### Gotchas
+- A drag that goes past 3 pt and comes back within 3 pt of the start saves nothing (the release only sees the final translation); the line snaps back at most 3 pt.
+- Grips are not hit-testable, by choice: making them grabbable could take taps from card buttons near the line in landscape.

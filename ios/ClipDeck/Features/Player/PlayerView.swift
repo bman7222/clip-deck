@@ -61,9 +61,9 @@ struct PlayerView: View {
     /// The handle drag in progress (where it started and its horizontal translation). A GestureState resets
     /// itself when the gesture ends or is cancelled, so a cancelled drag can't leave the panel or the auto-hide stuck.
     @GestureState private var panelDrag: PanelDrag? = nil
-    /// How far the lifted Move-Text outline has been dragged (zero until it moves); nil when idle. A GestureState, so a
-    /// cancelled drag puts the line back and only a finished one writes the style.
-    @GestureState private var lineDrag: CGSize? = nil
+    /// The finger on the Move-Text outline, from its touch-down (so the pressed look shows before any movement); nil when
+    /// idle. A GestureState, so a cancelled drag puts the line back and only a finished one writes the style.
+    @GestureState private var lineTouch: MovableTouch? = nil
     /// The one direction latch for a handle drag: where the drag started, and whether its first event was
     /// mostly horizontal (a resize). Decided once, in `onChanged`. The live resize (`liveResizeX`) and the
     /// save in `onEnded` both read it, so a drag that resizes live is always saved and one that doesn't never moves the panel.
@@ -722,7 +722,8 @@ struct PlayerView: View {
                 stored, by: translation, videoSize: subtitleVideoSize, margins: margins,
                 topObstruction: topObstruction, lineSize: subtitleLineSize)
         }
-        let style = lineDrag.map(dragged) ?? stored
+        // Under the slop a touch is a press: the line stays put.
+        let style = lineTouch.flatMap { $0.hasMoved ? dragged($0.translation) : nil } ?? stored
         return GeometryReader { geometry in
             let regionHeight = max(0, geometry.size.height - margins.top - margins.bottom)
             SubtitleLineLayout(
@@ -743,12 +744,17 @@ struct PlayerView: View {
                 .measuredSize($subtitleLineSize)
                 .overlay {
                     if outlined {
-                        MoveTextOutline(lifted: lineDrag != nil)
+                        MoveTextOutline(pressed: lineTouch != nil, lifted: lineTouch?.hasMoved == true)
                             .gesture(
-                                // Immediate: no long press. 3 pt of slop keeps a plain tap on the video working.
-                                DragGesture(minimumDistance: 3, coordinateSpace: .global)
-                                    .updating($lineDrag) { drag, state, _ in state = drag.translation }
-                                    .onEnded { drag in storedSubtitleStyle = dragged(drag.translation).json }
+                                // From the touch-down, so the pressed look shows at once; the line moves only past the slop.
+                                DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                                    .updating($lineTouch) { drag, touch, _ in
+                                        touch = MovableTouch.tracking(touch, start: drag.startLocation, location: drag.location)
+                                    }
+                                    .onEnded { drag in
+                                        let touch = MovableTouch(start: drag.startLocation).moved(to: drag.location)
+                                        if touch.hasMoved { storedSubtitleStyle = dragged(touch.translation).json }
+                                    }
                             )
                             // A plain tap on the outline does nothing (it doesn't close the menu).
                             .onTapGesture {}

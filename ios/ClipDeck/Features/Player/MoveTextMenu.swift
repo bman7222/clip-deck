@@ -173,30 +173,27 @@ struct MoveTextSheet: View {
     }
 }
 
+/// The Move-Text outline: the shared movable look (`MovableLook`, docs/DESIGN.md "Movable objects") around the line.
 /// Drawn inside its own frame, so the element's frame is exactly 6 pt larger on every side.
 struct MoveTextOutline: View {
     static let gap: CGFloat = 6
-    static let lineWidth: CGFloat = 2
-    private static let arrowSize: CGFloat = 16
-    private static let arrowGap: CGFloat = 8
 
-    /// True while a finger is dragging it: the outline lifts a little (no lift under Reduce Motion, a thicker stroke instead).
+    /// A finger is on the outline, from the touch-down (before it moves).
+    var pressed = false
+    /// The finger has moved it, so the line is following.
     var lifted = false
 
     @AppStorage(SubtitleStyle.storageKey) private var stored = ""
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// False for the first frame, so the arrows ease in when Move-Text opens.
-    @State private var arrowsIn = false
+    /// False for the first frame, so a soft haptic says the line can move when Move-Text opens.
+    @State private var shown = false
+    /// How many times the pressed look has shown. Only UI tests read it (`moveText.pressCount`): they can't query mid-gesture.
+    @State private var pressCount = 0
 
     var body: some View {
-        RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
-            .strokeBorder(Theme.accent, lineWidth: lifted && reduceMotion ? 3 : Self.lineWidth)
+        Color.clear
             .contentShape(Rectangle())
             .padding(-Self.gap)
-            .scaleEffect(lifted && !reduceMotion ? 1.06 : 1)
-            .animation(reduceMotion ? nil : .spring(duration: 0.3), value: lifted)
-            .sensoryFeedback(trigger: lifted) { _, isLifted in isLifted ? SensoryFeedback.impact(weight: .light) : nil }
-            .sensoryFeedback(.impact(flexibility: .soft), trigger: arrowsIn) { _, isIn in isIn }
+            .sensoryFeedback(.impact(flexibility: .soft), trigger: shown) { _, isShown in isShown }
             .accessibilityElement()
             .accessibilityLabel("Subtitle position")
             .accessibilityValue(SubtitleStyle.decoded(from: stored).positionText)
@@ -210,31 +207,31 @@ struct MoveTextOutline: View {
             .accessibilityAction(named: "Move left") { nudge(right: -1) }
             .accessibilityAction(named: "Move right") { nudge(right: 1) }
             .accessibilityIdentifier("moveText.outline")
-            // The four arrows are always there while Move-Text is open: they show the line can be dragged. A sibling of the
-            // outline element so a test can see it; no label, so VoiceOver skips it (it has the adjustable outline).
-            .overlay { arrows }
-            .onAppear { arrowsIn = true }
+            // The frame and the arrows are siblings of the outline element, so a test can see `moveText.arrows`; they have
+            // no label, so VoiceOver skips them (it has the adjustable outline).
+            .overlay {
+                Color.clear
+                    .movableLook(isPressed: pressed, isLifted: lifted, gripsIdentifier: "moveText.arrows")
+                    .padding(-Self.gap)
+            }
+            .overlay(alignment: .topLeading) { testProbe }
+            .onAppear { shown = true }
+            .onChange(of: pressed) { _, isPressed in
+                if isPressed { pressCount += 1 }
+            }
     }
 
-    private var arrows: some View {
-        Color.clear
-            .overlay(alignment: .top) { arrow("arrow.up").offset(y: -Self.arrowSize - Self.arrowGap) }
-            .overlay(alignment: .bottom) { arrow("arrow.down").offset(y: Self.arrowSize + Self.arrowGap) }
-            .overlay(alignment: .leading) { arrow("arrow.left").offset(x: -Self.arrowSize - Self.arrowGap) }
-            .overlay(alignment: .trailing) { arrow("arrow.right").offset(x: Self.arrowSize + Self.arrowGap) }
-            .opacity(arrowsIn ? 1 : 0)
-            .scaleEffect(arrowsIn || reduceMotion ? 1 : 0.85)
-            .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0.2), value: arrowsIn)
-            .allowsHitTesting(false)
-            .accessibilityElement(children: .ignore)
-            .accessibilityIdentifier("moveText.arrows")
-    }
-
-    private func arrow(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.system(size: 12, weight: .heavy))
-            .foregroundStyle(Theme.accent)
-            .frame(width: Self.arrowSize, height: Self.arrowSize)
+    /// UI tests only: the number of times the pressed look has shown.
+    @ViewBuilder private var testProbe: some View {
+        #if DEBUG
+        if LaunchFlags.isUITesting {
+            Color.clear.frame(width: 1, height: 1)
+                .allowsHitTesting(false)
+                .accessibilityElement()
+                .accessibilityLabel("\(pressCount)")
+                .accessibilityIdentifier("moveText.pressCount")
+        }
+        #endif
     }
 
     private func nudge(up: Int = 0, right: Int = 0) {
