@@ -19,7 +19,8 @@ struct LookupPopupLayer: View {
     private struct Live: Equatable {
         var drag: PopupGeometry.Drag
         var translation: CGSize
-        var location: CGPoint
+        /// Nil until the finger has moved: a body long press lifts the popup before it drags.
+        var location: CGPoint?
     }
 
     private struct Place {
@@ -37,7 +38,7 @@ struct LookupPopupLayer: View {
             let global = proxy.frame(in: .global)
             let place = makePlace(in: proxy.size, origin: global.origin)
             let isMoving = live?.drag == .move
-            let armed = live.map { $0.drag == .move && PopupGeometry.isOverDismissTarget($0.location, in: place.screenArea, clearance: targetClearance) } ?? false
+            let armed = isArmed(place)
             let frame = live.map {
                 PopupGeometry.applied($0.drag, to: place.base, by: $0.translation, minSize: place.minSize, in: place.area)
             } ?? place.base
@@ -47,8 +48,12 @@ struct LookupPopupLayer: View {
                 onUseForCard: onUseForCard,
                 mover: LookupPopupView.Mover(
                     gesture: { gesture($0, place) },
+                    hold: holdGesture(place),
+                    grow: { save(PopupGeometry.grown(place.base, by: $0, minSize: place.minSize, in: place.area)) },
                     nudge: { save(PopupGeometry.moved(place.base, by: $0, minSize: place.minSize, in: place.area)) },
-                    dismiss: onClose)
+                    dismiss: onClose),
+                isMoving: isMoving,
+                activeEdge: activeEdge
             )
             // Over the target the popup shrinks and dims: letting go now closes it, and moving back out cancels.
             .opacity(armed ? 0.55 : 1)
@@ -69,8 +74,20 @@ struct LookupPopupLayer: View {
             }
             .animation(.easeOut(duration: 0.18), value: isMoving)
             }
+            .sensoryFeedback(trigger: isMoving) { _, now in now ? .impact(weight: .light) : nil }
             .sensoryFeedback(trigger: armed) { _, now in now ? .impact(weight: .light) : nil }
         }
+    }
+
+    private var activeEdge: PopupGeometry.Edge? {
+        if case .resize(let edge)? = live?.drag { return edge }
+        return nil
+    }
+
+    /// Whether the finger of a move is on the close circle.
+    private func isArmed(_ place: Place) -> Bool {
+        guard let live, live.drag == .move, let location = live.location else { return false }
+        return PopupGeometry.isOverDismissTarget(location, in: place.screenArea, clearance: targetClearance)
     }
 
     private func makePlace(in size: CGSize, origin: CGPoint) -> Place {
@@ -90,14 +107,35 @@ struct LookupPopupLayer: View {
                 .updating($live) { value, state, _ in
                     state = Live(drag: drag, translation: value.translation, location: value.location)
                 }
-                .onEnded { value in
-                    if drag == .move, PopupGeometry.isOverDismissTarget(value.location, in: place.screenArea, clearance: targetClearance) {
-                        onClose()
-                        return
-                    }
-                    save(PopupGeometry.applied(drag, to: place.base, by: value.translation, minSize: place.minSize, in: place.area))
-                }
+                .onEnded { finish(drag, $0, place) }
         )
+    }
+
+    /// A long press on the body, then a drag: the same move as the handle (T-041), lifted as soon as the press lands.
+    private func holdGesture(_ place: Place) -> AnyGesture<Void> {
+        AnyGesture(
+            LongPressGesture(minimumDuration: 0.3)
+                .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+                .updating($live) { value, state, _ in
+                    switch value {
+                    case .first: break
+                    case .second(_, let drag):
+                        state = Live(drag: .move, translation: drag?.translation ?? .zero, location: drag?.location)
+                    }
+                }
+                .onEnded { value in
+                    if case .second(_, let drag?) = value { finish(.move, drag, place) }
+                }
+                .map { _ in () }
+        )
+    }
+
+    private func finish(_ drag: PopupGeometry.Drag, _ value: DragGesture.Value, _ place: Place) {
+        if drag == .move, PopupGeometry.isOverDismissTarget(value.location, in: place.screenArea, clearance: targetClearance) {
+            onClose()
+            return
+        }
+        save(PopupGeometry.applied(drag, to: place.base, by: value.translation, minSize: place.minSize, in: place.area))
     }
 
     private func save(_ frame: CGRect) {
@@ -155,7 +193,7 @@ struct LookupResetGlyph: View {
     var body: some View {
         HStack(spacing: 2) {
             Image(systemName: "arrow.counterclockwise")
-            Image(systemName: "doc.text")
+            Image(systemName: "doc.text.magnifyingglass")
         }
         .font(.system(size: 14, weight: .bold, design: .rounded))
         .accessibilityHidden(true)
