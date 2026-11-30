@@ -1197,3 +1197,9 @@
 - Done: T-052/T-053 Edit and Delete only on unsynced cards; preview stays Clip Deck-styled and offline; edits never reach Anki; T-047 hint always shown
 - Left: GitHub issues still not created (gh issue create denied)
 - Gotchas: T-054 needs a Debug `-uiTestingSyncedCard` seed flag for its UI test; duplicates stay in "Cards"
+
+## 2026-11-30 06:20 · loop-backend · T-051 · round 1
+- Done: sync checks the note type's fields once and stops naming a missing mapped field; the summary counts cards "without a screenshot"; the screenshot retries at any tolerance, clamped inside the video
+- Root cause: three silent-drop paths traced (recordMedia swallow, uploadMedia skip, unchecked field names); which one hits Brent's phone is unproven until his next real sync
+- Files: ios/ClipDeck/Services/Anki/CardSyncer.swift, Services/Media/ClipExtractor.swift, ClipDeckTests/AnkiTests.swift, docs/ARCHITECTURE.md
+- Gotchas: nothing compiled locally; noteFields now takes resolved `targets`; T-052 can call `CardSyncer.targets(settings:noteFieldNames:)` for its field check

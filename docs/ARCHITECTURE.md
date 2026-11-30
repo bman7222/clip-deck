@@ -102,8 +102,10 @@ Error handling:
 - AnkiConnect's `error` string becomes `AnkiError.anki`. Duplicates are detected from that message.
 
 `CardSyncer` sends queued cards oldest-first:
+- Before the first card it asks `modelFieldNames` once and stops, cards still queued, if a mapped field isn't in the note type (AnkiConnect would drop it without a word). Names match trimmed and case-insensitive; the note type's own spelling is sent.
 - It uploads media under stable per-card names, so a retry overwrites instead of duplicating.
 - It maps fields through the user's field map, HTML-escapes text and turns newlines into `<br>`.
+- A card without a screenshot (none recorded, or the file is gone) still syncs; the summary counts it ("1 added to Anki (1 without a screenshot).").
 - It records per-card results.
 - It stops at the first "unreachable" error so the remaining cards stay queued.
 
