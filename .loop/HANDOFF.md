@@ -1167,3 +1167,9 @@
 - AC-3 partly: light screenshots for Library, Show, portrait player, landscape bars, Aa and Move-Text cards; no dark ones for Library/Show/portrait player (nothing sets dark on CI)
 - Could fix: bar hairline runs across the black inset areas (pixel-checked), easeInOut left on the line avoidance and cue scroll, Show subtitles icon swap has no transition
 - Files: ios/ClipDeckUITests/ShowDetailTesterUITests.swift (new, uncommitted, not run yet: Subtitles tap opens only the picker); report in .loop/tasks/T-044.md
+
+## 2026-11-29 · loop-frontend · T-039 · round 1
+- Done: landscape popup area starts below the top bar while the bars show (PlayerView popupInsets.top), 220 ms ease-out glide, snap with Reduce Motion; docs/DESIGN.md Place updated
+- Left: CI run (nothing compiled). Classes: UI LookupPopupTopBarUITests (new), LookupPopupMoveResizeUITests, LookupPopupUITests
+- Files: ios/ClipDeck/Features/Player/PlayerView.swift, Features/Lookup/LookupPopupLayer.swift, ClipDeckUITests/LookupPopupTopBarUITests.swift, docs/DESIGN.md
+- Gotchas: no PopupGeometry change so no unit test; T-041 edits the same layer file (my diff there is one animation line)

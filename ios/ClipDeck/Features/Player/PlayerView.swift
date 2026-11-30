@@ -329,7 +329,10 @@ struct PlayerView: View {
                 showsMoveOutline: moveCard,
                 badgeTopPadding: shown ? topBarHeight + Spacing.s : insets.top,
                 edgeInsets: EdgeInsets(top: 0, leading: barInsets.leading, bottom: 0, trailing: barInsets.trailing),
-                popupInsets: EdgeInsets(top: insets.top, leading: barInsets.leading, bottom: insets.bottom, trailing: barInsets.trailing),
+                // The top bar draws over the area's top, so while it shows the area starts below it (the popup glides down, T-039).
+                popupInsets: EdgeInsets(
+                    top: shown ? max(insets.top, moveCard ? moveCardHeight : topBarHeight) : insets.top,
+                    leading: barInsets.leading, bottom: insets.bottom, trailing: barInsets.trailing),
                 // The bars draw over the popup's area, so the close circle sits above the bottom bar while it shows.
                 popupTargetClearance: max(0, lineBottomObstruction - insets.bottom),
                 onTap: toggleControls
