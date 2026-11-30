@@ -1215,3 +1215,9 @@
 - Left: CI (nothing compiled); run ClipDeckTests plus UI LibraryTabsUITests, LaunchUITests, MiningFlowUITests, DarkModeScreenshotsUITests
 - Files: ios/ClipDeck/DesignSystem/DeckSegmentedControl.swift, Features/Library/LibraryView.swift, ClipDeckUITests/LibraryTabsUITests.swift, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); XCUITest container frame is the union of segments, so height is asserted on a segment
+
+## 2026-11-30 · loop-frontend · T-048 · round 1
+- Done: stronger stepper feedback in the style menus: deeper press with fill wash and spring release, value roll/swell/flash, haptics with a heavy cue at the limit, sliding swatch ring; Reduce Motion is colour only
+- Left: CI run (nothing compiled). Classes: ClipDeckTests, UI SubtitleStepperFeedbackUITests (new, shard 4), SubtitleWeightOutlineUITests, SubtitleStyleSheetTesterUITests, SubtitleStyleUITests, MoveTextUITests
+- Files: ios/ClipDeck/DesignSystem/Components.swift, Features/Player/SubtitleStyleSheet.swift, ClipDeckUITests/SubtitleStepperFeedbackUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); T-049 gets the feedback through StyleIconButton; phaseAnimator and sensoryFeedback condition overloads unverified until CI
