@@ -143,6 +143,28 @@ struct PopupGeometryTests {
         #expect(PopupGeometry.clamped(landscape, minSize: landscape.size, in: landscapeArea) == landscape)
     }
 
+    // MARK: Swipe down to dismiss (T-040)
+
+    @Test func theDismissTargetSitsAtTheBottomMiddleOfTheArea() {
+        #expect(PopupGeometry.dismissTargetCenter(in: area) == CGPoint(x: 210, y: 272))
+    }
+
+    @Test func theDismissTargetLiftsAboveWhatDrawsOverTheBottomOfTheArea() {
+        #expect(PopupGeometry.dismissTargetCenter(in: area, clearance: 50) == CGPoint(x: 210, y: 222))
+        #expect(PopupGeometry.isOverDismissTarget(CGPoint(x: 210, y: 222), in: area, clearance: 50))
+        #expect(!PopupGeometry.isOverDismissTarget(CGPoint(x: 210, y: 272), in: area, clearance: 50), "the old place is not the target now")
+    }
+
+    @Test func onlyAFingerOnTheDismissTargetIsOverIt() {
+        let centre = PopupGeometry.dismissTargetCenter(in: area)
+        #expect(PopupGeometry.isOverDismissTarget(centre, in: area))
+        #expect(PopupGeometry.isOverDismissTarget(CGPoint(x: centre.x + 48, y: centre.y), in: area), "the grace ring counts")
+        #expect(!PopupGeometry.isOverDismissTarget(CGPoint(x: centre.x + 49, y: centre.y), in: area))
+        #expect(!PopupGeometry.isOverDismissTarget(CGPoint(x: centre.x, y: centre.y - 49), in: area))
+        #expect(!PopupGeometry.isOverDismissTarget(CGPoint(x: area.maxX, y: area.maxY), in: area), "the bottom-right corner is not the target")
+        #expect(!PopupGeometry.isOverDismissTarget(CGPoint(x: area.minX, y: area.minY), in: area))
+    }
+
     // MARK: The remembered frame
 
     @Test func theRememberedFrameSurvivesJSON() {
