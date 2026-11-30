@@ -44,9 +44,17 @@ struct LookupPopupView: View {
     let onClose: () -> Void
     var onUseForCard: (() -> Void)?
     var mover: Mover?
+    /// True while the popup is being moved (by the handle or a long press on the body): the Move-Text look, a blue border and arrows.
+    var isMoving = false
+    /// The edge being resized, which lights its grip.
+    var activeEdge: PopupGeometry.Edge?
 
     struct Mover {
         let gesture: (PopupGeometry.Drag) -> AnyGesture<DragGesture.Value>
+        /// Press and hold on the body, then drag: moves the popup (T-041). The edge zones sit above it and win.
+        let hold: AnyGesture<Void>
+        /// VoiceOver's Make larger / Make smaller: the right and bottom edges by this much.
+        let grow: (CGSize) -> Void
         let nudge: (CGSize) -> Void
         /// Closes the popup without a drag: VoiceOver's "Close dictionary" action on the handle.
         let dismiss: () -> Void
@@ -55,6 +63,9 @@ struct LookupPopupView: View {
     private static let edgeZoneSize: CGFloat = 16
 
     @Environment(\.self) private var environment
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// How many times the move indicator has shown. Only UI tests read it (`lookup.popup.moveCount`): they can't query mid-gesture.
+    @State private var indicatorCount = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -76,16 +87,104 @@ struct LookupPopupView: View {
             .padding([.top, .horizontal], Spacing.xs)
             // Under the buttons, so the top zone takes only the touches the row's buttons leave.
             .background(alignment: .top) { edgeZone(.top) }
-            content.overlay { edgeZones }
+            holdable(content).overlay { edgeZones }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.panel, style: .continuous).strokeBorder(Theme.inkSoft.opacity(0.3)))
+        .overlay { grips }
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+                .strokeBorder(isMoving ? Theme.accent : Theme.inkSoft.opacity(0.3), lineWidth: isMoving ? (reduceMotion ? 3 : 2) : 1)
+                .allowsHitTesting(false)
+        }
+        .overlay { if isMoving { moveArrows } }
+        .overlay(alignment: .topLeading) { testProbe }
         .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
+        .scaleEffect(isMoving && !reduceMotion ? 1.02 : 1)
+        .animation(.easeOut(duration: 0.18), value: isMoving)
+        .onChange(of: isMoving) { if isMoving { indicatorCount += 1 } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
         .accessibilityIdentifier("lookup.popup")
         .accessibilityValue(spokenValue)
+    }
+
+    /// A long press on the body (not the web view's text, which is not selectable here) lifts and moves the popup.
+    @ViewBuilder private func holdable(_ content: some View) -> some View {
+        if let mover { content.simultaneousGesture(mover.hold) } else { content }
+    }
+
+    /// The Move-Text arrows, one on each edge's middle and inside the border so a popup at the screen's edge still shows them.
+    private var moveArrows: some View {
+        Color.clear
+            .overlay(alignment: .top) { arrow("arrow.up") }
+            .overlay(alignment: .bottom) { arrow("arrow.down") }
+            .overlay(alignment: .leading) { arrow("arrow.left") }
+            .overlay(alignment: .trailing) { arrow("arrow.right") }
+            .padding(Spacing.s)
+            .allowsHitTesting(false)
+            .transition(.opacity)
+            .accessibilityHidden(!Self.exposesProbes)
+            .accessibilityElement(children: .ignore)
+            .accessibilityIdentifier("lookup.popup.moveIndicator")
+    }
+
+    private func arrow(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 12, weight: .heavy))
+            .foregroundStyle(Theme.accent)
+            .frame(width: 24, height: 24)
+            .background(Theme.panel.opacity(0.9), in: Circle())
+    }
+
+    /// A short capsule centred on each draggable edge, 6 pt in, so the border says "grab here". The one being resized
+    /// lengthens and turns accent. They sit under the edge zones and never take touches; they go while the popup moves.
+    @ViewBuilder private var grips: some View {
+        if mover != nil {
+            ZStack {
+                grip(.left).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                grip(.right).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                grip(.top).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                grip(.bottom).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            }
+            .padding(6)
+            .opacity(isMoving ? 0 : 1)
+            .animation(.easeOut(duration: 0.16), value: activeEdge)
+            .allowsHitTesting(false)
+            .accessibilityHidden(!Self.exposesProbes)
+            .accessibilityElement(children: .ignore)
+            .accessibilityIdentifier("lookup.popup.grips")
+        }
+    }
+
+    private func grip(_ edge: PopupGeometry.Edge) -> some View {
+        let active = activeEdge == edge
+        let sideways = edge == .left || edge == .right
+        let long: CGFloat = active ? 48 : 32
+        let thick: CGFloat = active ? 5 : 4
+        return Capsule()
+            .fill(active ? Theme.accent : Theme.ink.opacity(0.25))
+            .frame(width: sideways ? thick : long, height: sideways ? long : thick)
+    }
+
+    /// UI tests only: the number of times the move indicator has shown.
+    @ViewBuilder private var testProbe: some View {
+        #if DEBUG
+        if LaunchFlags.isUITesting {
+            Color.clear.frame(width: 1, height: 1)
+                .accessibilityElement()
+                .accessibilityLabel("\(indicatorCount)")
+                .accessibilityIdentifier("lookup.popup.moveCount")
+        }
+        #endif
+    }
+
+    private static var exposesProbes: Bool {
+        #if DEBUG
+        LaunchFlags.isUITesting
+        #else
+        false
+        #endif
     }
 
     private func moveHandle(_ mover: Mover) -> some View {
@@ -93,7 +192,7 @@ struct LookupPopupView: View {
             .font(.system(size: 18, weight: .bold, design: .rounded))
             .foregroundStyle(Theme.ink)
             .frame(width: 44, height: 44)
-            .background(Theme.shell, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+            .background(isMoving ? Theme.accent.opacity(0.25) : Theme.shell, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
             .contentShape(Rectangle())
             .gesture(mover.gesture(.move))
             .accessibilityElement(children: .ignore)
@@ -104,6 +203,8 @@ struct LookupPopupView: View {
             .accessibilityAction(named: "Move down") { mover.nudge(CGSize(width: 0, height: 40)) }
             .accessibilityAction(named: "Move left") { mover.nudge(CGSize(width: -40, height: 0)) }
             .accessibilityAction(named: "Move right") { mover.nudge(CGSize(width: 40, height: 0)) }
+            .accessibilityAction(named: "Make larger") { mover.grow(CGSize(width: 40, height: 40)) }
+            .accessibilityAction(named: "Make smaller") { mover.grow(CGSize(width: -40, height: -40)) }
             .accessibilityAction(named: "Close dictionary", mover.dismiss)
     }
 

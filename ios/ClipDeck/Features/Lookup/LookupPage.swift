@@ -76,7 +76,7 @@ nonisolated enum LookupPage {
     private static func css(_ palette: Palette) -> String {
         [
             "html{-webkit-text-size-adjust:100%}",
-            "body{margin:0;padding:2px 12px 12px;font:-apple-system-body;line-height:1.35;color:\(palette.ink);background:transparent;overflow-wrap:anywhere}",
+            "body{margin:0;padding:2px 12px 12px;font:-apple-system-body;line-height:1.35;color:\(palette.ink);background:transparent;overflow-wrap:anywhere;-webkit-user-select:none;-webkit-touch-callout:none}",
             ".entry+.entry{margin-top:12px;padding-top:12px;border-top:1px solid \(palette.shell)}",
             ".head{font-size:1.7em;font-weight:700;line-height:1.5}",
             "rt{font-size:.45em;font-weight:400;color:\(palette.inkSoft)}",
