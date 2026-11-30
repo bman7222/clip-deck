@@ -1173,3 +1173,9 @@
 - Left: CI run (nothing compiled). Classes: UI LookupPopupTopBarUITests (new), LookupPopupMoveResizeUITests, LookupPopupUITests
 - Files: ios/ClipDeck/Features/Player/PlayerView.swift, Features/Lookup/LookupPopupLayer.swift, ClipDeckUITests/LookupPopupTopBarUITests.swift, docs/DESIGN.md
 - Gotchas: no PopupGeometry change so no unit test; T-041 edits the same layer file (my diff there is one animation line)
+
+## 2026-11-29 · loop-frontend · T-045 · round 1 (sonnet)
+- Done: Move-Text entry closes the popup and highlight; outline arrows always shown (`moveText.arrows`); outline drag immediate (no long press), lift scale and haptic
+- Left: CI run (nothing compiled). Classes: UI MoveTextEntryUITests, MoveTextUITests, MoveTextTesterUITests, LookupModeUITests
+- Files: ios/ClipDeck/Features/Player/{MoveTextMenu,PlayerView}.swift, ClipDeckUITests/MoveTextEntryUITests.swift, docs/DESIGN.md
+- Gotchas: `moveText.arrows` as a sibling of the collapsed outline element is unverified; the highlight clear is not asserted
