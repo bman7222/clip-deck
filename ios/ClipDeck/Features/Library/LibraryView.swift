@@ -36,13 +36,18 @@ struct LibraryView: View {
                         showExpiryBanner = false
                     }
                 }
-                Picker("View", selection: $tab) {
-                    ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                HStack {
+                    DeckSegmentedControl<Tab>(
+                        selection: $tab,
+                        options: Tab.allCases.map {
+                            DeckSegmentedControl<Tab>.Option(
+                                value: $0, title: $0.rawValue, id: "library.tab.\($0.rawValue.lowercased())")
+                        })
+                        .accessibilityIdentifier("library.tabs")
+                    Spacer(minLength: 0)
                 }
-                .pickerStyle(.segmented)
                 .padding(.horizontal, Spacing.l)
                 .padding(.bottom, Spacing.s)
-                .accessibilityIdentifier("library.tabs")
 
                 switch tab {
                 case .shows: showsGrid

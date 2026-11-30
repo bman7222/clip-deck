@@ -1209,3 +1209,9 @@
 - Left: CI (nothing compiled): ClipDeckTests (CardEditTests) + UI SyncCardPreviewUITests, MiningFlowUITests; preview screenshot for review
 - Files: ios/ClipDeck/Features/Sync/{CardPreviewView,SyncView}.swift, ios/ClipDeck/Models/Models.swift, ios/ClipDeckTests/CardEditTests.swift, ios/ClipDeckUITests/SyncCardPreviewUITests.swift, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); `CardStatus.icon/tint/label` are now shared for T-054; pencil disabled during a sync; no UI test for the synced read-only state until T-054's seed flag
+
+## 2026-11-30 · loop-frontend · T-050 · round 1
+- Done: Shows / Subtitles switch is now `DeckSegmentedControl` (compact, leading, sliding spring pill, press shrink and highlight, stacks at accessibility sizes); ids library.tabs, library.tab.shows, library.tab.subtitles
+- Left: CI (nothing compiled); run ClipDeckTests plus UI LibraryTabsUITests, LaunchUITests, MiningFlowUITests, DarkModeScreenshotsUITests
+- Files: ios/ClipDeck/DesignSystem/DeckSegmentedControl.swift, Features/Library/LibraryView.swift, ClipDeckUITests/LibraryTabsUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); XCUITest container frame is the union of segments, so height is asserted on a segment
