@@ -346,8 +346,10 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         let bar = app.descendants(matching: .any).matching(identifier: "player.bottomBar").firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 10), "The bottom bar shows")
         let from = handle(app).frame
-        // The circle's centre is 56 pt above the bar's top (8 pt gap, 16 pt inset, 32 pt radius).
-        let target = CGPoint(x: area.midX, y: bar.frame.minY - 56)
+        // The circle's centre is 56 pt above the bar's top (8 pt gap, 16 pt inset, 32 pt radius), or 48 pt above the area's
+        // bottom when the area ends above the line (T-039), whichever is higher.
+        let shownArea = popupArea(app)
+        let target = CGPoint(x: area.midX, y: min(bar.frame.minY - 56, shownArea.maxY - 48))
         dragHandle(app, by: CGVector(dx: target.x - from.midX, dy: target.y - from.midY))
         XCTAssertTrue(UITestSupport.wait(timeout: 10) { !popup(app).exists }, "Dropped on the circle above the bar the popup is gone")
     }
@@ -382,10 +384,12 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         UITestSupport.settle()
 
         if landscape { setBars(app, shown: true) }
+        // The shown bars push the area's top down (T-039), so the default place is measured in the area as it is now.
+        let restored = landscape ? defaultFrame(in: popupArea(app), landscape: true) : standard
         let reset = app.buttons["player.lookupReset"]
         XCTAssertTrue(reset.waitForExistence(timeout: 10), "↺📄 shows while the popup is open")
-        UITestSupport.tap(reset, patience: 6) { self.near(self.popup(app).frame, standard, self.exact) }
-        waitFrame(app, "↺📄 restores the default size and place") { near($0, standard, exact) }
+        UITestSupport.tap(reset, patience: 6) { self.near(self.popup(app).frame, restored, self.exact) }
+        waitFrame(app, "↺📄 restores the default size and place") { near($0, restored, exact) }
         attach(app, name: "lookup-reset-\(landscape ? "landscape" : "portrait")")
     }
 
