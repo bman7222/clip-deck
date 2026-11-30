@@ -1197,3 +1197,9 @@
 - Done: T-052/T-053 Edit and Delete only on unsynced cards; preview stays Clip Deck-styled and offline; edits never reach Anki; T-047 hint always shown
 - Left: GitHub issues still not created (gh issue create denied)
 - Gotchas: T-054 needs a Debug `-uiTestingSyncedCard` seed flag for its UI test; duplicates stay in "Cards"
+
+## 2026-11-30 · loop-frontend · T-052 · round 1 (sonnet)
+- Done: tapping a Sync row opens a Clip Deck-styled card preview (`sync.preview`) with each part under its Anki field; pencil (`sync.card.edit`) edits cards not yet in Anki; `PendingCard.applyEdit` (trim, drop empty, failed/duplicate back to waiting, synced refused); synced cards read-only
+- Left: CI (nothing compiled): ClipDeckTests (CardEditTests) + UI SyncCardPreviewUITests, MiningFlowUITests; preview screenshot for review
+- Files: ios/ClipDeck/Features/Sync/{CardPreviewView,SyncView}.swift, ios/ClipDeck/Models/Models.swift, ios/ClipDeckTests/CardEditTests.swift, ios/ClipDeckUITests/SyncCardPreviewUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); `CardStatus.icon/tint/label` are now shared for T-054; pencil disabled during a sync; no UI test for the synced read-only state until T-054's seed flag

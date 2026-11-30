@@ -12,6 +12,7 @@ struct SyncView: View {
     @State private var progress: (done: Int, total: Int) = (0, 0)
     @State private var summary: SyncSummary?
     @State private var showSettings = false
+    @State private var preview: CardPreviewRequest?
 
     private let store = FileStore.live
 
@@ -59,7 +60,11 @@ struct SyncView: View {
                 if !cards.isEmpty {
                     Section("Cards") {
                         ForEach(cards) { card in
-                            CardStatusRow(card: card)
+                            CardStatusRow(
+                                card: card, isBusy: isSyncing,
+                                onOpen: { preview = CardPreviewRequest(card: card) },
+                                onEdit: { preview = CardPreviewRequest(card: card, edit: true) }
+                            )
                                 .swipeActions {
                                     if card.status != .synced {
                                         Button("Delete", systemImage: "trash", role: .destructive) { delete(card) }
@@ -77,6 +82,7 @@ struct SyncView: View {
                 }
             }
             .sheet(isPresented: $showSettings) { AnkiSettingsView() }
+            .sheet(item: $preview) { CardPreviewView(card: $0.card, startEditing: $0.edit) }
             .interactiveDismissDisabled(isSyncing)
         }
     }
@@ -110,36 +116,61 @@ struct SyncView: View {
     }
 }
 
+/// One card in the list: the row opens the preview, the pencil opens it in edit mode (not for cards already in Anki).
 private struct CardStatusRow: View {
     let card: PendingCard
+    let isBusy: Bool
+    let onOpen: () -> Void
+    let onEdit: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: Spacing.m) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(color)
-                .frame(width: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(card.fields[CardField.sentence.rawValue] ?? "(no sentence)")
-                    .font(.deckBody)
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(2)
-                Text("\(card.showName) \(card.episodeTitle), \(TimeFormat.clock(card.startMs))")
-                    .font(.deckCaption)
-                    .foregroundStyle(Theme.inkSoft)
-                if let error = card.lastError, card.status == .failed {
-                    Text(error)
-                        .font(.deckCaption)
-                        .foregroundStyle(Theme.danger)
+        HStack(spacing: Spacing.s) {
+            Button(action: onOpen) {
+                HStack(alignment: .top, spacing: Spacing.m) {
+                    Image(systemName: card.status.icon)
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(card.status.tint)
+                        .frame(width: 24)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(card.fields[CardField.sentence.rawValue] ?? "(no sentence)")
+                            .font(.deckBody)
+                            .foregroundStyle(Theme.ink)
+                            .lineLimit(2)
+                        Text("\(card.showName) \(card.episodeTitle), \(TimeFormat.clock(card.startMs))")
+                            .font(.deckCaption)
+                            .foregroundStyle(Theme.inkSoft)
+                            .lineLimit(2)
+                        if let error = card.lastError, card.status == .failed {
+                            Text(error)
+                                .font(.deckCaption)
+                                .foregroundStyle(Theme.danger)
+                        }
+                    }
+                    .multilineTextAlignment(.leading)
                 }
+                .padding(Spacing.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(DeckPressStyle(scale: 0.98, wash: 0.06))
+            .accessibilityValue(card.status.label)
+            .accessibilityHint("Opens the card preview")
+            .accessibilityIdentifier("sync.card.row")
+
+            if card.status != .synced {
+                Button(action: onEdit) { Image(systemName: "pencil") }
+                    .buttonStyle(DeckIconButtonStyle())
+                    .disabled(isBusy)
+                    .accessibilityLabel("Edit card")
+                    .accessibilityIdentifier("sync.card.edit")
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(label)
     }
+}
 
-    private var icon: String {
-        switch card.status {
+extension CardStatus {
+    var icon: String {
+        switch self {
         case .pending: "clock.fill"
         case .synced: "checkmark.circle.fill"
         case .failed: "exclamationmark.circle.fill"
@@ -147,8 +178,8 @@ private struct CardStatusRow: View {
         }
     }
 
-    private var color: Color {
-        switch card.status {
+    var tint: Color {
+        switch self {
         case .pending: Theme.pending
         case .synced: Theme.accent
         case .failed: Theme.danger
@@ -156,8 +187,8 @@ private struct CardStatusRow: View {
         }
     }
 
-    private var label: String {
-        switch card.status {
+    var label: String {
+        switch self {
         case .pending: "Waiting to sync"
         case .synced: "In Anki"
         case .failed: "Failed"

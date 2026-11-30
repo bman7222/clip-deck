@@ -134,4 +134,22 @@ final class PendingCard {
         get { CardStatus(rawValue: statusRaw) ?? .pending }
         set { statusRaw = newValue.rawValue }
     }
+
+    /// Applies edited text fields: trimmed, empty ones removed, other fields untouched. A Failed or Already-in-Anki
+    /// card goes back to Waiting so it is sent again. A synced card is read-only here: returns false, changes nothing.
+    @discardableResult
+    func applyEdit(_ values: [CardField: String]) -> Bool {
+        guard status != .synced else { return false }
+        var merged = fields
+        for (field, value) in values {
+            let text = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            merged[field.rawValue] = text.isEmpty ? nil : text
+        }
+        fields = merged
+        if status == .failed || status == .duplicate {
+            status = .pending
+            lastError = nil
+        }
+        return true
+    }
 }
