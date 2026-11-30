@@ -1185,3 +1185,15 @@
 - Left: CI run (nothing compiled). Classes: UI MoveTextEntryUITests, MoveTextUITests, MoveTextTesterUITests, LookupModeUITests
 - Files: ios/ClipDeck/Features/Player/{MoveTextMenu,PlayerView}.swift, ClipDeckUITests/MoveTextEntryUITests.swift, docs/DESIGN.md
 - Gotchas: `moveText.arrows` as a sibling of the collapsed outline element is unverified; the highlight clear is not asserted
+
+## 2026-11-30 · loop-planner · T-046..T-054 · plan
+- Done: planned T-046..T-054 (goal polish-sync-cards); moved player-lookup-timeline to board History; CONTEXT.md gained no-attribution, design-skill/Mobbin and Anki note type lines
+- Left: T-054 blocked on what Move does; GitHub issues not created (gh issue create denied by permissions), tracker is github
+- Files: .loop/BOARD.md, .loop/CONTEXT.md, .loop/tasks/T-046..T-054-*.md
+- Gotchas: T-046 owns the shared movable piece that T-047 uses; T-048's StyleIconButton feedback feeds T-049; T-052/T-053/T-054 all edit SyncView.swift, so run them in sequence
+
+## 2026-11-30 · loop-planner · T-047, T-052..T-054 · plan update
+- Done: Brent's answers folded in: no Move button ("move" was "remove"); T-054 is now "Synced cards move to an 'Already synced cards' section and are locked" (todo, after T-053), file renamed T-054-synced-cards-section.md
+- Done: T-052/T-053 Edit and Delete only on unsynced cards; preview stays Clip Deck-styled and offline; edits never reach Anki; T-047 hint always shown
+- Left: GitHub issues still not created (gh issue create denied)
+- Gotchas: T-054 needs a Debug `-uiTestingSyncedCard` seed flag for its UI test; duplicates stay in "Cards"

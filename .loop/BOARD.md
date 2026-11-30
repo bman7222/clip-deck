@@ -1,4 +1,20 @@
 # Board: clip-deck
+Goal: polish movable objects and style menus, home tabs, Anki picture fix, card preview and edit on Sync · Branch: loop/polish-sync-cards · Updated: 2026-11-30
+
+| ID | Title | Lane | Depends on | Status | Round | Result |
+|----|-------|------|------------|--------|-------|--------|
+| T-046 | New look and feel for things you can move, starting with the Move-Text outline #54 | frontend | — | todo |  |  |
+| T-047 | Dictionary popup clearly shows it can be moved, with a "Hold to move" hint #55 | frontend | T-046 | todo |  |  |
+| T-048 | Plus and minus buttons in the subtitle style menu clearly react to every tap #56 | frontend | — | todo |  |  |
+| T-049 | Change weight, outline and background from the landscape style card #57 | frontend | T-048 | todo |  |  |
+| T-050 | A tidy, good-looking Shows / Subtitles switch on the home screen #58 | frontend | — | todo |  |  |
+| T-051 | The card's screenshot lands in the Picture field in Anki #59 | backend | — | todo |  |  |
+| T-052 | Tap a card on the Sync screen to preview it as an Anki card and edit its text #60 | frontend | — | todo |  |  |
+| T-053 | Deleting a card on the Sync screen asks "Are you sure?" first #61 | frontend | T-052 | todo |  |  |
+| T-054 | Synced cards move to an "Already synced cards" section and are locked #62 | frontend | T-053 | todo |  |  |
+
+## History (earlier goals)
+
 Goal: player controls, Move-Text, offline dictionary, clip timeline · Branch: loop/player-lookup-timeline · Updated: 2026-11-30
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
@@ -34,8 +50,6 @@ Goal: player controls, Move-Text, offline dictionary, clip timeline · Branch: l
 | T-044 | Design pass on every screen #44, #49 | frontend | — | done | 1 | 6c36cb8, d1f9f96 |
 | T-045 | Move-Text: entering closes the popup and highlights at once #52 | frontend | T-041 | done | 1 | cc69cd3 |
 
-## History (earlier goals)
-
 Goal: subtitle style controls (font, bold, offset, size, reset) · Branch: loop/subtitle-style · Updated: 2026-11-22
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
@@ -62,4 +76,4 @@ Goal: MKV import, full-screen landscape player with resizable subtitle panel, Si
 | T-009 | Publish each Clip Deck build as a GitHub Release #9 | backend | — | done | 1 | e6138e1 |
 | T-010 | Let SideStore find and install Clip Deck updates on its own #10 | backend | T-009, T-012 | done | 1 | 46fa8aa |
 | T-008 | Remind me once a day to refresh in SideStore before the app expires #8 | fullstack | — | done | 2 | 0adca02 |
-| T-007 | Upload a build to TestFlight from GitHub Actions #7 | backend | T-003 | blocked | | Needs a paid Apple Developer account; Brent is staying on the free account for now |
+| T-007 | Upload a build to TestFlight from GitHub Actions #7 | backend | T-003 | blocked |  | Needs a paid Apple Developer account; Brent is staying on the free account for now |
