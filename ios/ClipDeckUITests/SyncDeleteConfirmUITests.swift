@@ -1,0 +1,63 @@
+import XCTest
+
+/// T-053: every way of deleting a card on the Sync screen asks "Delete this card?" first; Cancel changes nothing.
+final class SyncDeleteConfirmUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testDeleteAsksFirstThenRemovesTheCard() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uiTesting"]
+        let tile = UITestSupport.launchSeeded(app)
+        UITestSupport.openSampleEpisode(app, tile: tile)
+        makeACard(app)
+
+        let sync = app.buttons["library.sync"]
+        XCTAssertTrue(sync.waitForExistence(timeout: 5))
+        sync.tap()
+        XCTAssertTrue(app.buttons["sync.card.row"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["1 card waiting to sync"].exists)
+
+        // Delete asks first; Cancel keeps the card.
+        let delete = app.buttons["sync.card.delete"]
+        XCTAssertTrue(delete.exists, "A card that isn't synced has a Delete button")
+        delete.tap()
+        let confirm = app.buttons["sync.delete.confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "The prompt shows")
+        XCTAssertTrue(app.staticTexts["Delete this card?"].exists)
+        UITestSupport.attachScreenshot(app, name: "01-delete-prompt", to: self)
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(UITestSupport.wait(timeout: 5) { !confirm.exists }, "Cancel closes the prompt")
+        XCTAssertTrue(app.buttons["sync.card.row"].firstMatch.exists, "Cancel keeps the card")
+        XCTAssertTrue(app.staticTexts["1 card waiting to sync"].exists)
+
+        // The preview's Delete asks too; confirming removes the card and closes the preview.
+        app.buttons["sync.card.row"].firstMatch.tap()
+        let previewDelete = app.buttons["sync.preview.delete"]
+        XCTAssertTrue(previewDelete.waitForExistence(timeout: 5), "The preview has a Delete button")
+        previewDelete.tap()
+        XCTAssertTrue(app.buttons["sync.delete.confirm"].waitForExistence(timeout: 5))
+        app.buttons["sync.delete.confirm"].tap()
+
+        XCTAssertTrue(app.staticTexts["Everything is in Anki."].waitForExistence(timeout: 10), "Confirming deletes the card")
+        XCTAssertFalse(app.buttons["sync.card.row"].exists)
+    }
+
+    /// The Make a Card steps of `SyncCardPreviewUITests`.
+    @MainActor
+    private func makeACard(_ app: XCUIApplication) {
+        let secondLine = app.descendants(matching: .any)["cue.row.1"]
+        XCTAssertTrue(secondLine.waitForExistence(timeout: 10))
+        secondLine.tap()
+        XCTAssertTrue(app.textViews["player.subtitle"].waitForExistence(timeout: 5))
+        app.buttons["player.makeCard"].tap()
+        let save = app.buttons["card.save"]
+        XCTAssertTrue(save.waitForExistence(timeout: 60), "Card editor should open after recording")
+        save.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["toast"].waitForExistence(timeout: 5), "Saved confirmation shows")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+    }
+}

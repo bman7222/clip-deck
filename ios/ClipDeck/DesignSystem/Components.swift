@@ -75,9 +75,11 @@ struct DeckPrimaryButtonStyle: ButtonStyle {
 /// Small square icon button on a panel (player controls, toolbar).
 struct DeckIconButtonStyle: ButtonStyle {
     var isActive = false
+    /// A destructive action (delete): the glyph is Danger red.
+    var isDestructive = false
 
     func makeBody(configuration: Configuration) -> some View {
-        StyledLabel(configuration: configuration, isActive: isActive)
+        StyledLabel(configuration: configuration, isActive: isActive, isDestructive: isDestructive)
     }
 
     /// A View so it can read the environment: a disabled button is dimmed to 0.45 (like `DeckPrimaryButtonStyle`),
@@ -85,13 +87,14 @@ struct DeckIconButtonStyle: ButtonStyle {
     private struct StyledLabel: View {
         let configuration: Configuration
         let isActive: Bool
+        let isDestructive: Bool
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
             configuration.label
                 .font(.system(size: 18, weight: .bold, design: .rounded))
-                .foregroundStyle(isActive ? .white : Theme.ink)
+                .foregroundStyle(isActive ? .white : (isDestructive ? Theme.danger : Theme.ink))
                 .frame(width: 44, height: 44)
                 .deckChip(isActive: isActive, isPressed: configuration.isPressed)
                 .opacity(isEnabled ? 1 : 0.45)

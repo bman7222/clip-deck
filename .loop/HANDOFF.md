@@ -1209,3 +1209,9 @@
 - Left: CI (nothing compiled): ClipDeckTests (CardEditTests) + UI SyncCardPreviewUITests, MiningFlowUITests; preview screenshot for review
 - Files: ios/ClipDeck/Features/Sync/{CardPreviewView,SyncView}.swift, ios/ClipDeck/Models/Models.swift, ios/ClipDeckTests/CardEditTests.swift, ios/ClipDeckUITests/SyncCardPreviewUITests.swift, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); `CardStatus.icon/tint/label` are now shared for T-054; pencil disabled during a sync; no UI test for the synced read-only state until T-054's seed flag
+
+## 2026-11-30 · loop-frontend · T-053 · round 1 (sonnet)
+- Done: trash button (`sync.card.delete`) on unsynced rows and Delete card in the preview; row, swipe (no full swipe) and preview all ask "Delete this card?" (`sync.delete.confirm`); media removed by `delete(_:)`
+- Left: CI run (nothing compiled). Classes: ClipDeckTests, UI SyncDeleteConfirmUITests (new), SyncCardPreviewUITests, MiningFlowUITests
+- Files: ios/ClipDeck/Features/Sync/{SyncView,CardPreviewView}.swift, DesignSystem/Components.swift, ClipDeckUITests/SyncDeleteConfirmUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); `View.deleteConfirmation` is reusable for T-054; preview delete runs after the sheet closes (onDismiss)
