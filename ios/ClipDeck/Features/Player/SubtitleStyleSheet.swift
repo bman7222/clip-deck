@@ -361,6 +361,61 @@ struct StyleIconButton: View {
     }
 }
 
+/// A stepper's value as text (`subtitleStyle.<id>Value`): its digits roll the way the number moved, and every change
+/// swells it and flashes it aqua (colour only under Reduce Motion). The portrait sheet and the landscape card share it.
+struct StyleValueText: View {
+    let text: String
+    let id: String
+    let countsDown: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Text(text)
+            .font(.deckHeadline.monospacedDigit())
+            .contentTransition(.numericText(countsDown: countsDown))
+            .phaseAnimator([false, true], trigger: text) { view, lit in
+                view
+                    .foregroundStyle(lit ? Theme.accent : Theme.inkSoft)
+                    .scaleEffect(lit && !reduceMotion ? 1.14 : 1)
+            } animation: { lit in
+                lit ? .easeOut(duration: 0.1) : .spring(duration: 0.35, bounce: 0.3)
+            }
+            .accessibilityIdentifier("subtitleStyle.\(id)Value")
+    }
+}
+
+/// One 44 pt outline colour swatch (`subtitleStyle.outlineColor.<name>`), shared by the portrait sheet and the landscape
+/// card. One white ring slides to the selected swatch through `ringSpace`; the swatch is disabled while `enabled` is false.
+struct OutlineSwatchButton: View {
+    let color: SubtitleOutlineColor
+    let selected: Bool
+    let enabled: Bool
+    let ringSpace: Namespace.ID
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Circle()
+                .fill(Color(color.uiColor))
+                .frame(width: 22, height: 22)
+                .overlay(Circle().strokeBorder(Theme.ink.opacity(0.2), lineWidth: 1))
+                .background {
+                    if selected {
+                        Circle().strokeBorder(.white, lineWidth: 2)
+                            .frame(width: 32, height: 32)
+                            .matchedGeometryEffect(id: "outlineRing", in: ringSpace)
+                    }
+                }
+        }
+        .buttonStyle(DeckIconButtonStyle(isActive: selected, strongPress: true))
+        .sensoryFeedback(.selection, trigger: selected) { _, now in now }
+        .disabled(!enabled)
+        .accessibilityLabel("\(color.title) outline")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("subtitleStyle.outlineColor.\(color.rawValue)")
+    }
+}
+
 /// The portrait subtitle style menu: a bottom sheet that changes the saved style (and so the line on the video)
 /// with every tap. The video stays visible above it. Landscape has its own card (`SubtitleStyleCard`).
 /// Colours come only from the Theme tokens: idle Shell and Ink, on or selected Accent with white, values InkSoft.
@@ -639,18 +694,7 @@ struct SubtitleStyleSheet: View {
                     haptic: .decrease
                 ) { lastStep = -1; step(&$0, -1) }
                 Spacer(minLength: Spacing.s)
-                Text(valueText)
-                    .font(.deckHeadline.monospacedDigit())
-                    .contentTransition(.numericText(countsDown: lastStep < 0))
-                    // Every change pulses the value: a small swell and an aqua flash, colour only under Reduce Motion.
-                    .phaseAnimator([false, true], trigger: valueText) { view, lit in
-                        view
-                            .foregroundStyle(lit ? Theme.accent : Theme.inkSoft)
-                            .scaleEffect(lit && !reduceMotion ? 1.14 : 1)
-                    } animation: { lit in
-                        lit ? .easeOut(duration: 0.1) : .spring(duration: 0.35, bounce: 0.3)
-                    }
-                    .accessibilityIdentifier("subtitleStyle.\(id)Value")
+                StyleValueText(text: valueText, id: id, countsDown: lastStep < 0)
                 Spacer(minLength: Spacing.s)
                 iconButton(
                     symbols.up, id: "\(id)Up", label: labels.up, value: spoken, enabled: enabled.up, haptic: .increase
@@ -689,29 +733,11 @@ struct SubtitleStyleSheet: View {
     }
 
     private func outlineSwatch(_ color: SubtitleOutlineColor, _ current: SubtitleStyle) -> some View {
-        let selected = current.outlineColor == color
-        return Button {
-            update { $0.outlineColor = color }
-        } label: {
-            Circle()
-                .fill(Color(color.uiColor))
-                .frame(width: 22, height: 22)
-                .overlay(Circle().strokeBorder(Theme.ink.opacity(0.2), lineWidth: 1))
-                .background {
-                    // One ring that moves to the tapped swatch (the sheet's 0.18 s animation; it jumps under Reduce Motion).
-                    if selected {
-                        Circle().strokeBorder(.white, lineWidth: 2)
-                            .frame(width: 32, height: 32)
-                            .matchedGeometryEffect(id: "outlineRing", in: ringSpace)
-                    }
-                }
-        }
-        .buttonStyle(DeckIconButtonStyle(isActive: selected, strongPress: true))
-        .sensoryFeedback(.selection, trigger: selected) { _, now in now }
-        .disabled(current.outlineWidth <= 0)
-        .accessibilityLabel("\(color.title) outline")
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("subtitleStyle.outlineColor.\(color.rawValue)")
+        // The ring slides with the sheet's 0.18 s animation; it jumps under Reduce Motion.
+        OutlineSwatchButton(
+            color: color, selected: current.outlineColor == color, enabled: current.outlineWidth > 0,
+            ringSpace: ringSpace
+        ) { update { $0.outlineColor = color } }
     }
 
     /// "Aa あア漢字" drawn as the line draws it (font, weight, outline and panel) over a light-to-dark backdrop, so

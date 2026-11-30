@@ -3,8 +3,8 @@ id: T-049
 title: "Change weight, outline and background from the landscape style card"
 lane: frontend
 depends_on: [T-048]
-status: todo
-round: 0
+status: review
+round: 1
 base_sha:
 issue: 57
 spec:
@@ -44,3 +44,12 @@ Brent watches in landscape and wants to adjust the font weight there without rot
 ### Out of scope
 - Any change to the portrait sheet.
 - The Move-Text card.
+
+## Implementation notes (round 1)
+What changed: `SubtitleStyleCard` has a `Page` state (`.style`, `.more`). The first page gains `subtitleStyle.card.more` (`slider.horizontal.3`, label "Weight and outline") in both ViewThatFits layouts (row of 10; rows of 5 and 5). The second page is Back, Weight, Outline + swatches, Background, Done in four ViewThatFits layouts (1 row, 2, 3, 4 rows). `StyleValueText` and `OutlineSwatchButton` were lifted out of the portrait sheet into `SubtitleStyleSheet.swift` and the sheet now uses them (same identifiers, behaviour, haptics, ring). The card is destroyed on close, so it always reopens on page 1.
+Files: ios/ClipDeck/Features/Player/SubtitleStyleCard.swift, SubtitleStyleSheet.swift, ios/ClipDeckUITests/SubtitleStyleCardMoreUITests.swift (new), docs/DESIGN.md.
+Checked: read the Swift by eye; nothing compiled (Windows). CI only: all Swift, UI tests (only_testing in the task).
+Skills invoked: impeccable (Operate mode; keep the card's native dark bar look, no new tokens, value shown as text so a stepper says what it changes), animate (page swap: occasional tier, purpose spatial consistency, 0.3 s spring from the bottom, opacity-only under Reduce Motion), emil-design-eng (origin-aware scale 0.94 not 0, interruptible spring not keyframes, press feedback reused), gestures (no drag added; rule: springs for interruptible taps, so a quick Back mid-swap retargets), apple-design (spatial consistency, same path in and out, 44 pt targets), taste-skill:design-taste-frontend (web-oriented; used only for the anti-generic check: no extra decoration, one system, no captions), mobbin:redesign-screen (tried once via search_screens: "requires a paid plan"; not used further).
+Rules: 1 concentric radius n/a (reused chips); 2 alpha borders pass (swatch ring/border alpha); 3 oklch n/a (Theme tokens); 4 icon stroke pass (bold rounded icons like the other buttons); 5 fade ends n/a; 6 icon swaps blur partial (pages cross-fade, no blur); 7 dark depth pass (lighter chips on the 55% bar); 8 dvh n/a (safe-area insets); 9 multiply n/a; 10 tabular numbers pass (`monospacedDigit`); 11 layered shadows n/a; 12 balanced wrapping n/a (single-line labels); 13 grow from trigger partial (anchor is the bottom near the button, not its measured centre); 14 ease pass (spring / ease-out); 15 press shrink pass (T-048 strongPress); 16 44 pt pass.
+For the tester: check the 4 layouts at 50 % panel on iPhone 17 Pro (widest row is Outline + 4 swatches, about 350 pt), the line clearing the card on page 2, a quick Back/More double tap, VoiceOver values, Reduce Motion.
+Gotchas: swatch row spacing is 0 (44 pt buttons already space the circles). Transition anchor is a fixed UnitPoint(0.6, 1).
