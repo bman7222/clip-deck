@@ -88,6 +88,8 @@ struct PlayerView: View {
     private static let panelHandleClearance: CGFloat = 32
     /// The panel is never narrower than this many points.
     private static let panelMinWidth: CGFloat = 180
+    /// The least height the landscape popup's area keeps between the top bar and the line (a 44 pt row plus a little entry).
+    private static let popupMinRoom: CGFloat = 120
 
     var body: some View {
         Group {
@@ -318,6 +320,22 @@ struct PlayerView: View {
             videoSize: subtitleVideoSize, margins: lineMargins,
             topObstruction: lineTopObstruction, bottomObstruction: lineBottomObstruction,
             lineSize: measuredLine, stepsFromObstruction: !moveCard)
+        // The top bar draws over the area's top, so while it shows the area starts below it (the popup glides down, T-039).
+        let popupTop = shown ? max(insets.top, moveCard ? moveCardHeight : topBarHeight) : insets.top
+        // While the bars show the line sits between them, and pushed below the top bar the popup would cover it (CI run #158):
+        // the area then ends just above the line, so the popup shrinks to fit and every word stays tappable. A line placed
+        // so high that too little room is left keeps the full area.
+        let lineTop: CGFloat? = shown && !moveCard && model.currentCue != nil
+            ? SubtitlePlacement.frame(
+                videoSize: subtitleVideoSize, margins: lineMargins,
+                topObstruction: lineTopObstruction, bottomObstruction: lineBottomObstruction,
+                lineSize: subtitleLineSize, style: SubtitleStyle.decoded(from: storedSubtitleStyle),
+                stepsFromObstruction: styleMenuOpen,
+                avoid: styleMenuOpen ? nil : SubtitlePlacement.overlayBand(videoSize: subtitleVideoSize)).minY
+            : nil
+        let popupBottomAboveLine: CGFloat? = lineTop.flatMap { top -> CGFloat? in
+            top - Spacing.s - popupTop >= Self.popupMinRoom ? top - Spacing.s : nil
+        }
         return HStack(spacing: 0) {
             videoScreen(
                 model,
@@ -329,12 +347,13 @@ struct PlayerView: View {
                 showsMoveOutline: moveCard,
                 badgeTopPadding: shown ? topBarHeight + Spacing.s : insets.top,
                 edgeInsets: EdgeInsets(top: 0, leading: barInsets.leading, bottom: 0, trailing: barInsets.trailing),
-                // The top bar draws over the area's top, so while it shows the area starts below it (the popup glides down, T-039).
                 popupInsets: EdgeInsets(
-                    top: shown ? max(insets.top, moveCard ? moveCardHeight : topBarHeight) : insets.top,
-                    leading: barInsets.leading, bottom: insets.bottom, trailing: barInsets.trailing),
-                // The bars draw over the popup's area, so the close circle sits above the bottom bar while it shows.
-                popupTargetClearance: max(0, lineBottomObstruction - insets.bottom),
+                    top: popupTop, leading: barInsets.leading,
+                    bottom: popupBottomAboveLine.map { max(insets.bottom, subtitleVideoSize.height - $0) } ?? insets.bottom,
+                    trailing: barInsets.trailing),
+                // The bars draw over the popup's area, so the close circle sits above the bottom bar while it shows
+                // (an area that ends above the line is already clear of it).
+                popupTargetClearance: popupBottomAboveLine == nil ? max(0, lineBottomObstruction - insets.bottom) : 0,
                 onTap: toggleControls
             )
             .frame(width: videoWidth)
