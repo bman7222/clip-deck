@@ -80,3 +80,16 @@ The 16 rules:
 What the tester should look at: the pill's slide on CI screenshots is static, so check the unselected InkSoft label contrast on the track, white on aqua in dark mode (same pairing as the active icon chips), the stacked layout at an accessibility size, and that `library.tabs` frame (union of the two segments) is under 80 % of the window.
 
 Gotchas: XCUITest reports the container's frame as the union of its children, so the 44 pt track height cannot be asserted; the test checks the segment height (36) instead. `AnyLayout` swap changes layout identity at the accessibility threshold, so the pill may jump once when the text size changes live; not animated. Unverified API: none beyond iOS 17 (`AnyLayout`, `matchedGeometryEffect`, `spring(duration:bounce:)`).
+
+## Fix round 2
+
+Finding: shard 4 of CI run 46407820422 failed LookupModeUITests.testHoldingAWordThenDraggingAHandleUpdatesThePopupLandscape (popup stayed on "元気 げんき" after the end-handle drag).
+
+Diagnosis (no product change; nothing in T-050 reaches that screen):
+- The run did not fail twice on this test. Attempt 1 failed only this test (every other shard-4 test passed, including the portrait twin and every other LookupMode test). Attempt 2 never ran tests: its shard-4 log stops at "xcodebuild: error: Could not resolve package dependencies ... RPC failed; curl 56 Recv failure: Operation timed out", an infrastructure failure.
+- I downloaded simulator-results-4 for the failing run and for T-048's passing run 46407927624 and compared the `lookup-mode-selection-tree` attachment. Geometry is identical in both: window 874x402, `player.subtitle` {278.7,250.3,97x24}, `lookup.popup` {276.7,76,300x150.3}, bottom bar from y 282.3, side panel and handle in the same place. Only the outcome differs (passing run: popup value became "No entries for 元気です", so the drag moved the selection handle; failing run: the drag did not grab the handle). So the popup, bars and line are not covering the handle, and the layout did not change.
+- In the failing tree the Library is not in the accessibility hierarchy while the player is pushed (only the player's views), so `DeckSegmentedControl` (matchedGeometryEffect, `layeredShadow`, `DeckPressStyle`) is not present in the screen being driven. It runs no animation unless tapped, and it is created in the Library only. `git diff 88f4288` touches no player, popup, gesture or shared style code: the only shared files are the new `DeckSegmentedControl.swift` (unused outside the Library) and `LibraryView`'s switch.
+- Test order: LibraryTabsUITests (portrait; dark launch uses a launch-argument-only colour scheme, nothing written to defaults or the simulator) runs first alphabetically in shard 4 but six launches and many classes before LookupModeUITests, each a fresh app launch.
+- The drag is `press(forDuration: 0.3, thenDragTo:)` on a 97 pt line at the handle's pixel position, a timing-sensitive UIKit selection-handle grab, the same family as the "lost taps" flakes in CONTEXT.md.
+
+Result: no root cause found in T-050, so no code change and the LookupMode test is untouched. This push is notes only, so CI runs again on the same code. If this test fails again with the same geometry, it is a flake on main's code path, not this PR.
