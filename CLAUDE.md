@@ -20,6 +20,7 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
 - Every interactive element gets an `accessibilityIdentifier` named `feature.element`.
 - Server secrets live only in `.env` (git-ignored) on the backend. Never put them in app code or xcconfig.
 - Sample/mock data only in tests or behind an explicit, documented switch.
+- Claude is never a contributor: no `Co-Authored-By: Claude …` trailer in any commit and no "Generated with Claude Code" line in any PR or release. The `No Claude attribution` workflow fails any push or PR that has one.
 
 ## Verifying changes
 
@@ -86,7 +87,7 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
   - SideStore install guide (docs/INSTALL_ON_IPHONE.md), GitHub Releases (`release.yml` on `v*` tags) and a SideStore
     source (`releases/latest/download/apps.json`); a daily expiry reminder banner.
   - Repo made public 2026-11-20 (free Actions minutes). First release v0.2.0 (before the expiry banner and built-in subtitles).
-- 2026-11-30: player-lookup-timeline goal done on main (latest release v0.5.0; next would be v0.6.0), every task **verified in
+- 2026-11-30: player-lookup-timeline goal done on main and released as v0.6.0, every task **verified in
   CI** on its own PR: T-031 Lookup in Make a Card; T-038 a tap on a playing video pauses it; T-039 the landscape top bar
   never covers the popup (its area also ends above the line while the bars show); T-040 drag the popup anywhere in portrait,
   drop on the close circle to dismiss; T-041 edge grips and a long press on the body to move; T-042 Make a Card top layout and
