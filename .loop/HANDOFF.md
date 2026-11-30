@@ -1173,3 +1173,9 @@
 - Left: CI (nothing compiled); run ClipDeckTests (PopupGeometryTests) and LookupPopupEdgesUITests (shard 4) plus LookupPopupMoveResizeUITests
 - Files: ios/ClipDeck/Features/Lookup/{LookupPopup,LookupPopupLayer,PopupGeometry,LookupPage}.swift, ios/ClipDeckTests/PopupGeometryTests.swift, ios/ClipDeckUITests/LookupPopupEdgesUITests.swift, docs/DESIGN.md
 - Gotchas: Mobbin search needs a paid plan (not used); edge-grip highlight starts after 1 pt of drag
+
+## 2026-11-29 · loop-frontend · T-045 · round 1 (sonnet)
+- Done: Move-Text entry closes the popup and highlight; outline arrows always shown (`moveText.arrows`); outline drag immediate (no long press), lift scale and haptic
+- Left: CI run (nothing compiled). Classes: UI MoveTextEntryUITests, MoveTextUITests, MoveTextTesterUITests, LookupModeUITests
+- Files: ios/ClipDeck/Features/Player/{MoveTextMenu,PlayerView}.swift, ClipDeckUITests/MoveTextEntryUITests.swift, docs/DESIGN.md
+- Gotchas: `moveText.arrows` as a sibling of the collapsed outline element is unverified; the highlight clear is not asserted
