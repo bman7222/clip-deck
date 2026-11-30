@@ -78,6 +78,7 @@ struct ClipDeckApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .preferredColorScheme(LaunchFlags.forcedColorScheme)
         }
         .modelContainer(container)
         .environment(settings)
@@ -110,6 +111,15 @@ enum LaunchFlags {
     /// `-uiTesting -uiTestingDictionary` (Debug): imports the dictionary fixtures from `$CLIPDECK_FIXTURES/dictionaries/`
     /// (words-v3, words-second, frequency) through the real importer before the library shows.
     static var shouldSeedDictionary: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingDictionary") }
+    /// `-uiTesting -uiTestingDarkMode` (Debug): the app is always dark, for dark-mode screenshots (the simulator's own
+    /// appearance can't be set reliably on CI). Release builds ignore it.
+    static var forcedColorScheme: ColorScheme? {
+        #if DEBUG
+        isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingDarkMode") ? .dark : nil
+        #else
+        nil
+        #endif
+    }
     /// `-uiTesting -uiTestingLookup <text>` (Debug): the player runs an exact lookup of `<text>` when it appears and opens the
     /// dictionary popup. With `-uiTestingDictionary` the seed also imports `popup-frequency`, so 元気 has a frequency badge.
     static var lookupText: String? {

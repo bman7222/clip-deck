@@ -33,7 +33,7 @@ struct ShowDetailView: View {
                         NavigationLink(value: episode) {
                             EpisodeRow(episode: episode, hue: Theme.hue(show.colorIndex), store: store)
                         }
-                        .buttonStyle(DeckPressStyle())
+                        .buttonStyle(DeckPressStyle(scale: 0.98, wash: 0.06))
                         .hidesSystemLinkIndicator()
                         .accessibilityIdentifier("episode.row.\(episode.title)")
                         Button {
@@ -41,6 +41,7 @@ struct ShowDetailView: View {
                         } label: {
                             Image(systemName: episode.subtitlePath == nil ? "captions.bubble" : "captions.bubble.fill")
                                 .contentTransition(.symbolEffect(.replace))
+                                .animation(.easeOut(duration: 0.2), value: episode.subtitlePath == nil)
                         }
                         .buttonStyle(DeckIconButtonStyle(isActive: episode.subtitlePath != nil))
                         .accessibilityLabel("Subtitles for \(episode.title)")
@@ -92,13 +93,17 @@ private struct EpisodeRow: View {
     let episode: Episode
     let hue: Color
     let store: FileStore
+    /// The number badge grows with Dynamic Type, so a two-digit number is not clipped at the largest sizes.
+    @ScaledMetric(relativeTo: .headline) private var badgeSize: CGFloat = 40
 
     var body: some View {
         HStack(spacing: Spacing.m) {
             Text(episode.number.map(String.init) ?? "•")
                 .font(.deckHeadline.monospacedDigit())
                 .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(width: badgeSize, height: badgeSize)
                 .background(hue, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
@@ -108,9 +113,13 @@ private struct EpisodeRow: View {
                 Text(episode.title)
                     .font(.deckHeadline)
                     .foregroundStyle(Theme.ink)
+                    // Long titles wrap in full, never truncated (Brent, 2026-11-29).
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(statusText)
                     .font(.deckCaption)
                     .foregroundStyle(isMissing ? Theme.danger : Theme.inkSoft)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
             }
             if #available(iOS 26.0, *) {
                 Spacer(minLength: 0)
@@ -122,6 +131,7 @@ private struct EpisodeRow: View {
             }
         }
         .padding(.vertical, Spacing.xs)
+        .contentShape(Rectangle())
     }
 
     private var isMissing: Bool { !store.exists(episode.videoPath) }
