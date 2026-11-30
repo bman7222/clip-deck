@@ -3,9 +3,9 @@ id: T-052
 title: "Tap a card on the Sync screen to preview it as an Anki card and edit its text"
 lane: frontend
 depends_on: []
-status: todo
-round: 0
-base_sha:
+status: review
+round: 1
+base_sha: 88f4288
 issue: 60
 spec:
 model:
@@ -44,3 +44,45 @@ Brent wants to check and fix a card (a typo in the word, a better definition) be
 - Changing a card's audio, picture or clip range here.
 - Pushing edits to notes already in Anki (`updateNoteFields`).
 - The Delete button and its confirmation (T-053), and the "Already synced cards" section (T-054).
+
+## Implementation notes (round 1)
+
+**What changed.** Tapping a Sync row opens `CardPreviewView` (`sync.preview`), a Clip Deck-styled card that shows each part under its Anki field. A pencil (`sync.card.edit`) on every card that is not synced opens the same sheet in edit mode. Edits go through `PendingCard.applyEdit` (trim, drop empty, Failed or Already-in-Anki goes back to Waiting, synced refused). Edits never go to Anki. Synced cards open read-only with "Already in Anki. Edit it there." and no Edit.
+
+**Files.** `ios/ClipDeck/Features/Sync/CardPreviewView.swift` (new), `ios/ClipDeck/Features/Sync/SyncView.swift` (row is now a Button plus a pencil; `preview` state and `.sheet(item:)`; `CardStatus.icon/tint/label` moved to an extension so T-054 can reuse them), `ios/ClipDeck/Models/Models.swift` (`applyEdit`), `ios/ClipDeckTests/CardEditTests.swift` (new), `ios/ClipDeckUITests/SyncCardPreviewUITests.swift` (new), `docs/DESIGN.md` (Card preview section, Sync row). XcodeGen picks up the new files (directory sources).
+
+**Extending (T-053, T-054).** `CardStatusRow` takes `onOpen`/`onEdit` closures and shows the pencil for `status != .synced`; T-053 can add its Delete next to it or in the preview toolbar; T-054 splits `cards` by status in `SyncView.body` and reuses `CardStatusRow` and `CardStatus` styling.
+
+**Skills invoked (with the Skill tool) and what each changed.**
+- `impeccable`: Operate-mode surface, so precision over expression: one raised card in the existing tokens, hierarchy sentence > fields > labels, no new colours or fonts; read-only state explained in a plain status line. Its launcher scripts are not run here (Windows, no shell `sh`); I read PRODUCT/DESIGN by hand (docs/DESIGN.md) and recorded the direction there.
+- `animate`: gate result: occasional (a few times a day), purpose = state indication (preview to edit). One 0.2 s ease-out opacity cross-fade between the two modes, none under Reduce Motion; no motion on row taps beyond the press shrink.
+- `emil-design-eng`: press = shrink (0.98 on the wide row, so edges move about 4 pt, plus a wash), buttons keep the 0.96 and 0.92 shrinks of the house styles, strong ease-out, no `scale(0)`, success haptic on save.
+- `apple-design`: direct response on press-down, interruptible state (the mode is plain state, so a tap during the fade just retargets), typography by role (sentence is the largest and heaviest, field names small and soft), reduced-motion fallback, "agency": Cancel always available and swipe-dismiss off while editing so a swipe can't lose work.
+- `taste-skill:design-taste-frontend`: its page/marketing scope does not apply to a native sheet; used only for its rules "no caption under a picture" (the screenshot has none, only a field header above it), equal edges (every block on the same 12 pt inset), and no fabricated content (empty fields say Empty).
+- `break-ui`: worst case reasoned from the code, not run (no Mac): long sentence wraps with no clamp; long definition wraps in the scroll view; one-character word fine; missing picture shows a placeholder; missing audio disables Play and says "No audio"; long Anki field name truncates in the middle; very tall screenshot capped at 360 pt; empty fields say Empty; long show or episode name in the row wraps to 2 lines. Not built: a dev "Worst case" toggle (nothing can be viewed locally; the unit and UI tests cover empty and edited values instead).
+- `write-swift`: read for Swift 6 and MainActor default isolation: no `@MainActor` annotations, no new concurrency, value-typed request struct, `@preconcurrency import AVFoundation` as `CardEditorView` does, `Sendable` enum used for the Swift Testing arguments. `ponytail` principles: reuse `FileStore`, `DeckPrimaryButtonStyle`, `DeckPressStyle`, `DeckIconButtonStyle`, `TimeFormat`, `settings.anki.target(for:)`, `CardField.editable`; no new tokens or components.
+- `mobbin:redesign-screen`: tried once (`search_screens`, iOS, "flashcard app card preview screen"). Mobbin answered "requires a paid plan", so I stopped using Mobbin for this task. No reference screens were used.
+
+**The 16 rules.**
+1. Concentric radius: pass (card 26, inner picture/boxes 14 = 26 - 12).
+2. Alpha borders: pass (`Theme.hairline`, Ink at 10 %).
+3. oklch: n/a (no new colours; existing tokens only).
+4. Icon stroke matches type: pass (pencil and play glyphs bold, beside bold rounded text; play uses the primary button's headline weight).
+5. Fade, don't cut: n/a (no carousel or scrolling menu).
+6. Icon swaps blur: n/a (no icon changes in place; modes cross-fade).
+7. Depth in dark mode: pass (Panel is lighter than Shell in dark; shadow is only a faint extra, strength 0.6).
+8. dvh: n/a (native; the sheet scrolls, nothing is full-height).
+9. Multiply for white images: n/a (video screenshots, not white-background product images).
+10. Tabular numbers: pass (the clip range uses `monospacedDigit`).
+11. Layered shadows: pass (`layeredShadow`).
+12. Balanced wrapping: partial (no native balance in SwiftUI; headings are single words, the sentence wraps naturally).
+13. Menus grow from their trigger: n/a (system sheet; no custom menu).
+14. Ease, don't stop dead: pass (ease-out cross-fade, spring press from the house styles).
+15. A press is a shrink: pass (row 0.98 with wash and top highlight; icon and primary buttons from the house styles).
+16. Bigger hit areas: pass (row is full width and taller than 44 pt, pencil 44 x 44, Play clip 48 pt; system toolbar buttons are the platform's size).
+
+**Checks run.** Quote scan of the changed Swift files (no odd counts). Nothing else can run on Windows. **Not run (CI only):** build, `CardEditTests`, `SyncCardPreviewUITests`, `MiningFlowUITests`; no visual check of the screenshots yet.
+
+**What the tester should look at.** (1) The row: a tap opens the preview, the pencil opens edit mode, neither starts a sync, swipe Delete still works, and a Button inside the List row doesn't fire the row tap with the pencil. (2) The preview screenshot (light): concentric corners, field chips, empty Word shown as "Empty", status line. (3) Typing in `sync.edit.word` (text field vs text view type). (4) Save, then the preview shows the new word; Cancel keeps the old one. (5) Dark mode and large Dynamic Type by eye if a run provides them.
+
+**Gotchas.** The pencil is disabled while a sync runs (so an edit can't race the syncer); opening the preview still works. A synced card has no UI test here: it needs T-054's `-uiTestingSyncedCard` seed, so AC-4 is covered by the code path (`applyEdit` refuses synced; Edit hidden when `status == .synced`) and the unit test only. T-051's field-name check was not shown (T-051 not landed).

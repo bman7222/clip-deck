@@ -1203,3 +1203,9 @@
 - Left: CI run (nothing compiled). Classes: ClipDeckTests (MovableTouchTests), UI MoveTextPressUITests (new, shard 4), MoveTextUITests, MoveTextTesterUITests, MoveTextEntryUITests
 - Files: ios/ClipDeck/DesignSystem/Movable.swift, Features/Player/{MoveTextMenu,PlayerView}.swift, ClipDeckTests/MovableTouchTests.swift, ClipDeckUITests/MoveTextPressUITests.swift, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); T-047 should track the popup body move with MovableTouch from a min-0 drag's startLocation, not from the sequenced drag (main CI #171 lost 7.7 of 40 pt)
+
+## 2026-11-30 · loop-frontend · T-052 · round 1 (sonnet)
+- Done: tapping a Sync row opens a Clip Deck-styled card preview (`sync.preview`) with each part under its Anki field; pencil (`sync.card.edit`) edits cards not yet in Anki; `PendingCard.applyEdit` (trim, drop empty, failed/duplicate back to waiting, synced refused); synced cards read-only
+- Left: CI (nothing compiled): ClipDeckTests (CardEditTests) + UI SyncCardPreviewUITests, MiningFlowUITests; preview screenshot for review
+- Files: ios/ClipDeck/Features/Sync/{CardPreviewView,SyncView}.swift, ios/ClipDeck/Models/Models.swift, ios/ClipDeckTests/CardEditTests.swift, ios/ClipDeckUITests/SyncCardPreviewUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); `CardStatus.icon/tint/label` are now shared for T-054; pencil disabled during a sync; no UI test for the synced read-only state until T-054's seed flag
