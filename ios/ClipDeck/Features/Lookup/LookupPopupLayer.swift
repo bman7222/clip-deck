@@ -61,6 +61,9 @@ struct LookupPopupLayer: View {
             .animation(.easeOut(duration: 0.16), value: armed)
             .frame(width: frame.width, height: frame.height)
             .offset(x: frame.minX, y: frame.minY)
+            // The area's top moves when the landscape bars show or hide (T-039): the popup glides, or snaps with Reduce Motion.
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: insets.top)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: insets.bottom)
             Group {
                 if isMoving {
                     let centre = PopupGeometry.dismissTargetCenter(in: place.area, clearance: targetClearance)
