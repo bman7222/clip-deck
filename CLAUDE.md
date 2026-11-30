@@ -39,6 +39,7 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
 - `-uiTesting` launch argument (Debug): in-memory library + generated "Sample Show". `-uiTestingNoSeed` skips the sample.
   `-uiTesting -uiTestingMKV` instead imports MKV fixture 4 through `EpisodeImporter` as "MKV Show / Episode 1" (with the
   sample SRT) and fixture 1 as "Episode 2" (its embedded SRT; the ASS track is saved too); it needs `CLIPDECK_FIXTURES` in the app's environment (UI tests forward it through `launchEnvironment`).
+- `-uiTestingDarkMode` (Debug, with `-uiTesting`): forces the app to dark (`preferredColorScheme(.dark)`); `DarkModeScreenshotsUITests` attaches dark screenshots of the Library, the Show screen and the portrait player.
 - `-uiTestingSampleSeconds <n>` (Debug, with `-uiTesting`): the seeded "Sample Show" video is n seconds long (1 to 600) instead of 6;
   the subtitles don't change. Tests that play the video use it (for example 30) so a slow runner can't play the clip to its end.
 - Every `-uiTesting` launch (Debug) also starts `UITestAnimationWatch` (App/), which only prints: any animation that stays on a
