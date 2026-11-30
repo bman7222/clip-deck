@@ -237,22 +237,22 @@ struct PlayerView: View {
                         .padding(Spacing.m)
                 }
                 CuePanel(model: model)
-                    .overlay { lookupPopupLayer(insets: EdgeInsets(), isLandscape: false) }
             }
             .background(Theme.panel, in: UnevenRoundedRectangle(topLeadingRadius: Radius.panel, topTrailingRadius: Radius.panel, style: .continuous))
             .padding(.top, Spacing.s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // The whole safe area, so the popup can be dragged over the video and the controls too (T-040).
+        .overlay { lookupPopupLayer(insets: EdgeInsets(), isLandscape: false) }
     }
 
     /// The dictionary popup inside `insets` of the host, at the place and size remembered for this orientation. Landscape
-    /// draws it from `videoScreen`, under the centre overlay and the bars; portrait keeps it on the subtitle list, below the
-    /// controls, so it can never cover them.
+    /// draws it from `videoScreen`, under the centre overlay and the bars; portrait covers the whole safe area, controls included.
     @ViewBuilder
-    private func lookupPopupLayer(insets: EdgeInsets, isLandscape: Bool) -> some View {
+    private func lookupPopupLayer(insets: EdgeInsets, isLandscape: Bool, targetClearance: CGFloat = 0) -> some View {
         if let lookup = lookupSession.popup {
             LookupPopupLayer(
-                state: lookup, insets: insets, isLandscape: isLandscape,
+                state: lookup, insets: insets, isLandscape: isLandscape, targetClearance: targetClearance,
                 storedFrame: isLandscape ? $popupFrameLandscape : $popupFramePortrait,
                 onClose: { closeLookup(resuming: true) },
                 onUseForCard: useForCardAction(for: lookup))
@@ -330,6 +330,8 @@ struct PlayerView: View {
                 badgeTopPadding: shown ? topBarHeight + Spacing.s : insets.top,
                 edgeInsets: EdgeInsets(top: 0, leading: barInsets.leading, bottom: 0, trailing: barInsets.trailing),
                 popupInsets: EdgeInsets(top: insets.top, leading: barInsets.leading, bottom: insets.bottom, trailing: barInsets.trailing),
+                // The bars draw over the popup's area, so the close circle sits above the bottom bar while it shows.
+                popupTargetClearance: max(0, lineBottomObstruction - insets.bottom),
                 onTap: toggleControls
             )
             .frame(width: videoWidth)
@@ -628,6 +630,7 @@ struct PlayerView: View {
         badgeTopPadding: CGFloat = 0,
         edgeInsets: EdgeInsets = EdgeInsets(),
         popupInsets: EdgeInsets? = nil,
+        popupTargetClearance: CGFloat = 0,
         onTap: @escaping () -> Void
     ) -> some View {
         ZStack(alignment: .bottom) {
@@ -652,7 +655,7 @@ struct PlayerView: View {
         }
         // The dictionary popup (landscape only) lies under the centre overlay and the bars, so every control stays usable.
         .overlay {
-            if let popupInsets { lookupPopupLayer(insets: popupInsets, isLandscape: true) }
+            if let popupInsets { lookupPopupLayer(insets: popupInsets, isLandscape: true, targetClearance: popupTargetClearance) }
         }
         // The overlay is positioned against this container (the 16:9 video in portrait, the video column in
         // landscape), so it re-centres when the panel opens or is resized. Rendered only while shown, so the
