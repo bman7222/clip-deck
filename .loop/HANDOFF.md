@@ -1221,3 +1221,9 @@
 - Left: CI run (nothing compiled). Classes: ClipDeckTests, UI SubtitleStepperFeedbackUITests (new, shard 4), SubtitleWeightOutlineUITests, SubtitleStyleSheetTesterUITests, SubtitleStyleUITests, MoveTextUITests
 - Files: ios/ClipDeck/DesignSystem/Components.swift, Features/Player/SubtitleStyleSheet.swift, ClipDeckUITests/SubtitleStepperFeedbackUITests.swift, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); T-049 gets the feedback through StyleIconButton; phaseAnimator and sensoryFeedback condition overloads unverified until CI
+
+## 2026-11-30 06:20 · loop-backend · T-051 · round 1
+- Done: sync checks the note type's fields once and stops naming a missing mapped field; the summary counts cards "without a screenshot"; the screenshot retries at any tolerance, clamped inside the video
+- Root cause: three silent-drop paths traced (recordMedia swallow, uploadMedia skip, unchecked field names); which one hits Brent's phone is unproven until his next real sync
+- Files: ios/ClipDeck/Services/Anki/CardSyncer.swift, Services/Media/ClipExtractor.swift, ClipDeckTests/AnkiTests.swift, docs/ARCHITECTURE.md
+- Gotchas: nothing compiled locally; noteFields now takes resolved `targets`; T-052 can call `CardSyncer.targets(settings:noteFieldNames:)` for its field check
