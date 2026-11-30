@@ -89,6 +89,8 @@ final class LookupModeUITests: XCTestCase {
         let button = app.buttons["player.playPause"]
         for _ in 0..<3 {
             if playState(app, landscape: landscape) == "Playing" { return true }
+            // The bars may be hidden (✕ hides them); the state read no longer taps them up, so show them here.
+            if landscape { UITestSupport.setLandscapeBars(app, shown: true) }
             if button.exists, button.isHittable { button.tap() }
             if waitForPlayState(app, landscape: landscape, "Playing", timeout: 6) { return true }
         }
