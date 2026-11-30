@@ -1239,3 +1239,9 @@
 - Left: CI for LookupPopupHintUITests, LookupPopupEdgesUITests, LookupPopupMoveResizeUITests (shard 3 now)
 - Files: ios/ClipDeck/Features/Lookup/LookupPopupLayer.swift
 - Gotchas: never put "lifted" in a GestureState fed by a drag sequenced after a long press: it doesn't reset when the finger lifts without moving
+
+## 2026-11-30 · loop-frontend · T-047 · round 3 (opus)
+- Done: body hold is one min-0 DragGesture timed in its own gesture state (0.3 s from `began`, a `.task` timer redraw for a still finger); the save is in onChange(of: live) when it resets; no LongPressGesture
+- Left: CI for LookupPopupEdgesUITests, LookupPopupHintUITests, LookupPopupMoveResizeUITests, LookupPopupUITests
+- Files: ios/ClipDeck/Features/Lookup/LookupPopupLayer.swift, docs/DESIGN.md
+- Gotchas: LongPressGesture composed with a drag left the gesture state stuck (sequenced: still hold; simultaneous: hold+drag); a cancelled body hold now counts as a release
