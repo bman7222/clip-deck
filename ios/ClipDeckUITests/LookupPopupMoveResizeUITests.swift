@@ -153,7 +153,8 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
             abs($0.minX - area.minX) <= exact && abs($0.minY - area.minY) <= exact
         }
         XCTAssertEqual(topLeft.size.width, start.width, accuracy: exact)
-        dragHandle(app, by: CGVector(dx: 5000, dy: 5000))
+        // The finger ends at the window's right edge, far from the close circle at the bottom-middle (T-040).
+        dragHandle(app, by: CGVector(dx: 5000, dy: area.maxY - popup(app).frame.maxY + 30))
         waitFrame(app, "Dragged to the bottom-right corner the popup sits in the area's bottom-right corner") {
             abs($0.maxX - area.maxX) <= exact && abs($0.maxY - area.maxY) <= exact
         }
@@ -210,7 +211,7 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         dragEdge(app, .right, by: CGVector(dx: 5000, dy: 0))
         dragEdge(app, .bottom, by: CGVector(dx: 0, dy: 5000))
         waitFrame(app, "Every edge dragged outwards makes the popup as big as its area") { near($0, area, exact) }
-        dragHandle(app, by: CGVector(dx: 300, dy: 300))
+        dragHandle(app, by: CGVector(dx: 300, dy: 30))
         UITestSupport.settle()
         XCTAssertTrue(near(popup(app).frame, area, exact), "A maximum-size popup dragged into a corner stays in the area: \(popup(app).frame) vs \(area)")
         dragHandle(app, by: CGVector(dx: -5000, dy: -5000))
@@ -289,6 +290,81 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         return popupArea(app)
     }
 
+    // MARK: Over the controls (T-040)
+
+    /// AC-4: drag the popup over the play button and back; it never leaves the area (the screen's safe area).
+    @MainActor
+    func testPopupDragsOverThePlayButtonAndBackPortrait() throws {
+        let app = openPlayer(landscape: false)
+        let area = popupArea(app)
+        let standard = defaultFrame(in: area, landscape: false)
+        let start = waitFrame(app, "The popup sits at its default place") { near($0, standard, exact) }
+        let play = app.buttons["player.playPause"]
+        XCTAssertTrue(play.waitForExistence(timeout: 10), "The play button is on screen")
+        XCTAssertLessThan(area.minY, play.frame.minY, "The area reaches the play button")
+
+        // Moves the popup's centre onto the play button's centre.
+        // Read before the drag: once covered, the button's frame is not a reliable thing to poll.
+        let playCentre = CGPoint(x: play.frame.midX, y: play.frame.midY)
+        let toPlay = CGVector(dx: playCentre.x - start.midX, dy: playCentre.y - start.midY)
+        dragHandle(app, by: toPlay)
+        let over = waitFrame(app, "The popup moved over the play button") { $0.contains(playCentre) }
+        XCTAssertTrue(area.insetBy(dx: -exact, dy: -exact).contains(over), "The popup is inside its area over the button: \(over)")
+        UITestSupport.settle()
+
+        // Drag back by how far the popup actually moved: the area's edge can clamp the first drag (CI run #134 came back 16 pt off).
+        let moved = popup(app).frame
+        dragHandle(app, by: CGVector(dx: start.minX - moved.minX, dy: start.minY - moved.minY))
+        let back = waitFrame(app, "The popup came back to where it started") { near($0, start, tolerance) }
+        XCTAssertTrue(area.insetBy(dx: -exact, dy: -exact).contains(back), "The popup is inside its area again: \(back)")
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(back), "The popup never left the screen")
+    }
+
+    /// T-040: dragging the handle shows a close circle at the bottom-middle of the area; letting go on it closes the popup.
+    @MainActor func testDroppingThePopupOnTheCloseTargetClosesItPortrait() throws { try checkDropOnTarget(landscape: false) }
+    @MainActor func testDroppingThePopupOnTheCloseTargetClosesItLandscape() throws { try checkDropOnTarget(landscape: true) }
+
+    @MainActor
+    private func checkDropOnTarget(landscape: Bool) throws {
+        let app = openPlayer(landscape: landscape)
+        let area = popupArea(app)
+        let from = handle(app).frame
+        let target = CGPoint(x: area.midX, y: area.maxY - 16 - 32)
+        dragHandle(app, by: CGVector(dx: target.x - from.midX, dy: target.y - from.midY))
+        XCTAssertTrue(UITestSupport.wait(timeout: 10) { !popup(app).exists }, "Dropped on the close circle the popup is gone")
+    }
+
+    /// With the bars up the bottom bar draws over the area's bottom, so the circle sits above it (T-040). The popup is first
+    /// moved below the top bar, then the bars are shown, then dropped on the circle just above the bar.
+    @MainActor
+    func testDroppingThePopupOnTheCloseTargetWithTheBarsUpLandscape() throws {
+        let app = openPlayer(landscape: true)
+        let area = popupArea(app)
+        dragHandle(app, by: CGVector(dx: 0, dy: 90))
+        UITestSupport.settle()
+        setBars(app, shown: true)
+        let bar = app.descendants(matching: .any).matching(identifier: "player.bottomBar").firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 10), "The bottom bar shows")
+        let from = handle(app).frame
+        // The circle's centre is 56 pt above the bar's top (8 pt gap, 16 pt inset, 32 pt radius).
+        let target = CGPoint(x: area.midX, y: bar.frame.minY - 56)
+        dragHandle(app, by: CGVector(dx: target.x - from.midX, dy: target.y - from.midY))
+        XCTAssertTrue(UITestSupport.wait(timeout: 10) { !popup(app).exists }, "Dropped on the circle above the bar the popup is gone")
+    }
+
+    /// Letting go short of the circle (here 120 pt above it) does not close the popup: the circle only counts under the finger.
+    @MainActor
+    func testLettingGoShortOfTheCloseTargetKeepsThePopupPortrait() throws {
+        let app = openPlayer(landscape: false)
+        let area = popupArea(app)
+        let from = handle(app).frame
+        let near = CGPoint(x: area.midX, y: area.maxY - 16 - 32 - 120)
+        dragHandle(app, by: CGVector(dx: near.x - from.midX, dy: near.y - from.midY))
+        UITestSupport.settle()
+        XCTAssertTrue(popup(app).exists, "The popup stays open when the finger lifts away from the circle")
+        XCTAssertFalse(app.descendants(matching: .any)["lookup.popup.dismissTarget"].exists, "The circle goes away with the drag")
+    }
+
     // MARK: Reset
 
     @MainActor func testResetPutsThePopupBackAtTheDefaultPortrait() throws { try checkReset(landscape: false) }
@@ -325,7 +401,7 @@ final class LookupPopupMoveResizeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["player.moveText"].exists, "It sits in the bar with ✥A")
         if !landscape {
             let controlsBottom = max(reset.frame.maxY, app.buttons["player.makeCard"].frame.maxY)
-            XCTAssertGreaterThanOrEqual(popupArea(app).minY, controlsBottom, "The portrait popup's area starts below the controls")
+            XCTAssertLessThan(popupArea(app).minY, controlsBottom, "The portrait popup's area is the whole safe area, controls included (T-040)")
         }
         if landscape { setBars(app, shown: false) }
 
