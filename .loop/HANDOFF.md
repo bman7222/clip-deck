@@ -1168,6 +1168,12 @@
 - Could fix: bar hairline runs across the black inset areas (pixel-checked), easeInOut left on the line avoidance and cue scroll, Show subtitles icon swap has no transition
 - Files: ios/ClipDeckUITests/ShowDetailTesterUITests.swift (new, uncommitted, not run yet: Subtitles tap opens only the picker); report in .loop/tasks/T-044.md
 
+## 2026-11-29 · loop-frontend · T-041 · round 1
+- Done: popup edge grips, body long-press move with Move-Text border and arrows, Make larger/smaller VoiceOver actions, reset glyph uses doc.text.magnifyingglass
+- Left: CI (nothing compiled); run ClipDeckTests (PopupGeometryTests) and LookupPopupEdgesUITests (shard 4) plus LookupPopupMoveResizeUITests
+- Files: ios/ClipDeck/Features/Lookup/{LookupPopup,LookupPopupLayer,PopupGeometry,LookupPage}.swift, ios/ClipDeckTests/PopupGeometryTests.swift, ios/ClipDeckUITests/LookupPopupEdgesUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin search needs a paid plan (not used); edge-grip highlight starts after 1 pt of drag
+
 ## 2026-11-29 · loop-frontend · T-045 · round 1 (sonnet)
 - Done: Move-Text entry closes the popup and highlight; outline arrows always shown (`moveText.arrows`); outline drag immediate (no long press), lift scale and haptic
 - Left: CI run (nothing compiled). Classes: UI MoveTextEntryUITests, MoveTextUITests, MoveTextTesterUITests, LookupModeUITests
