@@ -86,6 +86,13 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
   - SideStore install guide (docs/INSTALL_ON_IPHONE.md), GitHub Releases (`release.yml` on `v*` tags) and a SideStore
     source (`releases/latest/download/apps.json`); a daily expiry reminder banner.
   - Repo made public 2026-11-20 (free Actions minutes). First release v0.2.0 (before the expiry banner and built-in subtitles).
+- 2026-11-30: player-lookup-timeline goal done on main (latest release v0.5.0; next would be v0.6.0), every task **verified in
+  CI** on its own PR: T-031 Lookup in Make a Card; T-038 a tap on a playing video pauses it; T-039 the landscape top bar
+  never covers the popup (its area also ends above the line while the bars show); T-040 drag the popup anywhere in portrait,
+  drop on the close circle to dismiss; T-041 edge grips and a long press on the body to move; T-042 Make a Card top layout and
+  zoomable timeline; T-043 font weight and outline controls; T-044 design pass (long episode titles wrap); T-045 entering
+  Move-Text closes the popup and shows the arrows at once.
 - Not yet verified on a real iPhone: SideStore install and the daily refresh, landscape and the panel, MKV import from Files
-  (incl. iCloud, multiple audio tracks, HEVC 10-bit, ASS styles), the expiry banner date, VoiceOver, sync with desktop Anki.
+  (incl. iCloud, multiple audio tracks, HEVC 10-bit, ASS styles), the expiry banner date, VoiceOver, sync with desktop Anki,
+  and the popup gestures (edge grips, hold-to-move with scrolling, drop-on-close, haptics).
 - Not in v1: see docs/PRODUCT_SPEC.md "Not yet implemented". Blocked: T-007 TestFlight (needs a paid Apple Developer account).
