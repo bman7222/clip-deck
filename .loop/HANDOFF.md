@@ -1233,3 +1233,9 @@
 - Root cause: three silent-drop paths traced (recordMedia swallow, uploadMedia skip, unchecked field names); which one hits Brent's phone is unproven until his next real sync
 - Files: ios/ClipDeck/Services/Anki/CardSyncer.swift, Services/Media/ClipExtractor.swift, ClipDeckTests/AnkiTests.swift, docs/ARCHITECTURE.md
 - Gotchas: nothing compiled locally; noteFields now takes resolved `targets`; T-052 can call `CardSyncer.targets(settings:noteFieldNames:)` for its field check
+
+## 2026-11-30 · loop-frontend · T-047 · round 2 (opus)
+- Done: a still body hold no longer leaves the popup lifted. The sequenced drag never ended without movement; now a long press `onEnded` sets `@State bodyLifted`, cleared on every touch end or cancel
+- Left: CI for LookupPopupHintUITests, LookupPopupEdgesUITests, LookupPopupMoveResizeUITests (shard 3 now)
+- Files: ios/ClipDeck/Features/Lookup/LookupPopupLayer.swift
+- Gotchas: never put "lifted" in a GestureState fed by a drag sequenced after a long press: it doesn't reset when the finger lifts without moving
