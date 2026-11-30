@@ -3,8 +3,8 @@ id: T-048
 title: "Plus and minus buttons in the subtitle style menu clearly react to every tap"
 lane: frontend
 depends_on: []
-status: todo
-round: 0
+status: review
+round: 1
 base_sha:
 issue: 56
 spec:
@@ -44,3 +44,15 @@ Brent found the plus and minus buttons gave too little visual feedback. Every ta
 - Hold-to-repeat on the steppers.
 - New controls in the landscape card (T-049).
 - Changing step sizes or limits.
+
+## Implementation notes (round 1)
+
+Changed: `DesignSystem/Components.swift` (`DeckIconButtonStyle` gets `strongPress`, off by default so other buttons are untouched), `Features/Player/SubtitleStyleSheet.swift` (`StyleIconButton`, `stepperSection`, `outlineSwatch`, `iconButton`), `ClipDeckUITests/SubtitleStepperFeedbackUITests.swift` (new), `docs/DESIGN.md` (Stepper feedback paragraph). `MoveTextMenu.swift` is not touched; its arrows get the feedback through `StyleIconButton`.
+
+- AC-1: press shrinks to 0.84, aqua wash fill (black 20% on active chips), existing top highlight, release springs (0.32 s, bounce 0.4). AC-2: digits roll in the change direction, value swells to 1.14 and flashes aqua, `.decrease`/`.increase` haptic. AC-3: a button that becomes disabled plays a heavy impact (the limit tap). AC-4: one white ring moves between swatches (matchedGeometryEffect, rides the sheet's existing 0.18 s ease-out), plus the press feedback and a selection haptic. AC-5: all in the shared control; Reduce Motion: no scale, no slide, colour only. AC-6: ids, labels, spoken values, limits unchanged; new UI test walks Weight and Background to both limits.
+
+Skills invoked: impeccable (native-iOS guidance, operate mode: precision over decoration, keep the existing system), animate (frequency gate: stepper taps are occasional, purpose feedback and state indication; ease-out in, spring out, transform and opacity only), emil-design-eng (deeper press scale on a 44 pt control, asymmetric fast-in spring-out), apple-design (respond on touch-down, springs, motion and haptic on the same event, reduced motion keeps colour feedback), taste-skill:design-taste-frontend (invoked; it is a web landing-page skill, so no change came from it). mobbin:redesign-screen was invoked, then `search_screens` answered "Mobbin MCP requires a paid plan", so Mobbin was not used for the rest of the task and no reference screens informed this change.
+
+Rules: 1 concentric radius pass (wash uses `Radius.chip`; ring is a circle inside the chip). 2 alpha borders partial (hairline unchanged; the ring is solid white on the aqua chip). 3 oklch n/a (Theme tokens only, no new colours). 4 icon stroke n/a. 5 fade not cut n/a. 6 icon swap blur n/a. 7 dark-mode depth pass (wash and highlight, no shadows). 8 dvh n/a. 9 multiply n/a. 10 tabular numbers pass (`monospacedDigit` kept). 11 layered shadows n/a. 12 balanced wrapping n/a. 13 menus from trigger n/a. 14 ease not stop pass. 15 press is a shrink pass (shrink, highlight, fill). 16 hit areas pass (44 pt kept).
+
+Gotchas: nothing compiled (no Mac). Check on CI: `.phaseAnimator` with `trigger:` and the `.sensoryFeedback` condition overloads (iOS 17). The heavy limit impact can be felt together with the normal tap haptic on the last tap. Tester: drive Weight and Background to the limits, the outline swatches (ring should slide), Reduce Motion on; the Move-Text arrows also press deeper now. Brent checks haptics on the iPhone.

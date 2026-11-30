@@ -1197,3 +1197,9 @@
 - Done: T-052/T-053 Edit and Delete only on unsynced cards; preview stays Clip Deck-styled and offline; edits never reach Anki; T-047 hint always shown
 - Left: GitHub issues still not created (gh issue create denied)
 - Gotchas: T-054 needs a Debug `-uiTestingSyncedCard` seed flag for its UI test; duplicates stay in "Cards"
+
+## 2026-11-30 · loop-frontend · T-048 · round 1
+- Done: stronger stepper feedback in the style menus: deeper press with fill wash and spring release, value roll/swell/flash, haptics with a heavy cue at the limit, sliding swatch ring; Reduce Motion is colour only
+- Left: CI run (nothing compiled). Classes: ClipDeckTests, UI SubtitleStepperFeedbackUITests (new, shard 4), SubtitleWeightOutlineUITests, SubtitleStyleSheetTesterUITests, SubtitleStyleUITests, MoveTextUITests
+- Files: ios/ClipDeck/DesignSystem/Components.swift, Features/Player/SubtitleStyleSheet.swift, ClipDeckUITests/SubtitleStepperFeedbackUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); T-049 gets the feedback through StyleIconButton; phaseAnimator and sensoryFeedback condition overloads unverified until CI
