@@ -1167,3 +1167,9 @@
 - AC-3 partly: light screenshots for Library, Show, portrait player, landscape bars, Aa and Move-Text cards; no dark ones for Library/Show/portrait player (nothing sets dark on CI)
 - Could fix: bar hairline runs across the black inset areas (pixel-checked), easeInOut left on the line avoidance and cue scroll, Show subtitles icon swap has no transition
 - Files: ios/ClipDeckUITests/ShowDetailTesterUITests.swift (new, uncommitted, not run yet: Subtitles tap opens only the picker); report in .loop/tasks/T-044.md
+
+## 2026-11-29 · loop-frontend · T-045 · round 1 (sonnet)
+- Done: Move-Text entry closes the popup and highlight; outline arrows always shown (`moveText.arrows`); outline drag immediate (no long press), lift scale and haptic
+- Left: CI run (nothing compiled). Classes: UI MoveTextEntryUITests, MoveTextUITests, MoveTextTesterUITests, LookupModeUITests
+- Files: ios/ClipDeck/Features/Player/{MoveTextMenu,PlayerView}.swift, ClipDeckUITests/MoveTextEntryUITests.swift, docs/DESIGN.md
+- Gotchas: `moveText.arrows` as a sibling of the collapsed outline element is unverified; the highlight clear is not asserted
