@@ -1197,3 +1197,9 @@
 - Done: T-052/T-053 Edit and Delete only on unsynced cards; preview stays Clip Deck-styled and offline; edits never reach Anki; T-047 hint always shown
 - Left: GitHub issues still not created (gh issue create denied)
 - Gotchas: T-054 needs a Debug `-uiTestingSyncedCard` seed flag for its UI test; duplicates stay in "Cards"
+
+## 2026-11-30 · loop-frontend · T-050 · round 1
+- Done: Shows / Subtitles switch is now `DeckSegmentedControl` (compact, leading, sliding spring pill, press shrink and highlight, stacks at accessibility sizes); ids library.tabs, library.tab.shows, library.tab.subtitles
+- Left: CI (nothing compiled); run ClipDeckTests plus UI LibraryTabsUITests, LaunchUITests, MiningFlowUITests, DarkModeScreenshotsUITests
+- Files: ios/ClipDeck/DesignSystem/DeckSegmentedControl.swift, Features/Library/LibraryView.swift, ClipDeckUITests/LibraryTabsUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); XCUITest container frame is the union of segments, so height is asserted on a segment

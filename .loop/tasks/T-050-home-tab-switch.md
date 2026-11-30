@@ -3,8 +3,8 @@ id: T-050
 title: "A tidy, good-looking Shows / Subtitles switch on the home screen"
 lane: frontend
 depends_on: []
-status: todo
-round: 0
+status: review
+round: 1
 base_sha:
 issue: 58
 spec:
@@ -42,3 +42,41 @@ It is the first control on the home screen. Brent wants it to look deliberate an
 - Swiping between the two tabs.
 - Changing the shows grid or the subtitle browser.
 - The navigation bar buttons.
+
+## Implementation notes (round 1)
+
+Built `DeckSegmentedControl` (new, `ios/ClipDeck/DesignSystem/DeckSegmentedControl.swift`) and swapped it into `LibraryView` in place of the system segmented `Picker`. Leading-aligned (matches the large title and tile edge), width = labels + 16 pt padding each, track 44 pt tall (4 pt padding + 36 pt segments). Pill is aqua with white text, slides with a matched-geometry spring (0.3 s, bounce 0.15); 0.15 s ease-out under Reduce Motion. Press = `DeckPressStyle` (0.96 shrink + top highlight + faint wash); scale doesn't touch layout, so size is constant while pressed. Both labels share one weight so a selection change never shifts width. At accessibility text sizes the segments stack (`AnyLayout`) at full width, no truncation. Each segment is a Button with `.isSelected` trait; ids `library.tabs` (container), `library.tab.shows`, `library.tab.subtitles`. Content switch and the Shows-at-launch default are unchanged. No existing UI test used the picker (grepped all of `ClipDeckUITests`: no `segmentedControls`, `"Shows"`, `"Subtitles"` or `library.tabs`), so nothing to migrate.
+
+Files: `ios/ClipDeck/DesignSystem/DeckSegmentedControl.swift` (new), `ios/ClipDeck/Features/Library/LibraryView.swift`, `ios/ClipDeckUITests/LibraryTabsUITests.swift` (new: narrower than 80 % of the window, Subtitles then Shows round trip, selected state, light and dark screenshots), `docs/DESIGN.md` (Components entry, wireframe).
+
+Checks: Windows, no Mac, nothing compiled. Read the Swift by eye and scanned for odd quote counts. CI only: ClipDeckTests, LibraryTabsUITests, LaunchUITests, MiningFlowUITests, DarkModeScreenshotsUITests (not run by me; the push does not trigger it on a non-main branch per CONTEXT, but the orchestrator said the push starts CI).
+
+Skills invoked (Skill tool) and what each changed:
+- impeccable: Operate-mode brief: precision over expression; reuse the existing chip look and tokens, no new colours; record the component in DESIGN.md.
+- animate: gate = occasional, purpose = state indication plus feedback; chose a spring (interruptible, retargets mid-flight) for the pill, 0.3 s, bounce 0.15, ease-out fallback under Reduce Motion; transform-only press.
+- emil-design-eng: press scale 0.96 as in the other controls, no scale(0), nothing animated on layout properties other than the matched pill; same weight on both labels so width never jumps.
+- apple-design: pill is driven by a spring that carries velocity if the user taps again mid-slide (interruptible); highlight on press-down; Reduce Motion becomes a short fade-ish ease, not zero feedback.
+- taste-skill:design-taste-frontend: web-page oriented; used only its "one system, equal edges, plain labels, no caption" rules: one control style, leading edge equals tile edge, plain "Shows"/"Subtitles" labels.
+- mobbin:redesign-screen: invoked; its first Mobbin search (search_screens, iOS segmented control) returned "Mobbin MCP requires a paid plan", so Mobbin was not used for the rest of the task and no reference screens were cited. Decisions rest on the existing app components and the skills above.
+
+The 16 rules:
+1 Concentric radius: pass (track 14 = pill 10 + 4 padding).
+2 Alpha borders: pass (`DeckSurfaceEdge`, Ink 10 %).
+3 oklch: n/a (no new colours; Theme tokens only).
+4 Icon stroke matches type: n/a (no icons).
+5 Fade, don't cut: n/a (no scrolling strip).
+6 Icon swaps blur: n/a.
+7 Depth in dark mode: pass (track is a lighter Ink layer; pill is a solid accent, shadow is a bonus only).
+8 dvh: n/a (native).
+9 Multiply: n/a.
+10 Tabular numbers: n/a (no numbers).
+11 Layered shadows: pass (`layeredShadow` on the pill).
+12 Balanced wrapping: partial (labels are single words; at accessibility sizes they are stacked so they never wrap).
+13 Menus grow from trigger: n/a.
+14 Ease out: pass (spring; ease-out under Reduce Motion).
+15 A press is a shrink: pass (`DeckPressStyle`: 0.96 plus top highlight).
+16 Bigger hit areas: partial (control 44 pt tall, segments 36 pt tall plus the 4 pt rim of the track that does not take taps; the tap area is the full label width).
+
+What the tester should look at: the pill's slide on CI screenshots is static, so check the unselected InkSoft label contrast on the track, white on aqua in dark mode (same pairing as the active icon chips), the stacked layout at an accessibility size, and that `library.tabs` frame (union of the two segments) is under 80 % of the window.
+
+Gotchas: XCUITest reports the container's frame as the union of its children, so the 44 pt track height cannot be asserted; the test checks the segment height (36) instead. `AnyLayout` swap changes layout identity at the accessibility threshold, so the pill may jump once when the text size changes live; not animated. Unverified API: none beyond iOS 17 (`AnyLayout`, `matchedGeometryEffect`, `spring(duration:bounce:)`).
