@@ -3,7 +3,7 @@ id: T-031
 title: Lookup in Make a Card
 lane: frontend
 depends_on: [T-030b]
-status: todo
+status: done
 round: 0
 base_sha:
 issue: 38
