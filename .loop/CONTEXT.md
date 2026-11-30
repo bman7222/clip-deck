@@ -24,6 +24,9 @@ subtitles, turn a subtitle line into an Anki card (audio clip, screenshot, sente
 - `-uiTesting` launch arg: in-memory library + generated "Sample Show"; `-uiTestingNoSeed` skips the sample.
 - No secrets in app code or xcconfig. Mock data only in tests or behind a documented switch.
 - After adding files: they must be picked up by XcodeGen (check `project.yml` sources).
+- No Claude attribution anywhere: no `Co-Authored-By: Claude` trailer, no "Generated with Claude Code" line in commits, PRs, issues or releases (CI's "No Claude attribution" workflow fails them).
+- UI tasks: invoke the design skills (impeccable, animate, emil-design-eng, gestures, taste-skill, mobbin, others) and follow docs/DESIGN.md + dev-loop frontend-design.md. Mobbin: try once per task; if it asks for a paid plan, stop using it and say so.
+- Brent's Anki note type is "sentence mining 1"; the screenshot field is exactly "Picture".
 
 ## How to verify
 - Brent is on Windows with no Mac. Nothing Swift can be compiled locally.
