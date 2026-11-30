@@ -41,6 +41,12 @@ nonisolated enum PopupGeometry {
         }
     }
 
+    /// VoiceOver's "Make larger" / "Make smaller" (T-041): the right edge by `delta.width`, then the bottom edge by `delta.height`.
+    static func grown(_ frame: CGRect, by delta: CGSize, minSize: CGSize, in area: CGRect) -> CGRect {
+        let wider = resized(frame, edge: .right, by: CGSize(width: delta.width, height: 0), minSize: minSize, in: area)
+        return resized(wider, edge: .bottom, by: CGSize(width: 0, height: delta.height), minSize: minSize, in: area)
+    }
+
     static func applied(_ drag: Drag, to frame: CGRect, by translation: CGSize, minSize: CGSize, in area: CGRect) -> CGRect {
         switch drag {
         case .move: moved(frame, by: translation, minSize: minSize, in: area)

@@ -17,6 +17,15 @@ struct PopupGeometryTests {
         PopupGeometry.resized(start ?? frame, edge: edge, by: CGSize(width: dx, height: dy), minSize: minSize, in: area)
     }
 
+    // MARK: Grow (T-041, VoiceOver)
+
+    @Test func growingMovesTheRightAndBottomEdgesAndKeepsTheLimits() {
+        let grown = PopupGeometry.grown(frame, by: CGSize(width: 40, height: 40), minSize: minSize, in: area)
+        #expect(grown == CGRect(x: 100, y: 80, width: 310, height: 240))
+        let smaller = PopupGeometry.grown(grown, by: CGSize(width: -400, height: -400), minSize: minSize, in: area)
+        #expect(smaller == CGRect(x: 100, y: 80, width: 300, height: 200))
+    }
+
     // MARK: Move
 
     @Test func aMoveInsideTheAreaFollowsTheDrag() {

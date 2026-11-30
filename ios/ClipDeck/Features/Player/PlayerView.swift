@@ -658,6 +658,8 @@ struct PlayerView: View {
         ZStack(alignment: .bottom) {
             PlayerLayerView(player: model.player)
                 .accessibilityIdentifier("player.video")
+                // VoiceOver hears the playback state on the video; tests read it without a tap (a tap now pauses, T-038).
+                .accessibilityValue(model.isPlaying ? "Playing" : "Paused")
                 .onTapGesture(perform: onTap)
         }
         // The line is an overlay, so it takes the video's size and never changes the video's layout. While the
@@ -667,7 +669,8 @@ struct PlayerView: View {
                 subtitleLine(
                     cue.text, margins: subtitleMargins,
                     topObstruction: subtitleTopObstruction, bottomObstruction: subtitleBottomObstruction,
-                    stepsFromCard: subtitleStepsFromCard, avoidsOverlay: showsOverlay, outlined: showsMoveOutline)
+                    stepsFromCard: subtitleStepsFromCard, avoidsOverlay: showsOverlay, outlined: showsMoveOutline,
+                    onTap: onTap)
             } else if showsMoveOutline {
                 subtitleLine(
                     "あいう Abc", margins: subtitleMargins,
@@ -709,7 +712,8 @@ struct PlayerView: View {
     /// video, below the top bar and above the bottom bar while they show).
     private func subtitleLine(
         _ text: String, margins: SubtitleMargins, topObstruction: CGFloat, bottomObstruction: CGFloat,
-        stepsFromCard: Bool, avoidsOverlay: Bool, outlined: Bool = false, isSample: Bool = false
+        stepsFromCard: Bool, avoidsOverlay: Bool, outlined: Bool = false, isSample: Bool = false,
+        onTap: (() -> Void)? = nil
     ) -> some View {
         _ = dynamicTypeSize
         let stored = SubtitleStyle.decoded(from: storedSubtitleStyle)
@@ -731,7 +735,9 @@ struct PlayerView: View {
                     font: style.uiFont(regionHeight: regionHeight), hugsWidth: true,
                     identifier: isSample ? "moveText.sample" : "player.subtitle",
                     highlight: isSample ? nil : lookupSession.highlight,
-                    lookup: lookupMode && !isSample && !outlined ? lookupHandlers(for: text) : nil)
+                    lookup: lookupMode && !isSample && !outlined ? lookupHandlers(for: text) : nil,
+                    // A tap on the line is a tap on the video (pause wins); lookup and the Move-Text outline keep their own.
+                    onPlainTap: isSample || outlined ? nil : onTap)
                 .subtitlePanel(style)
                 .opacity(isSample ? 0.5 : 1)
                 .measuredSize($subtitleLineSize)
@@ -795,11 +801,19 @@ struct PlayerView: View {
             closeMoveText()
             return
         }
+        if pauseIfPlaying() { controlsVisible = true; restartHideTimer(); return }
         controlsVisible.toggle()
         restartHideTimer()
     }
 
-    /// A tap on the portrait video shows or hides the overlay. It no longer plays or pauses.
+    /// A tap on the video while it plays pauses it (and shows the controls); the line over the video passes its taps here.
+    private func pauseIfPlaying() -> Bool {
+        guard let model, model.isPlaying else { return false }
+        model.pause()
+        return true
+    }
+
+    /// A tap on the portrait video pauses a playing video; otherwise it shows or hides the overlay.
     private func togglePortraitOverlay() {
         if showMoveTextSheet {
             closeMoveText()
@@ -809,6 +823,7 @@ struct PlayerView: View {
             showStyleSheet = false
             return
         }
+        if pauseIfPlaying() { portraitOverlayVisible = true; restartHideTimer(); return }
         portraitOverlayVisible.toggle()
         restartHideTimer()
     }
