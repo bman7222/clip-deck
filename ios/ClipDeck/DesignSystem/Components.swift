@@ -75,9 +75,11 @@ struct DeckPrimaryButtonStyle: ButtonStyle {
 /// Small square icon button on a panel (player controls, toolbar).
 struct DeckIconButtonStyle: ButtonStyle {
     var isActive = false
+    /// The style menus' stronger press (T-048): a deeper shrink, a colour wash and a springy release. Off for every other icon button.
+    var strongPress = false
 
     func makeBody(configuration: Configuration) -> some View {
-        StyledLabel(configuration: configuration, isActive: isActive)
+        StyledLabel(configuration: configuration, isActive: isActive, strongPress: strongPress)
     }
 
     /// A View so it can read the environment: a disabled button is dimmed to 0.45 (like `DeckPrimaryButtonStyle`),
@@ -85,18 +87,32 @@ struct DeckIconButtonStyle: ButtonStyle {
     private struct StyledLabel: View {
         let configuration: Configuration
         let isActive: Bool
+        let strongPress: Bool
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
+            let pressed = configuration.isPressed
             configuration.label
                 .font(.system(size: 18, weight: .bold, design: .rounded))
                 .foregroundStyle(isActive ? .white : Theme.ink)
                 .frame(width: 44, height: 44)
-                .deckChip(isActive: isActive, isPressed: configuration.isPressed)
+                .deckChip(isActive: isActive, isPressed: pressed)
+                .overlay {
+                    if strongPress {
+                        // The fill change: an aqua wash on an idle chip, a darker aqua on an active one.
+                        RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+                            .fill(isActive ? Color.black.opacity(0.2) : Theme.accent.opacity(0.35))
+                            .opacity(pressed ? 1 : 0)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .opacity(isEnabled ? 1 : 0.45)
-                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.92 : 1)
-                .animation(reduceMotion ? nil : .spring(duration: 0.2), value: configuration.isPressed)
+                .scaleEffect(pressed && !reduceMotion ? (strongPress ? 0.84 : 0.92) : 1)
+                // Quick in, a small spring out; under Reduce Motion the colour snaps and nothing moves.
+                .animation(
+                    reduceMotion ? nil : (strongPress && !pressed ? .spring(duration: 0.32, bounce: 0.4) : .spring(duration: 0.2)),
+                    value: pressed)
         }
     }
 }

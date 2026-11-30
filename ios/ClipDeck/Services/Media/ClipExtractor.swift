@@ -54,18 +54,32 @@ struct ClipExtractor {
     }
 
     /// Saves a JPEG of the frame at `atMs` (longest side at most 1280 px).
+    /// If no frame lies within 100 ms of `atMs` (near or past the end of the video), it takes the
+    /// nearest frame inside the video instead of failing.
     func exportScreenshot(videoURL: URL, atMs: Int, to outputURL: URL) async throws {
-        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: videoURL))
-        generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = CGSize(width: 1280, height: 1280)
-        generator.requestedTimeToleranceBefore = CMTime(value: 100, timescale: 1000)
-        generator.requestedTimeToleranceAfter = CMTime(value: 100, timescale: 1000)
-        let (cgImage, _) = try await generator.image(at: CMTime(value: CMTimeValue(atMs), timescale: 1000))
+        let asset = AVURLAsset(url: videoURL)
+        let requested = CMTime(value: CMTimeValue(atMs), timescale: 1000)
+        let cgImage: CGImage
+        do {
+            cgImage = try await Self.frame(of: asset, at: requested, tolerance: CMTime(value: 100, timescale: 1000))
+        } catch {
+            let lastFrame = try await asset.load(.duration) - CMTime(value: 100, timescale: 1000)
+            cgImage = try await Self.frame(of: asset, at: CMTimeMaximum(.zero, CMTimeMinimum(requested, lastFrame)), tolerance: .positiveInfinity)
+        }
         guard let data = UIImage(cgImage: cgImage).jpegData(compressionQuality: 0.8) else {
             throw ClipExtractorError.imageEncodingFailed
         }
         try FileManager.default.createDirectory(at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: outputURL, options: .atomic)
+    }
+
+    private static func frame(of asset: AVURLAsset, at time: CMTime, tolerance: CMTime) async throws -> CGImage {
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 1280, height: 1280)
+        generator.requestedTimeToleranceBefore = tolerance
+        generator.requestedTimeToleranceAfter = tolerance
+        return try await generator.image(at: time).image
     }
 
     /// Duration of a media file in milliseconds (used by tests and the editor).

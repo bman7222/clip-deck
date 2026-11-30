@@ -1209,3 +1209,27 @@
 - Left: CI (nothing compiled). Classes: ClipDeckTests, UI LookupPopupHintUITests (new, shard 4), LookupPopupEdgesUITests (tolerance now 4 pt), LookupPopupMoveResizeUITests, LookupPopupUITests, LookupPopupTopBarUITests, LookupInEditorUITests, and the MoveText* classes (Movable.swift changed)
 - Files: ios/ClipDeck/DesignSystem/Movable.swift, Features/Lookup/{LookupPopup,LookupPopupLayer}.swift, ClipDeckUITests/{LookupPopupHintUITests,LookupPopupEdgesUITests}.swift, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); hint hidden from VoiceOver; web view stops scrolling while the popup is lifted
+
+## 2026-11-30 · loop-frontend · T-052 · round 1 (sonnet)
+- Done: tapping a Sync row opens a Clip Deck-styled card preview (`sync.preview`) with each part under its Anki field; pencil (`sync.card.edit`) edits cards not yet in Anki; `PendingCard.applyEdit` (trim, drop empty, failed/duplicate back to waiting, synced refused); synced cards read-only
+- Left: CI (nothing compiled): ClipDeckTests (CardEditTests) + UI SyncCardPreviewUITests, MiningFlowUITests; preview screenshot for review
+- Files: ios/ClipDeck/Features/Sync/{CardPreviewView,SyncView}.swift, ios/ClipDeck/Models/Models.swift, ios/ClipDeckTests/CardEditTests.swift, ios/ClipDeckUITests/SyncCardPreviewUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); `CardStatus.icon/tint/label` are now shared for T-054; pencil disabled during a sync; no UI test for the synced read-only state until T-054's seed flag
+
+## 2026-11-30 · loop-frontend · T-050 · round 1
+- Done: Shows / Subtitles switch is now `DeckSegmentedControl` (compact, leading, sliding spring pill, press shrink and highlight, stacks at accessibility sizes); ids library.tabs, library.tab.shows, library.tab.subtitles
+- Left: CI (nothing compiled); run ClipDeckTests plus UI LibraryTabsUITests, LaunchUITests, MiningFlowUITests, DarkModeScreenshotsUITests
+- Files: ios/ClipDeck/DesignSystem/DeckSegmentedControl.swift, Features/Library/LibraryView.swift, ClipDeckUITests/LibraryTabsUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); XCUITest container frame is the union of segments, so height is asserted on a segment
+
+## 2026-11-30 · loop-frontend · T-048 · round 1
+- Done: stronger stepper feedback in the style menus: deeper press with fill wash and spring release, value roll/swell/flash, haptics with a heavy cue at the limit, sliding swatch ring; Reduce Motion is colour only
+- Left: CI run (nothing compiled). Classes: ClipDeckTests, UI SubtitleStepperFeedbackUITests (new, shard 4), SubtitleWeightOutlineUITests, SubtitleStyleSheetTesterUITests, SubtitleStyleUITests, MoveTextUITests
+- Files: ios/ClipDeck/DesignSystem/Components.swift, Features/Player/SubtitleStyleSheet.swift, ClipDeckUITests/SubtitleStepperFeedbackUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); T-049 gets the feedback through StyleIconButton; phaseAnimator and sensoryFeedback condition overloads unverified until CI
+
+## 2026-11-30 06:20 · loop-backend · T-051 · round 1
+- Done: sync checks the note type's fields once and stops naming a missing mapped field; the summary counts cards "without a screenshot"; the screenshot retries at any tolerance, clamped inside the video
+- Root cause: three silent-drop paths traced (recordMedia swallow, uploadMedia skip, unchecked field names); which one hits Brent's phone is unproven until his next real sync
+- Files: ios/ClipDeck/Services/Anki/CardSyncer.swift, Services/Media/ClipExtractor.swift, ClipDeckTests/AnkiTests.swift, docs/ARCHITECTURE.md
+- Gotchas: nothing compiled locally; noteFields now takes resolved `targets`; T-052 can call `CardSyncer.targets(settings:noteFieldNames:)` for its field check

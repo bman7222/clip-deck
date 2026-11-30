@@ -3,9 +3,9 @@ id: T-051
 title: "The card's screenshot lands in the Picture field in Anki"
 lane: backend
 depends_on: []
-status: todo
-round: 0
-base_sha:
+status: review
+round: 1
+base_sha: 88f4288
 issue: 59
 spec:
 model: opus
@@ -46,3 +46,41 @@ The screenshot is half the value of a mined card. When a part goes missing, the 
 - Re-sending pictures for cards that were already synced without one.
 - Auto-guessing field names.
 - UI redesign of Anki settings.
+
+## Implementation notes (round 1)
+_by loop-backend · 2026-11-30 06:20_
+
+### Root cause (AC-1)
+Proof is by traced code lines. There is no Mac here, so no test could go red locally, and I had no device logs.
+All three suspects are real silent-drop paths. Each one ends with no "Picture" key in `addNote` and a plain "1 added to Anki.":
+- (a) `CardDraft.swift:34-36` `catch { return false }` throws away the screenshot error. `CardEditorView.swift:322` then saves `imageFileName: nil`, and `CardSyncer.noteFields` skips the image (`guard !value.isEmpty`). What triggers it, traced: `ClipExtractor.exportScreenshot` asked for the frame at `range.midpointMs` with ±100 ms tolerance and no fallback. When no frame lies within 100 ms of that time (a range that runs to or past the end of the video), `AVAssetImageGenerator` throws.
+- (b) `CardSyncer.swift:72` `guard let data = try? Data(contentsOf:) else { return nil }`: a jpg that is gone sends nothing and says nothing.
+- (c) `noteFields` sent the mapped name unchecked. AnkiConnect's `addNote` copies only the field names the note type has and skips the rest without an error, so a wrong Screenshot mapping also left Picture empty while the sync reported success.
+- Why nothing caught it: no test ever synced a card that had an image (`makeCard` always passed `imageFileName: nil`), and `FakeAnki` never checked field names.
+- Not proven: which path hits Brent's phone. The default mapping is "Picture", so (c) needs his saved mapping or the note type's field to differ. After this fix, the next real sync tells us which: Picture is filled, or sync stops naming the field (c), or the summary says "(n without a screenshot)" (a or b).
+
+### What changed
+- `ClipExtractor.exportScreenshot`: if the ±100 ms request fails, it retries once with any tolerance at the requested time, clamped to 0…(duration − 100 ms). The same generator settings now live in one `frame(of:at:tolerance:)` helper.
+- `CardSyncer.sync` (AC-4): when cards are queued, it calls `modelFieldNames(noteType)` once before the first card. The new `CardSyncer.targets(settings:noteFieldNames:)` matches each mapped field trimmed and case-insensitive, and sends the note type's own spelling. A missing field stops sync with `"<note type>" has no field "<field>" (<part>). Choose its field in Anki settings.`, and the cards stay queued. If that call fails (unreachable, or the model isn't found), sync also stops and the cards stay queued. With nothing queued, Anki isn't contacted.
+- `SyncSummary.withoutScreenshot` (AC-5): it counts added cards with no uploaded image while Screenshot is mapped. The message reads "1 added to Anki (1 without a screenshot).".
+- `noteFields(for:targets:audioName:imageName:)` now takes the resolved targets. `CardSyncer` is its only caller.
+- docs/ARCHITECTURE.md Communication: the field check and the screenshot count.
+
+### Files
+ios/ClipDeck/Services/Anki/CardSyncer.swift, ios/ClipDeck/Services/Media/ClipExtractor.swift, ios/ClipDeckTests/AnkiTests.swift, docs/ARCHITECTURE.md
+
+### Tests (ClipDeckTests/AnkiTests.swift, CardSyncerTests)
+- AC-2 `screenshotLandsInPicture`: note type "sentence mining 1", a jpg on disk. Checks that model "sentence mining 1" was asked for its fields and got the note, that the jpg bytes were stored, and that `fields["Picture"] == "<img src=\"clipdeck_<id>.jpg\">"`.
+- AC-3 `recordedScreenshotReachesPicture(startMs:endMs:)`: real `CardDraft.recordMedia` on a 6 s `TestMediaFactory` video, then a `PendingCard` built like `CardEditorView.save`, then sync. It runs for 2.0–4.0 s and for 5.0–8.0 s; the second puts the screenshot time at 6.5 s, past the end, which exercises the retry.
+- AC-4 `missingNoteFieldStopsBeforeAnyCard` and `noteFieldsMatchTrimmedAndCaseInsensitiveInTheNoteTypesSpelling` (" picture" and "sentence" are sent spelled as the note type spells them).
+- AC-5 `goneScreenshotStillSyncsAndIsCounted` and `unmappedScreenshotNeedsNoFieldAndIsNotCounted`. `syncsPendingCardsWithMediaAndMapping` now expects `withoutScreenshot: 1` and the new message, because that card has no screenshot. This is the AC-5 change, not a weaker test.
+- AC-6: `FakeAnki.noteFieldNames` defaults to the default mapping's six fields. `FakeAnki` also records `addedModels`, `storedData` and `fieldNamesAsked`.
+
+### Checked
+- Nothing compiled here (Windows, ci_only). I scanned the changed Swift for lines with an odd number of quotes: none. CI runs on the PR push.
+
+### Tester, look at
+- `recordedScreenshotReachesPicture` (5000, 8000): it checks the retry outcome, not that the first try failed. If AVFoundation already returns the last frame at 6.5 s with ±100 ms, the case passes without the retry.
+- `CMTime` arithmetic in `exportScreenshot` (`-`, `CMTimeMinimum`, `CMTimeMaximum`, `.positiveInfinity`) compiles only on CI.
+- The new field check adds one AnkiConnect call per sync. A note type renamed in Anki now stops sync with "Anki said: model was not found…" before any card.
+- Skipped (allowed, not required): a "No screenshot: <reason>" line in the editor. `recordMedia` still returns Bool, so the editor doesn't show the reason.
