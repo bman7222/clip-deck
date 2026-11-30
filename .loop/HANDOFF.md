@@ -1203,3 +1203,9 @@
 - Left: CI run (nothing compiled). Classes: ClipDeckTests (MovableTouchTests), UI MoveTextPressUITests (new, shard 4), MoveTextUITests, MoveTextTesterUITests, MoveTextEntryUITests
 - Files: ios/ClipDeck/DesignSystem/Movable.swift, Features/Player/{MoveTextMenu,PlayerView}.swift, ClipDeckTests/MovableTouchTests.swift, ClipDeckUITests/MoveTextPressUITests.swift, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); T-047 should track the popup body move with MovableTouch from a min-0 drag's startLocation, not from the sequenced drag (main CI #171 lost 7.7 of 40 pt)
+
+## 2026-11-30 12:27 · loop-frontend · T-047 · round 1 (opus)
+- Done: popup uses the shared movable look (`showsIdle: false`, `gripsInside: true`, new options in Movable.swift); body hold is 1:1 from the press point (long press only marks the lift, a simultaneous min-0 drag gives the move); 0.3 s anticipation cue; always-on "Hold to move" footer `lookup.popup.moveHint`; DESIGN.md updated
+- Left: CI (nothing compiled). Classes: ClipDeckTests, UI LookupPopupHintUITests (new, shard 4), LookupPopupEdgesUITests (tolerance now 4 pt), LookupPopupMoveResizeUITests, LookupPopupUITests, LookupPopupTopBarUITests, LookupInEditorUITests, and the MoveText* classes (Movable.swift changed)
+- Files: ios/ClipDeck/DesignSystem/Movable.swift, Features/Lookup/{LookupPopup,LookupPopupLayer}.swift, ClipDeckUITests/{LookupPopupHintUITests,LookupPopupEdgesUITests}.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); hint hidden from VoiceOver; web view stops scrolling while the popup is lifted

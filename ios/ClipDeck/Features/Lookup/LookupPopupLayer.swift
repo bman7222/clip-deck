@@ -18,9 +18,13 @@ struct LookupPopupLayer: View {
 
     private struct Live: Equatable {
         var drag: PopupGeometry.Drag
-        var translation: CGSize
-        /// Nil until the finger has moved: a body long press lifts the popup before it drags.
-        var location: CGPoint?
+        /// The finger, measured from its touch-down, so the popup follows it 1:1 (`MovableTouch`).
+        var touch: MovableTouch
+        /// A resize is always `.lifted`; a move goes through the pressed look (handle) or the anticipation cue (body hold).
+        var phase: LookupPopupView.MovePhase
+
+        /// Where the popup is drawn: a move only follows the finger once it is lifted.
+        var translation: CGSize { phase == .lifted ? touch.translation : .zero }
     }
 
     private struct Place {
@@ -37,7 +41,8 @@ struct LookupPopupLayer: View {
         GeometryReader { proxy in
             let global = proxy.frame(in: .global)
             let place = makePlace(in: proxy.size, origin: global.origin)
-            let isMoving = live?.drag == .move
+            let move = live?.drag == .move ? live?.phase : nil
+            let isMoving = move == .lifted
             let armed = isArmed(place)
             let frame = live.map {
                 PopupGeometry.applied($0.drag, to: place.base, by: $0.translation, minSize: place.minSize, in: place.area)
@@ -52,7 +57,7 @@ struct LookupPopupLayer: View {
                     grow: { save(PopupGeometry.grown(place.base, by: $0, minSize: place.minSize, in: place.area)) },
                     nudge: { save(PopupGeometry.moved(place.base, by: $0, minSize: place.minSize, in: place.area)) },
                     dismiss: onClose),
-                isMoving: isMoving,
+                move: move,
                 activeEdge: activeEdge
             )
             // Over the target the popup shrinks and dims: letting go now closes it, and moving back out cancels.
@@ -74,7 +79,6 @@ struct LookupPopupLayer: View {
             }
             .animation(.easeOut(duration: 0.18), value: isMoving)
             }
-            .sensoryFeedback(trigger: isMoving) { _, now in now ? .impact(weight: .light) : nil }
             .sensoryFeedback(trigger: armed) { _, now in now ? .impact(weight: .light) : nil }
         }
     }
@@ -86,8 +90,8 @@ struct LookupPopupLayer: View {
 
     /// Whether the finger of a move is on the close circle.
     private func isArmed(_ place: Place) -> Bool {
-        guard let live, live.drag == .move, let location = live.location else { return false }
-        return PopupGeometry.isOverDismissTarget(location, in: place.screenArea, clearance: targetClearance)
+        guard let live, live.drag == .move, live.phase == .lifted else { return false }
+        return PopupGeometry.isOverDismissTarget(live.touch.location, in: place.screenArea, clearance: targetClearance)
     }
 
     private func makePlace(in size: CGSize, origin: CGPoint) -> Place {
@@ -101,41 +105,59 @@ struct LookupPopupLayer: View {
         return Place(area: area, minSize: standard.size, base: base, screenArea: area.offsetBy(dx: origin.x, dy: origin.y))
     }
 
+    /// The handle (a move) shows the pressed look from its touch-down and lifts past the slop; an edge resizes from its first point.
     private func gesture(_ drag: PopupGeometry.Drag, _ place: Place) -> AnyGesture<DragGesture.Value> {
         AnyGesture(
-            DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            DragGesture(minimumDistance: drag == .move ? 0 : 1, coordinateSpace: .global)
                 .updating($live) { value, state, _ in
-                    state = Live(drag: drag, translation: value.translation, location: value.location)
+                    let touch = MovableTouch.tracking(state?.touch, start: value.startLocation, location: value.location)
+                    state = Live(drag: drag, touch: touch, phase: drag != .move || touch.hasMoved ? .lifted : .pressed)
                 }
-                .onEnded { finish(drag, $0, place) }
+                .onEnded { value in
+                    let touch = MovableTouch(start: value.startLocation).moved(to: value.location)
+                    if drag != .move || touch.hasMoved { finish(drag, touch, place) }
+                }
         )
     }
 
-    /// A long press on the body, then a drag: the same move as the handle (T-041), lifted as soon as the press lands.
+    /// A long press on the body lifts the popup (T-041); the move itself is measured from the touch-down by a second drag
+    /// that runs alongside, so the popup follows the finger 1:1 from the press point. The sequenced drag only marks the
+    /// lift: its translation starts where the hold ended, which lost 7.7 of 40 pt on CI (main run #171).
     private func holdGesture(_ place: Place) -> AnyGesture<Void> {
         AnyGesture(
-            LongPressGesture(minimumDuration: 0.3)
+            LongPressGesture(minimumDuration: 0.3, maximumDistance: Self.holdSlop)
                 .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+                .simultaneously(with: DragGesture(minimumDistance: 0, coordinateSpace: .global))
                 .updating($live) { value, state, _ in
-                    switch value {
-                    case .first: break
-                    case .second(_, let drag):
-                        state = Live(drag: .move, translation: drag?.translation ?? .zero, location: drag?.location)
+                    guard let finger = value.second else { return }
+                    let touch = MovableTouch.tracking(state?.touch, start: finger.startLocation, location: finger.location)
+                    switch value.first {
+                    case .second?:
+                        state = Live(drag: .move, touch: touch, phase: .lifted)
+                    // Still holding: the anticipation cue, until the finger strays far enough to be a scroll.
+                    case .first? where hypot(touch.translation.width, touch.translation.height) < Self.holdSlop:
+                        state = Live(drag: .move, touch: touch, phase: .anticipating)
+                    default:
+                        state = nil
                     }
                 }
                 .onEnded { value in
-                    if case .second(_, let drag?) = value { finish(.move, drag, place) }
+                    guard case .second? = value.first, let finger = value.second else { return }
+                    finish(.move, MovableTouch(start: finger.startLocation).moved(to: finger.location), place)
                 }
                 .map { _ in () }
         )
     }
 
-    private func finish(_ drag: PopupGeometry.Drag, _ value: DragGesture.Value, _ place: Place) {
-        if drag == .move, PopupGeometry.isOverDismissTarget(value.location, in: place.screenArea, clearance: targetClearance) {
+    /// How far a finger may stray during the body hold before it counts as a scroll (LongPressGesture's default).
+    private static let holdSlop: CGFloat = 10
+
+    private func finish(_ drag: PopupGeometry.Drag, _ touch: MovableTouch, _ place: Place) {
+        if drag == .move, PopupGeometry.isOverDismissTarget(touch.location, in: place.screenArea, clearance: targetClearance) {
             onClose()
             return
         }
-        save(PopupGeometry.applied(drag, to: place.base, by: value.translation, minSize: place.minSize, in: place.area))
+        save(PopupGeometry.applied(drag, to: place.base, by: touch.translation, minSize: place.minSize, in: place.area))
     }
 
     private func save(_ frame: CGRect) {
