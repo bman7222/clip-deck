@@ -4,7 +4,7 @@ title: A tap on the video shows the controls and never pauses; only the play but
 lane: frontend
 depends_on: []
 status: building
-round: 1
+round: 2
 base_sha: bdc7c7bae00e9f14e0506d7efe2e1c153e38a4ec
 issue:
 spec:
@@ -56,3 +56,8 @@ Shards in `.github/workflows/ios-simulator.yml`: SHARD1_UI has PlaybackOverlayUI
 - **Checks.** No Mac: nothing compiled. Scanned changed Swift files for odd-quote lines (only pre-existing multi-line doc comments hit). grep: no `pauseIfPlaying`, `resumeIfPausedByTap`, `PausePrecedence` or `T-038` left in ios/, docs/, .github/. `project.yml` globs the whole `ClipDeckUITests` folder, so CI's `xcodegen generate` picks up the new file and drops the deleted one.
 - **Design skills.** Read frontend-design.md; this is a behaviour revert with no visual change, so no design skill was invoked (gestures/mobile-native not needed; Mobbin not needed). write-swift followed for the new XCTest file.
 - **Tester, look closely at:** `PlaybackOverlayUITests.checkSkipsAndPlayPause` now relies on `showOverlay` (a video tap while playing) and then a tap on the overlay's play/pause within its 3 s window, as it did before T-038; a slow runner could lose that window. `VideoTapUITests` second tap: if the timer hid the overlay first, the tap re-shows it and the test waits for the timer (6 s), still requiring "Playing". Full `scope=all` run before landing (tapBarButtonWhilePlaying is shared across shards).
+
+CI: run 46682975071 (PR #74, full run): shards 2 and 3 passed; shard 4: 3 of 4 VideoTapUITests passed, the landscape show/hide test failed in setup after a double idle stall (a late overlay tap missed the hidden Play); shard 1 + ipa never got a macOS runner.
+
+## Fix round 2
+VideoTapUITests.openPlaying (landscape): start playback with a retry that re-shows the overlay and taps where its Play was read (tapBarButtonWhilePlaying pattern), so a tap delayed by an idle stall cannot miss. No product change.

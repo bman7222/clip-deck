@@ -71,10 +71,18 @@ final class VideoTapUITests: XCTestCase {
 
         if landscape {
             UITestSupport.rotateToLandscape(app)
-            // The controls start hidden in landscape; a tap on the paused video shows them and the overlay.
-            video.coordinate(withNormalizedOffset: videoSpot).tap()
-            XCTAssertTrue(overlayPlay.waitForExistence(timeout: 5), "A tap shows the overlay")
-            overlayPlay.tap()
+            // The controls start hidden in landscape and hide 3 s after a tap even while paused. After an idle stall a
+            // tap lands a minute late, so retry: show the overlay, tap where its play button was read (as
+            // tapBarButtonWhilePlaying does). A late tap that misses lands on the video and only shows the overlay.
+            for _ in 0..<3 where playState(app) != "Playing" {
+                if !overlayPlay.exists {
+                    video.coordinate(withNormalizedOffset: videoSpot).tap()
+                    _ = UITestSupport.wait(timeout: 3, interval: 0.05) { overlayPlay.exists }
+                }
+                guard let frame = try? overlayPlay.snapshot().frame else { continue }
+                app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
+                _ = UITestSupport.wait(timeout: 5) { playState(app) == "Playing" }
+            }
         } else {
             let barPlay = app.buttons["player.playPause"]
             XCTAssertTrue(barPlay.waitForExistence(timeout: 5))
