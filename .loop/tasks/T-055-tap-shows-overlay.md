@@ -3,9 +3,9 @@ id: T-055
 title: A tap on the video shows the controls and never pauses; only the play button plays or pauses
 lane: frontend
 depends_on: []
-status: todo
-round: 0
-base_sha:
+status: building
+round: 1
+base_sha: bdc7c7bae00e9f14e0506d7efe2e1c153e38a4ec
 issue:
 spec:
 model:
@@ -47,3 +47,12 @@ Shards in `.github/workflows/ios-simulator.yml`: SHARD1_UI has PlaybackOverlayUI
 ### Out of scope
 - Double-tap to skip (Netflix style), new overlay visuals, changing the 3 s auto-hide, or what a Lookup Mode word tap does.
 - The release itself (tag `v0.7.1`) is the orchestrator's step after landing.
+
+## Implementation notes (round 1)
+- **What changed.** `PlayerView.toggleControls()` and `togglePortraitOverlay()` no longer start with `if pauseIfPlaying() { … return }`; the `pauseIfPlaying()` helper is deleted (no other callers). Every tap path (video `.onTapGesture`, subtitle line `onPlainTap`, landscape panel handle single tap) goes through these two functions, so a tap now only toggles the controls/overlay. Style-menu and Move-Text early returns are untouched; Lookup Mode word taps (`SelectableText` lookup path, `startLookup`) are untouched.
+- **Tests.** `PausePrecedenceUITests.swift` deleted; new `VideoTapUITests.swift` (4 tests, shard 4): portrait/landscape "tap shows, second tap hides, still Playing" (landscape also checks the bars), and portrait/landscape "tap on the large line (sizeStep 5, up 0.45) shows the overlay, still Playing". Play state read from `player.video`'s value. Video tap spot is normalized (0.37, 0.3): away from the overlay row and below the landscape top bar.
+- **T-038 workarounds removed.** `UITestSupport.resumeIfPausedByTap` and its 3 calls (2 in `tapBarButtonWhilePlaying`, 1 in `PlaybackOverlayUITests.readValue`); the "if Paused, tap play again" block in `PlaybackOverlayUITests.checkSkipsAndPlayPause`. `@discardableResult` now sits directly on `tapBarButtonWhilePlaying` again (it was on the removed helper by mistake).
+- **Comments/docs (AC-7).** PlayerView comments (~661, ~741, toggle doc comment), `Components.swift` onPlainTap comment, `LookupModeUITests` playState doc, `MoveTextTesterUITests` two comments; `docs/DESIGN.md` landscape overlay bullet now says a tap never plays or pauses; CLAUDE.md status line for T-038 notes it was undone by T-055. DEVELOPMENT.md has no class list for these tests, so unchanged.
+- **Checks.** No Mac: nothing compiled. Scanned changed Swift files for odd-quote lines (only pre-existing multi-line doc comments hit). grep: no `pauseIfPlaying`, `resumeIfPausedByTap`, `PausePrecedence` or `T-038` left in ios/, docs/, .github/. `project.yml` globs the whole `ClipDeckUITests` folder, so CI's `xcodegen generate` picks up the new file and drops the deleted one.
+- **Design skills.** Read frontend-design.md; this is a behaviour revert with no visual change, so no design skill was invoked (gestures/mobile-native not needed; Mobbin not needed). write-swift followed for the new XCTest file.
+- **Tester, look closely at:** `PlaybackOverlayUITests.checkSkipsAndPlayPause` now relies on `showOverlay` (a video tap while playing) and then a tap on the overlay's play/pause within its 3 s window, as it did before T-038; a slow runner could lose that window. `VideoTapUITests` second tap: if the timer hid the overlay first, the tap re-shows it and the test waits for the timer (6 s), still requiring "Playing". Full `scope=all` run before landing (tapBarButtonWhilePlaying is shared across shards).

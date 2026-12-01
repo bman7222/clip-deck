@@ -1269,3 +1269,9 @@
 - Left: GitHub issue not created (gh issue create denied); release v0.7.1 tag after landing
 - Files: .loop/BOARD.md, .loop/tasks/T-055-tap-shows-overlay.md
 - Gotchas: every tap path (video, subtitle line onPlainTap, landscape panel handle) goes through those two functions; DESIGN.md:144 already describes the wanted portrait rule
+
+## 2026-12-01 · loop-frontend · T-055 · round 1
+- Done: a tap on the video or the subtitle line only shows/hides the controls (removed `pauseIfPlaying()` from both toggles); PausePrecedenceUITests replaced by VideoTapUITests; T-038 test workarounds (`resumeIfPausedByTap`, replay block) removed; comments and DESIGN.md/CLAUDE.md fixed
+- Left: CI (nothing compiled). only_testing: ClipDeckTests ClipDeckUITests/VideoTapUITests ClipDeckUITests/PlaybackOverlayUITests ClipDeckUITests/PlaybackOverlayTesterUITests ClipDeckUITests/PlayerLandscapeBehaviourUITests ClipDeckUITests/LookupModeUITests ClipDeckUITests/LookupModeTesterUITests ClipDeckUITests/MoveTextTesterUITests ClipDeckUITests/MoveTextUITests; then one scope=all
+- Files: ios/ClipDeck/Features/Player/PlayerView.swift, ios/ClipDeck/DesignSystem/Components.swift, ios/ClipDeckUITests/{VideoTapUITests.swift (new), PausePrecedenceUITests.swift (deleted), UITestSupport.swift, PlaybackOverlayUITests.swift, LookupModeUITests.swift, MoveTextTesterUITests.swift}, docs/DESIGN.md, CLAUDE.md
+- Gotchas: no design skill needed (behaviour revert); checkSkipsAndPlayPause again taps the overlay button inside the 3 s auto-hide window after a video tap

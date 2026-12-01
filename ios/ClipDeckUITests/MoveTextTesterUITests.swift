@@ -222,7 +222,7 @@ final class MoveTextTesterUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["player.bottomBar"].exists, "The bottom bar stays hidden")
         UITestSupport.tap(app.buttons["moveText.done"], patience: 5) { !card.exists }
         XCTAssertTrue(card.waitForNonExistence(timeout: 5), "Done closes the card")
-        // Before elapsedSeconds: its tap to show the hidden time label lands on the playing video and pauses it (T-038).
+        // Read the play state before elapsedSeconds, whose tap shows or hides the bars.
         XCTAssertTrue(UITestSupport.wait(timeout: 5) { playPauseValue(app) == "Playing" },
                       "Done resumes playback (now \(playPauseValue(app) ?? "nil"))")
 
@@ -315,7 +315,7 @@ final class MoveTextTesterUITests: XCTestCase {
         return minutes * 60 + seconds
     }
 
-    /// The video's own "Playing"/"Paused" value: always there, so no tap to show the bars, which would pause it (T-038).
+    /// The video's own "Playing"/"Paused" value: always there, so no tap to show the bars.
     @MainActor
     private func playPauseValue(_ app: XCUIApplication) -> String? {
         UITestSupport.readTogether(app.descendants(matching: .any)["player.video"])?.value
