@@ -1263,3 +1263,9 @@
 - Left: CI (nothing compiled). Classes: ClipDeckTests (CardSectionsTests), UI SyncSyncedSectionUITests (new, shard 4), SyncDeleteConfirmUITests, SyncCardPreviewUITests, MiningFlowUITests
 - Files: ios/ClipDeck/{Models/Models.swift,Features/Sync/SyncView.swift,App/ClipDeckApp.swift,App/RootView.swift}, ClipDeckTests/CardSectionsTests.swift, ClipDeckUITests/SyncSyncedSectionUITests.swift, CLAUDE.md, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); header identifier lookup and the in-List row fade unverified until CI
+
+## 2026-12-01 · loop-planner · T-055 · plan
+- Done: planned T-055 (goal tap-shows-overlay, frontend): drop `pauseIfPlaying()` from `toggleControls`/`togglePortraitOverlay` in PlayerView.swift, replace PausePrecedenceUITests with VideoTapUITests, remove T-038 test workarounds (`resumeIfPausedByTap`); polish-sync-cards moved to board History
+- Left: GitHub issue not created (gh issue create denied); release v0.7.1 tag after landing
+- Files: .loop/BOARD.md, .loop/tasks/T-055-tap-shows-overlay.md
+- Gotchas: every tap path (video, subtitle line onPlainTap, landscape panel handle) goes through those two functions; DESIGN.md:144 already describes the wanted portrait rule
