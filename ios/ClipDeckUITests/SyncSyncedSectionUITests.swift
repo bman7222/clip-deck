@@ -41,9 +41,11 @@ final class SyncSyncedSectionUITests: XCTestCase {
         syncedRow.swipeLeft()
         XCTAssertFalse(app.buttons["Delete"].waitForExistence(timeout: 2), "A synced card has no swipe action")
 
-        // Tapping the synced row opens the preview, read-only.
-        syncedRow.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["sync.preview"].waitForExistence(timeout: 10), "The preview opens")
+        // Tapping the synced row opens the preview, read-only. With no swipe action the swipe can land as a tap on the
+        // row's button and open the preview already (CI run 46582413400), so tap only if it isn't open.
+        let preview = app.descendants(matching: .any)["sync.preview"]
+        if !preview.waitForExistence(timeout: 2) { syncedRow.tap() }
+        XCTAssertTrue(preview.waitForExistence(timeout: 10), "The preview opens")
         XCTAssertTrue(app.staticTexts["Already in Anki. Edit it there."].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["sync.preview.edit"].exists, "No Edit in a synced card's preview")
         XCTAssertFalse(app.buttons["sync.preview.delete"].exists, "No Delete in a synced card's preview")
