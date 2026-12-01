@@ -357,7 +357,7 @@ struct SelectableText: UIViewRepresentable {
 
         @objc private func tapped(_ recognizer: UITapGestureRecognizer) {
             guard let lookup else {
-                // A tap that only clears a selection must not pause.
+                // A tap that only clears a selection must not also show or hide the controls.
                 if let view = recognizer.view as? UITextView, view.selectedRange.length == 0 { onPlainTap?() }
                 return
             }

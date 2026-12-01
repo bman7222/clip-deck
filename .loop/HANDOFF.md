@@ -1263,3 +1263,21 @@
 - Left: CI (nothing compiled). Classes: ClipDeckTests (CardSectionsTests), UI SyncSyncedSectionUITests (new, shard 4), SyncDeleteConfirmUITests, SyncCardPreviewUITests, MiningFlowUITests
 - Files: ios/ClipDeck/{Models/Models.swift,Features/Sync/SyncView.swift,App/ClipDeckApp.swift,App/RootView.swift}, ClipDeckTests/CardSectionsTests.swift, ClipDeckUITests/SyncSyncedSectionUITests.swift, CLAUDE.md, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); header identifier lookup and the in-List row fade unverified until CI
+
+## 2026-12-01 · loop-planner · T-055 · plan
+- Done: planned T-055 (goal tap-shows-overlay, frontend): drop `pauseIfPlaying()` from `toggleControls`/`togglePortraitOverlay` in PlayerView.swift, replace PausePrecedenceUITests with VideoTapUITests, remove T-038 test workarounds (`resumeIfPausedByTap`); polish-sync-cards moved to board History
+- Left: GitHub issue not created (gh issue create denied); release v0.7.1 tag after landing
+- Files: .loop/BOARD.md, .loop/tasks/T-055-tap-shows-overlay.md
+- Gotchas: every tap path (video, subtitle line onPlainTap, landscape panel handle) goes through those two functions; DESIGN.md:144 already describes the wanted portrait rule
+
+## 2026-12-01 · loop-frontend · T-055 · round 1
+- Done: a tap on the video or the subtitle line only shows/hides the controls (removed `pauseIfPlaying()` from both toggles); PausePrecedenceUITests replaced by VideoTapUITests; T-038 test workarounds (`resumeIfPausedByTap`, replay block) removed; comments and DESIGN.md/CLAUDE.md fixed
+- Left: CI (nothing compiled). only_testing: ClipDeckTests ClipDeckUITests/VideoTapUITests ClipDeckUITests/PlaybackOverlayUITests ClipDeckUITests/PlaybackOverlayTesterUITests ClipDeckUITests/PlayerLandscapeBehaviourUITests ClipDeckUITests/LookupModeUITests ClipDeckUITests/LookupModeTesterUITests ClipDeckUITests/MoveTextTesterUITests ClipDeckUITests/MoveTextUITests; then one scope=all
+- Files: ios/ClipDeck/Features/Player/PlayerView.swift, ios/ClipDeck/DesignSystem/Components.swift, ios/ClipDeckUITests/{VideoTapUITests.swift (new), PausePrecedenceUITests.swift (deleted), UITestSupport.swift, PlaybackOverlayUITests.swift, LookupModeUITests.swift, MoveTextTesterUITests.swift}, docs/DESIGN.md, CLAUDE.md
+- Gotchas: no design skill needed (behaviour revert); checkSkipsAndPlayPause again taps the overlay button inside the 3 s auto-hide window after a video tap
+
+## 2026-12-01 · loop-tester · T-055 · round 2
+- Done: Pass. All 4 VideoTapUITests green in 46731458985 shard 4; shards 1, 2 green; shard 3 green earlier (46682975071) on identical product code
+- Left: shard 3 and ipa had no runner on 5e9f116; the full scope=all run before landing should cover them
+- Files: .loop/tasks/T-055-tap-shows-overlay.md
+- Gotchas: round-2 change was test-only (landscape playback-start retry in VideoTapUITests.openPlaying)

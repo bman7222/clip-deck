@@ -1,4 +1,12 @@
 # Board: clip-deck
+Goal: a tap on the video shows the overlay and never pauses (fix for v0.7.0, release v0.7.1) · Branch: loop/tap-shows-overlay · Updated: 2026-12-01
+
+| ID | Title | Lane | Depends on | Status | Round | Result |
+|----|-------|------|------------|--------|-------|--------|
+| T-055 | A tap on the video shows the controls and never pauses; only the play button plays or pauses | frontend | — | done | 2 | #74 |
+
+## History (earlier goals)
+
 Goal: polish movable objects and style menus, home tabs, Anki picture fix, card preview and edit on Sync · Branch: loop/polish-sync-cards · Updated: 2026-12-01
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
@@ -12,8 +20,6 @@ Goal: polish movable objects and style menus, home tabs, Anki picture fix, card 
 | T-052 | Tap a card on the Sync screen to preview it as an Anki card and edit its text #60 | frontend | — | done | 1 | 57b763c |
 | T-053 | Deleting a card on the Sync screen asks "Are you sure?" first #61 | frontend | T-052 | done | 1 | 0d28a06 |
 | T-054 | Synced cards move to an "Already synced cards" section and are locked #62 | frontend | T-053 | done | 1 | 9fbf75e |
-
-## History (earlier goals)
 
 Goal: player controls, Move-Text, offline dictionary, clip timeline · Branch: loop/player-lookup-timeline · Updated: 2026-11-30
 

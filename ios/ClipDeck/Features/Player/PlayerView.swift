@@ -658,7 +658,7 @@ struct PlayerView: View {
         ZStack(alignment: .bottom) {
             PlayerLayerView(player: model.player)
                 .accessibilityIdentifier("player.video")
-                // VoiceOver hears the playback state on the video; tests read it without a tap (a tap now pauses, T-038).
+                // VoiceOver hears the playback state on the video; tests read it without showing the controls.
                 .accessibilityValue(model.isPlaying ? "Playing" : "Paused")
                 .onTapGesture(perform: onTap)
         }
@@ -737,7 +737,7 @@ struct PlayerView: View {
                     identifier: isSample ? "moveText.sample" : "player.subtitle",
                     highlight: isSample ? nil : lookupSession.highlight,
                     lookup: lookupMode && !isSample && !outlined ? lookupHandlers(for: text) : nil,
-                    // A tap on the line is a tap on the video (pause wins); lookup and the Move-Text outline keep their own.
+                    // A tap on the line is a tap on the video (shows or hides the controls); lookup and the Move-Text outline keep their own.
                     onPlainTap: isSample || outlined ? nil : onTap)
                 .subtitlePanel(style)
                 .opacity(isSample ? 0.5 : 1)
@@ -807,19 +807,11 @@ struct PlayerView: View {
             closeMoveText()
             return
         }
-        if pauseIfPlaying() { controlsVisible = true; restartHideTimer(); return }
         controlsVisible.toggle()
         restartHideTimer()
     }
 
-    /// A tap on the video while it plays pauses it (and shows the controls); the line over the video passes its taps here.
-    private func pauseIfPlaying() -> Bool {
-        guard let model, model.isPlaying else { return false }
-        model.pause()
-        return true
-    }
-
-    /// A tap on the portrait video pauses a playing video; otherwise it shows or hides the overlay.
+    /// A tap on the portrait video shows or hides the overlay; it never plays or pauses (only play/pause buttons do).
     private func togglePortraitOverlay() {
         if showMoveTextSheet {
             closeMoveText()
@@ -829,7 +821,6 @@ struct PlayerView: View {
             showStyleSheet = false
             return
         }
-        if pauseIfPlaying() { portraitOverlayVisible = true; restartHideTimer(); return }
         portraitOverlayVisible.toggle()
         restartHideTimer()
     }

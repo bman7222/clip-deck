@@ -68,13 +68,8 @@ final class PlaybackOverlayUITests: XCTestCase {
         // Playing: the overlay hides 3 s after the tap, so read it right away (see `readValue`).
         XCTAssertEqual(readValue(app, id: "player.overlay.playPause", expecting: "Playing").value, "Playing",
                        "The overlay button starts playback")
+        // A tap on the playing video only shows the overlay, so the pause below is the button's own doing.
         if !overlayPlay.exists { showOverlay(app) }
-        // T-038: showing the overlay with a tap on the playing video already paused it. Play again with the overlay
-        // button, so the pause below is the button's own doing, then check the time stops moving.
-        if overlayPlay.value as? String == "Paused" {
-            overlayPlay.tap()
-            XCTAssertTrue(waitForValue(overlayPlay, "Playing", timeout: 5), "The overlay button plays again")
-        }
         overlayPlay.tap()
         XCTAssertTrue(waitForValue(overlayPlay, "Paused", timeout: 5), "The overlay button pauses playback")
         let pausedAt = try XCTUnwrap(elapsedSeconds(app), "The elapsed time is readable")
@@ -281,8 +276,6 @@ final class PlaybackOverlayUITests: XCTestCase {
                 video(app).coordinate(withNormalizedOffset: CGVector(dx: 0.37, dy: 0.15)).tap()
                 // waitForExistence checks first about 1 s after it starts (of the bar's 3 s); poll sooner than that.
                 _ = UITestSupport.wait(timeout: 3, interval: 0.05) { element.exists }
-                // T-038: that tap paused the playing video; play again so the value read is the one the test wants.
-                if expected == "Playing" { UITestSupport.resumeIfPausedByTap(app) }
             } else {
                 break
             }
