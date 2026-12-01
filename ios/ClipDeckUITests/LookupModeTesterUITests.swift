@@ -22,7 +22,8 @@ final class LookupModeTesterUITests: XCTestCase {
 
     @MainActor
     func testMakeACardRecordingKeepsThePopup() throws {
-        let app = openOnLine()
+        // The 23 s line: the 6 s sample's line records in about 2 s, which a slow runner's 10 s wait missed (CI #201).
+        let app = openOnLine(longLine: true)
         tapGenki(app)
         let makeCard = app.buttons["player.makeCard"]
         XCTAssertTrue(makeCard.waitForExistence(timeout: 10) && makeCard.isHittable, "Make a Card is reachable with the popup open")
@@ -38,9 +39,10 @@ final class LookupModeTesterUITests: XCTestCase {
 
     /// Portrait player with Lookup Mode on and 元気ですか on the video, paused.
     @MainActor
-    private func openOnLine() -> XCUIApplication {
+    private func openOnLine(longLine: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-uiTesting", "-uiTestingDictionary"]
+        if longLine { app.launchArguments += ["-uiTestingSampleSeconds", "30", "-uiTestingLongLine"] }
         app.launchEnvironment["CLIPDECK_FIXTURES"] = ProcessInfo.processInfo.environment["CLIPDECK_FIXTURES"] ?? ""
         UITestSupport.launchAndOpenSampleEpisode(app)
 
