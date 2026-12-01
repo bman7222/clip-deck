@@ -43,11 +43,16 @@ final class SyncDeleteConfirmUITests: XCTestCase {
         let previewDelete = app.buttons["sync.preview.delete"]
         XCTAssertTrue(previewDelete.waitForExistence(timeout: 5), "The preview has a Delete button")
         previewDelete.tap()
-        XCTAssertTrue(app.buttons["sync.delete.confirm"].waitForExistence(timeout: 5))
-        app.buttons["sync.delete.confirm"].tap()
+        let confirms = app.buttons.matching(identifier: "sync.delete.confirm")
+        XCTAssertTrue(confirms.firstMatch.waitForExistence(timeout: 5))
+        // CI #202 found two matches here; the tree shows whether iOS lists the popover's button twice or two prompts are up.
+        UITestSupport.attachText(app.debugDescription, name: "02-preview-delete-prompt-tree", to: self)
+        let shownConfirm = confirms.allElementsBoundByIndex.first { $0.isHittable } ?? confirms.firstMatch
+        shownConfirm.tap()
 
         XCTAssertTrue(app.staticTexts["Everything is in Anki."].waitForExistence(timeout: 10), "Confirming deletes the card")
         XCTAssertFalse(app.buttons["sync.card.row"].exists)
+        XCTAssertTrue(UITestSupport.wait(timeout: 5) { !confirms.firstMatch.exists }, "No second delete prompt is left on screen")
     }
 
     /// The Make a Card steps of `SyncCardPreviewUITests`.

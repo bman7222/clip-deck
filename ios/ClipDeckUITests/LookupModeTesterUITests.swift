@@ -78,11 +78,17 @@ final class LookupModeTesterUITests: XCTestCase {
         let app = openOnLine()
         if tapFirst { tapGenki(app) }
         let line = app.textViews["player.subtitle"]
-        line.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).press(forDuration: 1.2)
         let copy = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Copy")).firstMatch
         let lookUp = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Look Up")).firstMatch
-        let shown = copy.waitForExistence(timeout: 10)
         let popup = UITestSupport.lookupPopup(app)
+        // A main-thread stall on a loaded runner delivers the press's touch-down and touch-up together, so the app sees a
+        // tap: a tap lookup of か and no selection (CI #202). Close that popup and hold again, once.
+        var shown = false
+        for attempt in 0..<2 where !shown {
+            if attempt > 0, app.buttons["lookup.popup.close"].exists { app.buttons["lookup.popup.close"].tap() }
+            line.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).press(forDuration: 1.2)
+            shown = copy.waitForExistence(timeout: attempt == 0 ? 6 : 10)
+        }
         UITestSupport.attachText("popup \(String(describing: popup.value))\n\n\(app.debugDescription)",
                                  name: tapFirst ? "lookup-mode-editmenu-after-tap-tree" : "lookup-mode-editmenu-tree", to: self)
         UITestSupport.attachScreenshot(app, name: tapFirst ? "lookup-mode-editmenu-after-tap" : "lookup-mode-editmenu", to: self)
