@@ -1234,6 +1234,12 @@
 - Files: ios/ClipDeck/DesignSystem/Components.swift, Features/Player/SubtitleStyleSheet.swift, ClipDeckUITests/SubtitleStepperFeedbackUITests.swift, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); T-049 gets the feedback through StyleIconButton; phaseAnimator and sensoryFeedback condition overloads unverified until CI
 
+## 2026-11-30 · loop-frontend · T-049 · round 1
+- Done: landscape style card has a "Weight and outline" button opening a second page (Back, Weight, Outline + swatches, Background, Done) with value text and T-048 feedback; swatch and value views shared with the portrait sheet
+- Left: CI (nothing compiled). Classes: ClipDeckTests, UI SubtitleStyleCardMoreUITests (new, shard 4), SubtitleStyleCardUITests, SubtitleStyleCardTesterUITests, SubtitleStyleSheetTesterUITests, SubtitleStepperFeedbackUITests, SubtitleWeightOutlineUITests
+- Files: ios/ClipDeck/Features/Player/SubtitleStyleCard.swift, SubtitleStyleSheet.swift, ClipDeckUITests/SubtitleStyleCardMoreUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); sheet refactor (StyleValueText, OutlineSwatchButton) is behaviour-neutral but unverified until CI
+
 ## 2026-11-30 06:20 · loop-backend · T-051 · round 1
 - Done: sync checks the note type's fields once and stops naming a missing mapped field; the summary counts cards "without a screenshot"; the screenshot retries at any tolerance, clamped inside the video
 - Root cause: three silent-drop paths traced (recordMedia swallow, uploadMedia skip, unchecked field names); which one hits Brent's phone is unproven until his next real sync
