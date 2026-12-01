@@ -75,11 +75,13 @@ struct DeckPrimaryButtonStyle: ButtonStyle {
 /// Small square icon button on a panel (player controls, toolbar).
 struct DeckIconButtonStyle: ButtonStyle {
     var isActive = false
+    /// A destructive action (delete): the glyph is Danger red.
+    var isDestructive = false
     /// The style menus' stronger press (T-048): a deeper shrink, a colour wash and a springy release. Off for every other icon button.
     var strongPress = false
 
     func makeBody(configuration: Configuration) -> some View {
-        StyledLabel(configuration: configuration, isActive: isActive, strongPress: strongPress)
+        StyledLabel(configuration: configuration, isActive: isActive, isDestructive: isDestructive, strongPress: strongPress)
     }
 
     /// A View so it can read the environment: a disabled button is dimmed to 0.45 (like `DeckPrimaryButtonStyle`),
@@ -87,6 +89,7 @@ struct DeckIconButtonStyle: ButtonStyle {
     private struct StyledLabel: View {
         let configuration: Configuration
         let isActive: Bool
+        let isDestructive: Bool
         let strongPress: Bool
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -95,7 +98,7 @@ struct DeckIconButtonStyle: ButtonStyle {
             let pressed = configuration.isPressed
             configuration.label
                 .font(.system(size: 18, weight: .bold, design: .rounded))
-                .foregroundStyle(isActive ? .white : Theme.ink)
+                .foregroundStyle(isActive ? .white : (isDestructive ? Theme.danger : Theme.ink))
                 .frame(width: 44, height: 44)
                 .deckChip(isActive: isActive, isPressed: pressed)
                 .overlay {

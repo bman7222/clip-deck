@@ -15,6 +15,8 @@ struct CardPreviewRequest: Identifiable {
 /// Clip Deck and never go to Anki.
 struct CardPreviewView: View {
     let card: PendingCard
+    /// Called after the user confirms "Delete this card?"; the preview closes and the Sync screen removes the card.
+    var onDelete: () -> Void = {}
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -25,6 +27,7 @@ struct CardPreviewView: View {
     @State private var values: [CardField: String]
     @State private var audioPlayer: AVAudioPlayer?
     @State private var savedCount = 0
+    @State private var confirmingDelete = false
 
     private let image: UIImage?
     private let audioURL: URL?
@@ -33,8 +36,9 @@ struct CardPreviewView: View {
     private static let textFields = CardField.editable + [.source]
     private static let sentenceFont = Font.system(.title, design: .rounded, weight: .bold)
 
-    init(card: PendingCard, startEditing: Bool = false) {
+    init(card: PendingCard, startEditing: Bool = false, onDelete: @escaping () -> Void = {}) {
         self.card = card
+        self.onDelete = onDelete
         _isEditing = State(initialValue: startEditing && card.status != .synced)
         _values = State(initialValue: Self.values(of: card))
         image = Self.existingFile(card.imageFileName).flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }
@@ -47,6 +51,7 @@ struct CardPreviewView: View {
                 VStack(alignment: .leading, spacing: Spacing.l) {
                     cardSurface
                     statusNote
+                    if card.status != .synced && !isEditing { deleteButton }
                 }
                 .padding(Spacing.l)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isEditing)
@@ -232,6 +237,21 @@ struct CardPreviewView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Spacing.xs)
         .accessibilityIdentifier("sync.preview.status")
+    }
+
+    private var deleteButton: some View {
+        Button { confirmingDelete = true } label: {
+            Label("Delete card", systemImage: "trash")
+                .font(.deckHeadline)
+                .foregroundStyle(Theme.danger)
+                .frame(maxWidth: .infinity, minHeight: 48)
+        }
+        .buttonStyle(DeckPressStyle(scale: 0.98, wash: 0.06))
+        .accessibilityIdentifier("sync.preview.delete")
+        .deleteConfirmation(isPresented: $confirmingDelete, sentence: card.fields[CardField.sentence.rawValue]) {
+            onDelete()
+            dismiss()
+        }
     }
 
     private var noteText: String {

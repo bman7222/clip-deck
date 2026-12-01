@@ -13,6 +13,10 @@ struct SyncView: View {
     @State private var summary: SyncSummary?
     @State private var showSettings = false
     @State private var preview: CardPreviewRequest?
+    /// The card whose "Delete this card?" prompt is open (its row's trash button is the anchor).
+    @State private var pendingDelete: UUID?
+    /// A card deleted from its preview: removed once the preview has closed, so the sheet never shows a deleted card.
+    @State private var deleteAfterPreview: PendingCard?
 
     private let store = FileStore.live
 
@@ -63,11 +67,18 @@ struct SyncView: View {
                             CardStatusRow(
                                 card: card, isBusy: isSyncing,
                                 onOpen: { preview = CardPreviewRequest(card: card) },
-                                onEdit: { preview = CardPreviewRequest(card: card, edit: true) }
+                                onEdit: { preview = CardPreviewRequest(card: card, edit: true) },
+                                isConfirmingDelete: Binding(
+                                    get: { pendingDelete == card.id },
+                                    set: { if !$0 { pendingDelete = nil } }
+                                ),
+                                onAskDelete: { pendingDelete = card.id },
+                                onDelete: { delete(card) }
                             )
-                                .swipeActions {
-                                    if card.status != .synced {
-                                        Button("Delete", systemImage: "trash", role: .destructive) { delete(card) }
+                                // Not a full swipe: a long swipe must ask first, never delete.
+                                .swipeActions(allowsFullSwipe: false) {
+                                    if card.status != .synced && !isSyncing {
+                                        Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = card.id }
                                     }
                                 }
                         }
@@ -82,7 +93,14 @@ struct SyncView: View {
                 }
             }
             .sheet(isPresented: $showSettings) { AnkiSettingsView() }
-            .sheet(item: $preview) { CardPreviewView(card: $0.card, startEditing: $0.edit) }
+            .sheet(item: $preview, onDismiss: {
+                if let card = deleteAfterPreview {
+                    deleteAfterPreview = nil
+                    delete(card)
+                }
+            }) { request in
+                CardPreviewView(card: request.card, startEditing: request.edit) { deleteAfterPreview = request.card }
+            }
             .interactiveDismissDisabled(isSyncing)
         }
     }
@@ -110,8 +128,9 @@ struct SyncView: View {
     }
 
     private func delete(_ card: PendingCard) {
+        guard card.status != .synced else { return }
         CardDraft.discardMedia(id: card.id, store: store)
-        context.delete(card)
+        withAnimation(.easeOut(duration: 0.25)) { context.delete(card) }
         try? context.save()
     }
 }
@@ -122,6 +141,9 @@ private struct CardStatusRow: View {
     let isBusy: Bool
     let onOpen: () -> Void
     let onEdit: () -> Void
+    @Binding var isConfirmingDelete: Bool
+    let onAskDelete: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
         HStack(spacing: Spacing.s) {
@@ -163,7 +185,26 @@ private struct CardStatusRow: View {
                     .disabled(isBusy)
                     .accessibilityLabel("Edit card")
                     .accessibilityIdentifier("sync.card.edit")
+                Button(action: onAskDelete) { Image(systemName: "trash") }
+                    .buttonStyle(DeckIconButtonStyle(isDestructive: true))
+                    .disabled(isBusy)
+                    .accessibilityLabel("Delete card")
+                    .accessibilityIdentifier("sync.card.delete")
+                    .deleteConfirmation(isPresented: $isConfirmingDelete, sentence: card.fields[CardField.sentence.rawValue], onDelete: onDelete)
             }
+        }
+    }
+}
+
+extension View {
+    /// The "Delete this card?" prompt every way of deleting goes through. Attach it to the button that opens it, so it
+    /// grows from there. The card's sentence is the message.
+    func deleteConfirmation(isPresented: Binding<Bool>, sentence: String?, onDelete: @escaping () -> Void) -> some View {
+        confirmationDialog("Delete this card?", isPresented: isPresented, titleVisibility: .visible) {
+            Button("Delete", role: .destructive, action: onDelete)
+                .accessibilityIdentifier("sync.delete.confirm")
+        } message: {
+            Text(sentence.flatMap { $0.isEmpty ? nil : $0 } ?? "This also deletes its clip and screenshot.")
         }
     }
 }
