@@ -3,7 +3,7 @@ id: T-053
 title: "Deleting a card on the Sync screen asks \"Are you sure?\" first"
 lane: frontend
 depends_on: [T-052]
-status: review
+status: done
 round: 1
 base_sha:
 issue: 61

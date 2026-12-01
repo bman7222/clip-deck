@@ -3,7 +3,7 @@ id: T-052
 title: "Tap a card on the Sync screen to preview it as an Anki card and edit its text"
 lane: frontend
 depends_on: []
-status: review
+status: done
 round: 1
 base_sha: 88f4288
 issue: 60

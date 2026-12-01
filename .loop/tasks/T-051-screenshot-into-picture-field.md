@@ -3,7 +3,7 @@ id: T-051
 title: "The card's screenshot lands in the Picture field in Anki"
 lane: backend
 depends_on: []
-status: review
+status: done
 round: 1
 base_sha: 88f4288
 issue: 59

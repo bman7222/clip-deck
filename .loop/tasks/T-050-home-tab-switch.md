@@ -3,7 +3,7 @@ id: T-050
 title: "A tidy, good-looking Shows / Subtitles switch on the home screen"
 lane: frontend
 depends_on: []
-status: review
+status: done
 round: 1
 base_sha:
 issue: 58

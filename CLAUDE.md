@@ -94,7 +94,14 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
   drop on the close circle to dismiss; T-041 edge grips and a long press on the body to move; T-042 Make a Card top layout and
   zoomable timeline; T-043 font weight and outline controls; T-044 design pass (long episode titles wrap); T-045 entering
   Move-Text closes the popup and shows the arrows at once.
+- 2026-12-01: polish-sync-cards goal done on main (released as v0.7.0), every task **verified in CI** on its own PR:
+  T-046 new look for things you can move (Move-Text outline); T-047 the popup shows it can move, with a "Hold to move" hint;
+  T-048 style-menu plus and minus react to every tap; T-049 weight, outline and background in the landscape style card;
+  T-050 Shows / Subtitles switch on the home screen; T-051 the card's screenshot lands in Anki's Picture field; T-052 tap a
+  card on the Sync screen to preview it as an Anki card and edit its text; T-053 deleting a card asks first; T-054 synced
+  cards sit in a locked "Already synced cards" section.
 - Not yet verified on a real iPhone: SideStore install and the daily refresh, landscape and the panel, MKV import from Files
   (incl. iCloud, multiple audio tracks, HEVC 10-bit, ASS styles), the expiry banner date, VoiceOver, sync with desktop Anki,
-  and the popup gestures (edge grips, hold-to-move with scrolling, drop-on-close, haptics).
+  the popup gestures (edge grips, hold-to-move with scrolling, drop-on-close, haptics),
+  and the Picture field and synced-cards section with desktop Anki.
 - Not in v1: see docs/PRODUCT_SPEC.md "Not yet implemented". Blocked: T-007 TestFlight (needs a paid Apple Developer account).
