@@ -63,6 +63,19 @@ enum CardStatus: String, Codable, CaseIterable {
     var needsSync: Bool { self == .pending || self == .failed }
 }
 
+/// The Sync screen's two lists: "Cards" (everything not yet in Anki, waiting, failed or duplicate) and
+/// "Already synced cards". Each is newest first.
+struct CardSections {
+    let unsynced: [PendingCard]
+    let synced: [PendingCard]
+
+    init(_ cards: [PendingCard]) {
+        let newestFirst = cards.sorted { $0.createdAt > $1.createdAt }
+        unsynced = newestFirst.filter { $0.status != .synced }
+        synced = newestFirst.filter { $0.status == .synced }
+    }
+}
+
 /// The parts of a mined card. Mapped to the user's Anki note fields in Anki settings.
 enum CardField: String, CaseIterable, Codable, Identifiable {
     case sentence, word, definition, translation, notes, audio, image, source

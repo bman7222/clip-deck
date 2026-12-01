@@ -17,6 +17,7 @@ struct RootView: View {
                     } else if LaunchFlags.shouldSeedSample {
                         await UITestSeeder.seed(context: context)
                     }
+                    if LaunchFlags.shouldSeedSyncedCard { UITestSeeder.seedSyncedCard(context: context) }
                     #endif
                     isSeeding = false
                 }
@@ -52,6 +53,17 @@ enum UITestSeeder {
         let show = Show(name: "Sample Show", colorIndex: 3)
         context.insert(show)
         context.insert(Episode(title: "Episode 1", number: 1, videoPath: videoPath, subtitlePath: subtitlePath, show: show))
+        try? context.save()
+    }
+
+    /// `-uiTestingSyncedCard`: one card already synced to Anki, created before any card the test makes afterwards.
+    static func seedSyncedCard(context: ModelContext) {
+        let card = PendingCard(
+            id: UUID(), showName: "Sample Show", episodeTitle: "Episode 1", startMs: 0, endMs: 1_000,
+            fields: [CardField.sentence.rawValue: "Seeded synced card"], audioFileName: nil, imageFileName: nil
+        )
+        card.status = .synced
+        context.insert(card)
         try? context.save()
     }
 

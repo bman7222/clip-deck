@@ -108,6 +108,9 @@ enum LaunchFlags {
     /// as "MKV Show / Episode 1" with the sample SRT. The fixture folder comes from the CLIPDECK_FIXTURES
     /// environment variable (UI tests forward it through `launchEnvironment`).
     static var shouldSeedMKV: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingMKV") }
+    /// `-uiTesting -uiTestingSyncedCard` (Debug): adds one card already synced to Anki (sentence "Seeded synced card"),
+    /// so the Sync screen's "Already synced cards" section can be tested without desktop Anki.
+    static var shouldSeedSyncedCard: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingSyncedCard") }
     /// `-uiTesting -uiTestingDictionary` (Debug): imports the dictionary fixtures from `$CLIPDECK_FIXTURES/dictionaries/`
     /// (words-v3, words-second, frequency) through the real importer before the library shows.
     static var shouldSeedDictionary: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingDictionary") }

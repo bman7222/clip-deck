@@ -61,30 +61,32 @@ struct SyncView: View {
                     .padding(.vertical, Spacing.s)
                 }
 
-                if !cards.isEmpty {
+                if !sections.unsynced.isEmpty {
                     Section("Cards") {
-                        ForEach(cards) { card in
-                            CardStatusRow(
-                                card: card, isBusy: isSyncing,
-                                onOpen: { preview = CardPreviewRequest(card: card) },
-                                onEdit: { preview = CardPreviewRequest(card: card, edit: true) },
-                                isConfirmingDelete: Binding(
-                                    get: { pendingDelete == card.id },
-                                    set: { if !$0 { pendingDelete = nil } }
-                                ),
-                                onAskDelete: { pendingDelete = card.id },
-                                onDelete: { delete(card) }
-                            )
+                        ForEach(sections.unsynced) { card in
+                            row(card)
                                 // Not a full swipe: a long swipe must ask first, never delete.
                                 .swipeActions(allowsFullSwipe: false) {
-                                    if card.status != .synced && !isSyncing {
+                                    if !isSyncing {
                                         Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = card.id }
                                     }
                                 }
                         }
                     }
                 }
+
+                // Cards already in Anki: read-only, so no swipe action and no buttons (CardStatusRow hides them).
+                if !sections.synced.isEmpty {
+                    Section {
+                        ForEach(sections.synced) { card in row(card) }
+                    } header: {
+                        Text("Already synced cards").accessibilityIdentifier("sync.syncedSection")
+                    }
+                }
             }
+            // A sync moves its cards from "Cards" down to here: a short ease-out crossfade (rows fade, never slide, so
+            // Reduce Motion needs no other variant).
+            .animation(.easeOut(duration: 0.25), value: sections.synced.map(\.id))
             .navigationTitle("Sync to Anki")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -106,6 +108,23 @@ struct SyncView: View {
     }
 
     private var waiting: [PendingCard] { cards.filter { $0.status.needsSync } }
+
+    private var sections: CardSections { CardSections(cards) }
+
+    private func row(_ card: PendingCard) -> some View {
+        CardStatusRow(
+            card: card, isBusy: isSyncing,
+            onOpen: { preview = CardPreviewRequest(card: card) },
+            onEdit: { preview = CardPreviewRequest(card: card, edit: true) },
+            isConfirmingDelete: Binding(
+                get: { pendingDelete == card.id },
+                set: { if !$0 { pendingDelete = nil } }
+            ),
+            onAskDelete: { pendingDelete = card.id },
+            onDelete: { delete(card) }
+        )
+        .transition(.opacity)
+    }
 
     private var waitingText: String {
         waiting.count == 1 ? "1 card waiting to sync" : "\(waiting.count) cards waiting to sync"
@@ -156,7 +175,8 @@ private struct CardStatusRow: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(card.fields[CardField.sentence.rawValue] ?? "(no sentence)")
                             .font(.deckBody)
-                            .foregroundStyle(Theme.ink)
+                            // Cards already in Anki read quieter: nothing here is left to do.
+                            .foregroundStyle(card.status == .synced ? Theme.inkSoft : Theme.ink)
                             .lineLimit(2)
                         Text("\(card.showName) \(card.episodeTitle), \(TimeFormat.clock(card.startMs))")
                             .font(.deckCaption)
