@@ -269,13 +269,15 @@ final class PlaybackOverlayTesterUITests: XCTestCase {
     private func checkCentres(_ app: XCUIApplication, state: String) {
         let videoFrame = video(app).frame
         var text = "state \(state)\nvideo \(videoFrame)"
-        for (id, share, size) in [("player.overlay.back5", 0.25, 44.0), ("player.overlay.playPause", 0.5, 52.0),
-                                  ("player.overlay.forward5", 0.75, 44.0)] as [(String, CGFloat, CGFloat)] {
+        // Touch-area sizes; the source values are `PlaybackOverlayMetrics` in PlayerView.swift.
+        for (id, share, width, height) in [("player.overlay.back5", 0.25, 44.0, 44.0), ("player.overlay.playPause", 0.5, 88.0, 68.0),
+                                           ("player.overlay.forward5", 0.75, 44.0, 44.0)] as [(String, CGFloat, CGFloat, CGFloat)] {
             let frame = app.buttons[id].frame
             text += "\n\(id) \(frame)"
             XCTAssertEqual(frame.midX, videoFrame.minX + videoFrame.width * share, accuracy: 2, "\(state): \(id) x")
             XCTAssertEqual(frame.midY, videoFrame.midY, accuracy: 2, "\(state): \(id) y")
-            XCTAssertEqual(frame.width, size, accuracy: 2, "\(state): \(id) diameter")
+            XCTAssertEqual(frame.width, width, accuracy: 2, "\(state): \(id) touch width")
+            XCTAssertEqual(frame.height, height, accuracy: 2, "\(state): \(id) touch height")
             XCTAssertLessThanOrEqual(frame.maxX, videoFrame.maxX + 0.5, "\(state): \(id) stays in the video column")
         }
         // AC-5: ⏯ ±0.0s Subs Aa … Make a Card, left to right, in whichever ViewThatFits variant fits.

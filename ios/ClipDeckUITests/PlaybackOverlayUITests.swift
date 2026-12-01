@@ -21,22 +21,25 @@ final class PlaybackOverlayUITests: XCTestCase {
     @MainActor func testOverlayIsCentredPortrait() throws { try checkOverlayPosition(landscape: false) }
     @MainActor func testOverlayIsCentredLandscape() throws { try checkOverlayPosition(landscape: true) }
 
-    /// The three centres sit at 25 %, 50 % and 75 % of the video's width and at its vertical centre.
+    /// The three centres sit at 25 %, 50 % and 75 % of the video's width and at its vertical centre. The sizes are
+    /// the touch areas (the frames the buttons report): 44 x 44 for the skips, 88 x 68 for play/pause. Their source
+    /// is `PlaybackOverlayMetrics` in PlayerView.swift; change both when Brent changes it there.
     @MainActor
     private func checkOverlayPosition(landscape: Bool) throws {
         let app = openSample(landscape: landscape)
         showOverlay(app)
         let videoFrame = video(app).frame
-        let expected: [(id: String, share: CGFloat, size: CGFloat)] = [
-            ("player.overlay.back5", 0.25, 44),
-            ("player.overlay.playPause", 0.5, 52),
-            ("player.overlay.forward5", 0.75, 44),
+        let expected: [(id: String, share: CGFloat, width: CGFloat, height: CGFloat)] = [
+            ("player.overlay.back5", 0.25, 44, 44),
+            ("player.overlay.playPause", 0.5, 88, 68),
+            ("player.overlay.forward5", 0.75, 44, 44),
         ]
         for item in expected {
             let frame = app.buttons[item.id].frame
             XCTAssertEqual(frame.midX, videoFrame.minX + videoFrame.width * item.share, accuracy: 2, "\(item.id) x")
             XCTAssertEqual(frame.midY, videoFrame.midY, accuracy: 2, "\(item.id) y")
-            XCTAssertEqual(frame.width, item.size, accuracy: 2, "\(item.id) diameter")
+            XCTAssertEqual(frame.width, item.width, accuracy: 2, "\(item.id) touch width")
+            XCTAssertEqual(frame.height, item.height, accuracy: 2, "\(item.id) touch height")
         }
         let playPause = app.buttons["player.overlay.playPause"]
         XCTAssertEqual(playPause.label, "Play")
@@ -76,6 +79,53 @@ final class PlaybackOverlayUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         let laterAt = try XCTUnwrap(elapsedSeconds(app), "The elapsed time is still readable")
         XCTAssertEqual(laterAt, pausedAt, accuracy: 0.15, "Paused: the time doesn't advance for a second")
+    }
+
+    // MARK: Touch area (T-056)
+
+    @MainActor func testPlayButtonTouchAreaIsLenientPortrait() throws { try checkLenientTouchArea(landscape: false) }
+    @MainActor func testPlayButtonTouchAreaIsLenientLandscape() throws { try checkLenientTouchArea(landscape: true) }
+
+    /// The play button's touch area is 88 x 68 pt around its 52 pt circle (`PlaybackOverlayMetrics` in
+    /// PlayerView.swift), so a tap 36 pt to the right or 28 pt below the centre, outside the drawn circle, still
+    /// starts playback and leaves the overlay showing.
+    @MainActor
+    private func checkLenientTouchArea(landscape: Bool) throws {
+        let app = openSample(landscape: landscape)
+        showOverlay(app)
+        let overlayPlay = app.buttons["player.overlay.playPause"]
+
+        tapPlayCentre(app, dx: 36, dy: 0)
+        XCTAssertEqual(readValue(app, id: "player.overlay.playPause", expecting: "Playing").value, "Playing",
+                       "A tap 36 pt right of the centre starts playback")
+        XCTAssertTrue(overlayPlay.exists, "The overlay is still shown right after the tap")
+
+        // Pause with a centre tap (a tap on the playing video only shows or hides the overlay).
+        if !overlayPlay.exists { showOverlay(app) }
+        overlayPlay.tap()
+        XCTAssertTrue(waitForValue(overlayPlay, "Paused", timeout: 5), "The centre tap pauses")
+
+        tapPlayCentre(app, dx: 0, dy: 28)
+        XCTAssertEqual(readValue(app, id: "player.overlay.playPause", expecting: "Playing").value, "Playing",
+                       "A tap 28 pt below the centre starts playback")
+        XCTAssertTrue(overlayPlay.exists, "The overlay is still shown right after the tap")
+    }
+
+    @MainActor func testTapBetweenPlayAndSkipActsAsAVideoTapPortrait() throws { try checkTapBetweenPlayAndSkip(landscape: false) }
+    @MainActor func testTapBetweenPlayAndSkipActsAsAVideoTapLandscape() throws { try checkTapBetweenPlayAndSkip(landscape: true) }
+
+    /// 60 pt right of the play centre is outside the play button's touch area (44 pt) and the forward button's
+    /// (starts at least 71 pt out): it is a video tap, so the overlay hides and the clip stays paused.
+    @MainActor
+    private func checkTapBetweenPlayAndSkip(landscape: Bool) throws {
+        let app = openSample(landscape: landscape)
+        showOverlay(app)
+        let overlayPlay = app.buttons["player.overlay.playPause"]
+
+        tapPlayCentre(app, dx: 60, dy: 0)
+        XCTAssertTrue(overlayPlay.waitForNonExistence(timeout: 5), "A tap between play and forward 5 hides the overlay")
+        showOverlay(app)
+        XCTAssertEqual(overlayPlay.value as? String, "Paused", "That tap did not start playback")
     }
 
     // MARK: Timing
@@ -225,6 +275,14 @@ final class PlaybackOverlayUITests: XCTestCase {
     private func showOverlay(_ app: XCUIApplication) {
         video(app).coordinate(withNormalizedOffset: CGVector(dx: 0.37, dy: 0.15)).tap()
         XCTAssertTrue(app.buttons["player.overlay.playPause"].waitForExistence(timeout: 5), "A tap shows the overlay")
+    }
+
+    /// Taps the point (dx, dy) pt from the play button's centre, which is the video's centre. It is aimed at the
+    /// video, not the button, so it tests the touch area and not the button's frame.
+    @MainActor
+    private func tapPlayCentre(_ app: XCUIApplication, dx: CGFloat, dy: CGFloat) {
+        video(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .withOffset(CGVector(dx: dx, dy: dy)).tap()
     }
 
     /// The scrubber's elapsed-time label ("0:05.0") as text.

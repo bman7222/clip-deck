@@ -881,9 +881,7 @@ struct PlayerView: View {
     @ViewBuilder
     private func transportButtons(_ model: PlayerModel, landscape: Bool) -> some View {
         Button { model.togglePlay() } label: {
-            Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
-                .contentTransition(.symbolEffect(.replace))
-                .animation(.easeOut(duration: 0.2), value: model.isPlaying)
+            PlayPauseGlyph(isPlaying: model.isPlaying)
         }
             .buttonStyle(DeckIconButtonStyle(isActive: !model.isPlaying))
             .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
@@ -1102,6 +1100,23 @@ private struct RecordingBadge: View {
     }
 }
 
+/// The sizes of the centred overlay's buttons, in points. The one place they are written: `PlaybackOverlay` draws
+/// with them and `SubtitlePlacement.overlayBand` takes its band from them. Change the play button here.
+nonisolated enum PlaybackOverlayMetrics {
+    /// The drawn circle of the centre play/pause button.
+    static let playDiameter: CGFloat = 52
+    /// The size of the play/pause glyph inside that circle.
+    static let playGlyph: CGFloat = 24
+    /// The width of the play button's touch area, a capsule centred on the circle. It must stay clear of the skips' touch areas.
+    static let playHitWidth: CGFloat = 88
+    /// The height of that touch area. Keep it within `playDiameter + 2 * SubtitlePlacement.overlayPadding`, the band the subtitle line avoids.
+    static let playHitHeight: CGFloat = 68
+    /// The drawn circle of the back 5 s and forward 5 s buttons (their touch area is the same size).
+    static let skipDiameter: CGFloat = 44
+    /// The size of the skip glyphs.
+    static let skipGlyph: CGFloat = 20
+}
+
 /// The centred playback overlay: back 5 s, play/pause, forward 5 s, on translucent dark circles so they read on
 /// bright scenes. Their centres sit at 25 %, 50 % and 75 % of the container's width, vertically centred.
 private struct PlaybackOverlay: View {
@@ -1113,22 +1128,22 @@ private struct PlaybackOverlay: View {
         GeometryReader { proxy in
             ZStack {
                 Button { model.skip(byMs: -5_000); onInteract() } label: { Image(systemName: "gobackward.5") }
-                    .buttonStyle(OverlayButtonStyle(diameter: 44, glyphSize: 20))
+                    .buttonStyle(OverlayButtonStyle(diameter: PlaybackOverlayMetrics.skipDiameter, glyphSize: PlaybackOverlayMetrics.skipGlyph))
                     .accessibilityLabel("Back 5 seconds")
                     .accessibilityIdentifier("player.overlay.back5")
                     .position(x: proxy.size.width * 0.25, y: proxy.size.height / 2)
                 Button { model.togglePlay(); onInteract() } label: {
-                    Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
-                        .contentTransition(.symbolEffect(.replace))
-                        .animation(.easeOut(duration: 0.2), value: model.isPlaying)
+                    PlayPauseGlyph(isPlaying: model.isPlaying)
                 }
-                .buttonStyle(OverlayButtonStyle(diameter: 52, glyphSize: 24))
+                .buttonStyle(OverlayButtonStyle(
+                    diameter: PlaybackOverlayMetrics.playDiameter, glyphSize: PlaybackOverlayMetrics.playGlyph,
+                    hitSize: CGSize(width: PlaybackOverlayMetrics.playHitWidth, height: PlaybackOverlayMetrics.playHitHeight)))
                 .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
                 .accessibilityValue(model.isPlaying ? "Playing" : "Paused")
                 .accessibilityIdentifier("player.overlay.playPause")
                 .position(x: proxy.size.width * 0.5, y: proxy.size.height / 2)
                 Button { model.skip(byMs: 5_000); onInteract() } label: { Image(systemName: "goforward.5") }
-                    .buttonStyle(OverlayButtonStyle(diameter: 44, glyphSize: 20))
+                    .buttonStyle(OverlayButtonStyle(diameter: PlaybackOverlayMetrics.skipDiameter, glyphSize: PlaybackOverlayMetrics.skipGlyph))
                     .accessibilityLabel("Forward 5 seconds")
                     .accessibilityIdentifier("player.overlay.forward5")
                     .position(x: proxy.size.width * 0.75, y: proxy.size.height / 2)
@@ -1138,19 +1153,54 @@ private struct PlaybackOverlay: View {
     }
 }
 
-/// A white glyph on a translucent black circle. The press-scale is skipped under Reduce Motion.
+/// The play/pause glyph of the bar and the overlay. The swap is a SwiftUI transition (blur, scale, fade) timed by
+/// the `.animation` below: 0.15 s on a strong ease-out. Under Reduce Motion it is a plain 0.1 s fade. (The symbol
+/// replace effect runs on its own timing, so an `.animation` does not shorten it.)
+private struct PlayPauseGlyph: View {
+    let isPlaying: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            if isPlaying {
+                Image(systemName: "pause.fill").transition(GlyphSwap(plain: reduceMotion))
+            } else {
+                Image(systemName: "play.fill").transition(GlyphSwap(plain: reduceMotion))
+            }
+        }
+        .animation(.timingCurve(0.23, 1, 0.32, 1, duration: reduceMotion ? 0.1 : 0.15), value: isPlaying)
+    }
+}
+
+/// One half of the glyph swap: the leaving glyph shrinks, blurs and fades out while the arriving one does the reverse.
+/// `plain` (Reduce Motion) keeps only the fade.
+private struct GlyphSwap: Transition {
+    let plain: Bool
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        content
+            .opacity(phase.isIdentity ? 1 : 0)
+            .scaleEffect(phase.isIdentity || plain ? 1 : 0.7)
+            .blur(radius: phase.isIdentity || plain ? 0 : 3)
+    }
+}
+
+/// A white glyph on a translucent black circle. The press-scale is skipped under Reduce Motion. `hitSize` is the
+/// touch area, a capsule centred on the circle; without it the touch area is the circle's own size.
 private struct OverlayButtonStyle: ButtonStyle {
     let diameter: CGFloat
     let glyphSize: CGFloat
+    var hitSize: CGSize?
 
     func makeBody(configuration: Configuration) -> some View {
-        StyledLabel(configuration: configuration, diameter: diameter, glyphSize: glyphSize)
+        StyledLabel(configuration: configuration, diameter: diameter, glyphSize: glyphSize, hitSize: hitSize)
     }
 
     private struct StyledLabel: View {
         let configuration: Configuration
         let diameter: CGFloat
         let glyphSize: CGFloat
+        let hitSize: CGSize?
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
@@ -1160,9 +1210,11 @@ private struct OverlayButtonStyle: ButtonStyle {
                 .frame(width: diameter, height: diameter)
                 .background(Color.black.opacity(0.5), in: Circle())
                 .overlay { DeckSurfaceEdge(shape: Circle(), isPressed: configuration.isPressed, border: .white.opacity(0.18)) }
-                .contentShape(Circle())
                 .scaleEffect(configuration.isPressed && !reduceMotion ? 0.92 : 1)
                 .animation(reduceMotion ? nil : .spring(duration: 0.2), value: configuration.isPressed)
+                // Outside the scale, so the touch area stays still while the circle shrinks. A capsule is a circle at 1:1.
+                .frame(width: hitSize?.width ?? diameter, height: hitSize?.height ?? diameter)
+                .contentShape(Capsule())
         }
     }
 }

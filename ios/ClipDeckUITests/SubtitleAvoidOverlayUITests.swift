@@ -125,8 +125,9 @@ final class SubtitleAvoidOverlayUITests: XCTestCase {
         video.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
     }
 
-    /// True while the line's frame doesn't meet any overlay button's frame grown by 8 pt (a sliver under half a
-    /// point doesn't count, so a line touching the padding edge passes).
+    /// True while the line's frame doesn't meet any overlay button's drawn circle grown by 8 pt (a sliver under half a
+    /// point doesn't count, so a line touching the padding edge passes). The play button's frame is its larger touch
+    /// area, so its circle is taken around the frame's centre; 52 is `PlaybackOverlayMetrics.playDiameter` in PlayerView.swift.
     @MainActor
     private func meetsNoButton(_ app: XCUIApplication, line: XCUIElement) -> Bool {
         guard line.exists else { return false }
@@ -134,7 +135,11 @@ final class SubtitleAvoidOverlayUITests: XCTestCase {
         for id in ids {
             let button = app.buttons[id]
             guard button.exists else { return false }
-            let overlap = lineFrame.intersection(button.frame.insetBy(dx: -8, dy: -8))
+            var drawn = button.frame
+            if id == "player.overlay.playPause" {
+                drawn = CGRect(x: drawn.midX - 26, y: drawn.midY - 26, width: 52, height: 52)
+            }
+            let overlap = lineFrame.intersection(drawn.insetBy(dx: -8, dy: -8))
             if !overlap.isNull && overlap.width > 0.5 && overlap.height > 0.5 { return false }
         }
         return true

@@ -22,6 +22,9 @@ final class PlayerModel {
     @ObservationIgnored private var endObserver: NSObjectProtocol?
     @ObservationIgnored private var segmentEndMs: Int?
     @ObservationIgnored private var segmentContinuation: CheckedContinuation<Void, Never>?
+    /// True from a Play tap at the clip's end until `player.play()` runs after the seek to 0: the player still reads
+    /// as paused in between, and `tick` must not turn that into a pause (the glyph would flip back and forth).
+    @ObservationIgnored private var restartingFromEnd = false
 
     init(videoURL: URL, track: CueTrack, offsetMs: Int, startAtMs: Int = 0) {
         self.player = AVPlayer(url: videoURL)
@@ -87,7 +90,8 @@ final class PlayerModel {
 
     func play() {
         if durationMs > 0, currentMs >= durationMs - 100 {
-            Task { await seek(toMs: 0); player.play() }
+            restartingFromEnd = true
+            Task { await seek(toMs: 0); restartingFromEnd = false; player.play() }
         } else {
             player.play()
         }
@@ -133,7 +137,7 @@ final class PlayerModel {
         guard time.isNumeric else { return }
         let ms = Int((time.seconds * 1000).rounded())
         if !isScrubbing { currentMs = ms }
-        isPlaying = player.timeControlStatus != .paused
+        if !restartingFromEnd { isPlaying = player.timeControlStatus != .paused }
         updateCurrentCue()
         if let end = segmentEndMs, ms >= end || (durationMs > 0 && ms >= durationMs - 50) {
             player.pause()

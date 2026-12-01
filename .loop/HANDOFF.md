@@ -1287,3 +1287,9 @@
 - Left: GitHub issue not created (per orchestrator); swap timing is checked from the xcresult recording and on Brent's iPhone, not by XCUITest
 - Files: .loop/BOARD.md, .loop/tasks/T-056-overlay-button-feel.md
 - Gotchas: touch area is 68 pt tall to match SubtitlePlacement.overlayBand (line never under it); size asserts in PlaybackOverlayUITests/PlaybackOverlayTesterUITests and SubtitleAvoidOverlayUITests' frame-overlap helper must change with the larger button frame
+
+## 2026-12-01 · loop-frontend · T-056 · round 1
+- Done: play button touch area 88 x 68 capsule around the unchanged 52 pt circle; play/pause glyph swap is now a SwiftUI transition (0.15 s, blur + scale, Reduce Motion 0.1 s fade) shared by bar and overlay; overlay sizes in one enum `PlaybackOverlayMetrics`; `tick` no longer flips the glyph while a replay from the end seeks
+- Left: CI (nothing compiled). only_testing: ClipDeckTests ClipDeckUITests/PlaybackOverlayUITests ClipDeckUITests/PlaybackOverlayTesterUITests ClipDeckUITests/SubtitleAvoidOverlayUITests ClipDeckUITests/VideoTapUITests ClipDeckUITests/PlayerLandscapeBehaviourUITests; then one scope=all
+- Files: ios/ClipDeck/Features/Player/{PlayerView,PlayerModel,SubtitlePlacement}.swift, ios/ClipDeckUITests/{PlaybackOverlayUITests,PlaybackOverlayTesterUITests,SubtitleAvoidOverlayUITests}.swift, ios/ClipDeckTests/SubtitleStyleTests.swift (comment), docs/DESIGN.md
+- Gotchas: `.animation` does not time the symbol replace effect, so the swap is a custom `Transition`; swap timing is judged from the xcresult recording and Brent's iPhone
