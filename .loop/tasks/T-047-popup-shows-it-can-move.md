@@ -3,7 +3,7 @@ id: T-047
 title: "Dictionary popup clearly shows it can be moved, with a \"Hold to move\" hint"
 lane: frontend
 depends_on: [T-046]
-status: review
+status: done
 round: 1
 base_sha: c3802b5
 issue: 55

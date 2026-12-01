@@ -3,7 +3,7 @@ id: T-049
 title: "Change weight, outline and background from the landscape style card"
 lane: frontend
 depends_on: [T-048]
-status: review
+status: done
 round: 1
 base_sha:
 issue: 57

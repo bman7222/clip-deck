@@ -3,7 +3,7 @@ id: T-046
 title: "New look and feel for things you can move, starting with the Move-Text outline"
 lane: frontend
 depends_on: []
-status: review
+status: done
 round: 1
 base_sha: 88f4288
 issue: 54

@@ -3,7 +3,7 @@ id: T-048
 title: "Plus and minus buttons in the subtitle style menu clearly react to every tap"
 lane: frontend
 depends_on: []
-status: review
+status: done
 round: 1
 base_sha:
 issue: 56

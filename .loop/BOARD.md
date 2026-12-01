@@ -1,17 +1,17 @@
 # Board: clip-deck
-Goal: polish movable objects and style menus, home tabs, Anki picture fix, card preview and edit on Sync · Branch: loop/polish-sync-cards · Updated: 2026-11-30
+Goal: polish movable objects and style menus, home tabs, Anki picture fix, card preview and edit on Sync · Branch: loop/polish-sync-cards · Updated: 2026-12-01
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
 |----|-------|------|------------|--------|-------|--------|
-| T-046 | New look and feel for things you can move, starting with the Move-Text outline #54 | frontend | — | todo |  |  |
-| T-047 | Dictionary popup clearly shows it can be moved, with a "Hold to move" hint #55 | frontend | T-046 | todo |  |  |
-| T-048 | Plus and minus buttons in the subtitle style menu clearly react to every tap #56 | frontend | — | todo |  |  |
-| T-049 | Change weight, outline and background from the landscape style card #57 | frontend | T-048 | todo |  |  |
-| T-050 | A tidy, good-looking Shows / Subtitles switch on the home screen #58 | frontend | — | todo |  |  |
-| T-051 | The card's screenshot lands in the Picture field in Anki #59 | backend | — | todo |  |  |
-| T-052 | Tap a card on the Sync screen to preview it as an Anki card and edit its text #60 | frontend | — | todo |  |  |
-| T-053 | Deleting a card on the Sync screen asks "Are you sure?" first #61 | frontend | T-052 | todo |  |  |
-| T-054 | Synced cards move to an "Already synced cards" section and are locked #62 | frontend | T-053 | todo |  |  |
+| T-046 | New look and feel for things you can move, starting with the Move-Text outline #54 | frontend | — | done | 1 | c3802b5 |
+| T-047 | Dictionary popup clearly shows it can be moved, with a "Hold to move" hint #55 | frontend | T-046 | done | 1 | f5babea |
+| T-048 | Plus and minus buttons in the subtitle style menu clearly react to every tap #56 | frontend | — | done | 1 | 3080958 |
+| T-049 | Change weight, outline and background from the landscape style card #57 | frontend | T-048 | done | 1 | 9cbe1e2 |
+| T-050 | A tidy, good-looking Shows / Subtitles switch on the home screen #58 | frontend | — | done | 1 | 6c2078e |
+| T-051 | The card's screenshot lands in the Picture field in Anki #59 | backend | — | done | 1 | f32bdc4 |
+| T-052 | Tap a card on the Sync screen to preview it as an Anki card and edit its text #60 | frontend | — | done | 1 | 57b763c |
+| T-053 | Deleting a card on the Sync screen asks "Are you sure?" first #61 | frontend | T-052 | done | 1 | 0d28a06 |
+| T-054 | Synced cards move to an "Already synced cards" section and are locked #62 | frontend | T-053 | done | 1 | 9fbf75e |
 
 ## History (earlier goals)
 

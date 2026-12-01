@@ -3,7 +3,7 @@ id: T-054
 title: "Synced cards move to an \"Already synced cards\" section and are locked"
 lane: frontend
 depends_on: [T-053]
-status: building
+status: done
 round: 1
 base_sha: 0d28a0604913f520d5defcee95ed114f1e6db87d
 issue: 62
