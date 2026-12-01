@@ -339,12 +339,22 @@ struct StyleIconButton: View {
     var active = false
     var enabled = true
     var prefix = "subtitleStyle"
+    /// What a tap feels like; a stepper passes `.decrease` or `.increase`.
+    var haptic: SensoryFeedback = .selection
     let action: () -> Void
 
+    @State private var taps = 0
+
     var body: some View {
-        Button(action: action) { Image(systemName: symbol) }
-            .buttonStyle(DeckIconButtonStyle(isActive: active))
+        Button {
+            taps += 1
+            action()
+        } label: { Image(systemName: symbol) }
+            .buttonStyle(DeckIconButtonStyle(isActive: active, strongPress: true))
             .disabled(!enabled)
+            // The tap that reaches a limit disables the button: a firmer thump on top of the usual tick.
+            .sensoryFeedback(trigger: taps) { _, _ in enabled ? haptic : nil }
+            .sensoryFeedback(.impact(weight: .heavy), trigger: enabled) { old, new in old && !new }
             .accessibilityLabel(label)
             .accessibilityValue(value)
             .accessibilityIdentifier("\(prefix).\(id)")
@@ -388,6 +398,10 @@ struct SubtitleStyleSheet: View {
     /// The system font picker is presented over this sheet. While it is, the sheet underneath is moved and scaled by
     /// the system, so its top must not be measured (a wrong rise would be cached).
     @State private var showingFontPicker = false
+    /// The direction of the last stepper tap, so the value's digits roll the way the number moved.
+    @State private var lastStep = 1
+    /// The outline swatch ring slides between swatches.
+    @Namespace private var ringSpace
 
     init(clearance: SheetClearance?) {
         self.clearance = clearance
@@ -621,18 +635,26 @@ struct SubtitleStyleSheet: View {
             sectionTitle(title)
             HStack(spacing: Spacing.m) {
                 iconButton(
-                    symbols.down, id: "\(id)Down", label: labels.down, value: spoken, enabled: enabled.down
-                ) { step(&$0, -1) }
+                    symbols.down, id: "\(id)Down", label: labels.down, value: spoken, enabled: enabled.down,
+                    haptic: .decrease
+                ) { lastStep = -1; step(&$0, -1) }
                 Spacer(minLength: Spacing.s)
                 Text(valueText)
                     .font(.deckHeadline.monospacedDigit())
-                    .foregroundStyle(Theme.inkSoft)
-                    .contentTransition(.numericText())
+                    .contentTransition(.numericText(countsDown: lastStep < 0))
+                    // Every change pulses the value: a small swell and an aqua flash, colour only under Reduce Motion.
+                    .phaseAnimator([false, true], trigger: valueText) { view, lit in
+                        view
+                            .foregroundStyle(lit ? Theme.accent : Theme.inkSoft)
+                            .scaleEffect(lit && !reduceMotion ? 1.14 : 1)
+                    } animation: { lit in
+                        lit ? .easeOut(duration: 0.1) : .spring(duration: 0.35, bounce: 0.3)
+                    }
                     .accessibilityIdentifier("subtitleStyle.\(id)Value")
                 Spacer(minLength: Spacing.s)
                 iconButton(
-                    symbols.up, id: "\(id)Up", label: labels.up, value: spoken, enabled: enabled.up
-                ) { step(&$0, 1) }
+                    symbols.up, id: "\(id)Up", label: labels.up, value: spoken, enabled: enabled.up, haptic: .increase
+                ) { lastStep = 1; step(&$0, 1) }
             }
         }
     }
@@ -675,8 +697,17 @@ struct SubtitleStyleSheet: View {
                 .fill(Color(color.uiColor))
                 .frame(width: 22, height: 22)
                 .overlay(Circle().strokeBorder(Theme.ink.opacity(0.2), lineWidth: 1))
+                .background {
+                    // One ring that moves to the tapped swatch (the sheet's 0.18 s animation; it jumps under Reduce Motion).
+                    if selected {
+                        Circle().strokeBorder(.white, lineWidth: 2)
+                            .frame(width: 32, height: 32)
+                            .matchedGeometryEffect(id: "outlineRing", in: ringSpace)
+                    }
+                }
         }
-        .buttonStyle(DeckIconButtonStyle(isActive: selected))
+        .buttonStyle(DeckIconButtonStyle(isActive: selected, strongPress: true))
+        .sensoryFeedback(.selection, trigger: selected) { _, now in now }
         .disabled(current.outlineWidth <= 0)
         .accessibilityLabel("\(color.title) outline")
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -732,11 +763,11 @@ struct SubtitleStyleSheet: View {
     /// A 44 pt icon control that applies one change to the saved style. Its label and value are spoken.
     private func iconButton(
         _ symbol: String, id: String, label: String, value: String, active: Bool = false, enabled: Bool = true,
-        change: @escaping (inout SubtitleStyle) -> Void
+        haptic: SensoryFeedback = .selection, change: @escaping (inout SubtitleStyle) -> Void
     ) -> some View {
         StyleIconButton(
             symbol: symbol, id: id, label: label, value: value, active: active, enabled: enabled,
-            action: { update(change) })
+            haptic: haptic, action: { update(change) })
     }
 
     /// Applies a change to the saved style. The mutators clamp, so a change never leaves the allowed ranges.

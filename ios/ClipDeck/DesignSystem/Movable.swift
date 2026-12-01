@@ -12,6 +12,9 @@ nonisolated struct MovableTouch: Equatable, Sendable {
     /// True once the finger has gone `slop` from the start; it stays true for the rest of the touch.
     private(set) var hasMoved = false
 
+    /// Where the finger is now.
+    var location: CGPoint { CGPoint(x: start.x + translation.width, y: start.y + translation.height) }
+
     init(start: CGPoint) {
         self.start = start
     }
@@ -36,10 +39,15 @@ nonisolated struct MovableTouch: Equatable, Sendable {
 ///   goes to 3 pt with an accent tint, a light haptic; lifted, the frame and grips also grow 3 %.
 /// - Settling: on release everything springs back, and a soft haptic marks the drop after a move.
 /// Reduce Motion: nothing travels or scales; only the stroke, the tint and the grips' fade change.
+/// Lifted, the object itself grows with its look (the Move-Text outline's object is a clear frame, so only the look shows it).
 struct MovableLook: ViewModifier {
     let isPressed: Bool
     let isLifted: Bool
     var cornerRadius: CGFloat = Radius.chip
+    /// False: nothing shows until the object is held, for an object with an idle look of its own (the dictionary popup).
+    var showsIdle = true
+    /// True: the grips sit inside the frame, for an object that can sit flush with the screen's edge (the dictionary popup).
+    var gripsInside = false
     /// The grips' test identifier. They have no label, so VoiceOver skips them.
     let gripsIdentifier: String
 
@@ -62,6 +70,8 @@ struct MovableLook: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay { look }
+            .scaleEffect(isLifted && !reduceMotion ? 1.03 : 1)
+            .animation(motion, value: isLifted)
             .onAppear { gripsIn = true }
             .sensoryFeedback(trigger: held) { _, isHeld in isHeld ? SensoryFeedback.impact(weight: .light) : nil }
             .sensoryFeedback(trigger: isLifted) { was, now in was && !now ? SensoryFeedback.impact(flexibility: .soft) : nil }
@@ -69,15 +79,20 @@ struct MovableLook: ViewModifier {
 
     private var look: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        let reach = Self.gripSize + Self.gripGap + (held && !reduceMotion ? Self.push : 0)
+        let rest = gripsInside ? -Spacing.s : Self.gripSize + Self.gripGap
+        let reach = rest + (held && !reduceMotion ? Self.push : 0)
         return ZStack {
             shape.fill(Theme.accent.opacity(held ? 0.14 : 0))
             shape.strokeBorder(Theme.accent, lineWidth: 2)
             // A crossfade to the thicker stroke: a line width doesn't animate.
             shape.strokeBorder(Theme.accent, lineWidth: 3).opacity(held ? 1 : 0)
-            grips(reach: reach)
+            // Built only while they can show: a faded-out grip view stays in the accessibility tree, so a held look that
+            // had already gone still read as there (T-047 CI #194-#196).
+            if showsIdle || held {
+                grips(reach: reach).transition(.opacity)
+            }
         }
-        .scaleEffect(isLifted && !reduceMotion ? 1.03 : 1)
+        .opacity(showsIdle || held ? 1 : 0)
         .animation(motion, value: held)
         .animation(motion, value: isLifted)
         .allowsHitTesting(false)
@@ -112,7 +127,12 @@ struct MovableLook: ViewModifier {
 
 extension View {
     /// The shared movable look around this view's frame (see `MovableLook`).
-    func movableLook(isPressed: Bool, isLifted: Bool, cornerRadius: CGFloat = Radius.chip, gripsIdentifier: String) -> some View {
-        modifier(MovableLook(isPressed: isPressed, isLifted: isLifted, cornerRadius: cornerRadius, gripsIdentifier: gripsIdentifier))
+    func movableLook(
+        isPressed: Bool, isLifted: Bool, cornerRadius: CGFloat = Radius.chip, showsIdle: Bool = true, gripsInside: Bool = false,
+        gripsIdentifier: String
+    ) -> some View {
+        modifier(MovableLook(
+            isPressed: isPressed, isLifted: isLifted, cornerRadius: cornerRadius, showsIdle: showsIdle, gripsInside: gripsInside,
+            gripsIdentifier: gripsIdentifier))
     }
 }

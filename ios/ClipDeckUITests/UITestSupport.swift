@@ -229,6 +229,9 @@ enum UITestSupport {
             guard let frame = try? button.snapshot().frame else { continue }
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY)).tap()
             if opened.waitForExistence(timeout: 5) { return true }
+            // The bar had hidden, so that tap landed on the video and paused it (T-038): play again, or the menu opens on
+            // a paused video and its Done has nothing to resume (MoveTextTester, CI #196 "Done resumes playback").
+            resumeIfPausedByTap(app)
         }
         return opened.exists
     }

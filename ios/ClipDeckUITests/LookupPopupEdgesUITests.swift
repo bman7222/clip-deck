@@ -66,10 +66,9 @@ final class LookupPopupEdgesUITests: XCTestCase {
         let vector = start.minY > 100 ? CGVector(dx: 0, dy: -40) : CGVector(dx: -30, dy: 0)
         press(app, at: CGPoint(x: start.midX, y: start.midY + 20), hold: 0.8, by: vector)
         let after = popup(app).frame
-        // shortcut: the sequenced hold-then-drag counts from the first move after the hold, so a slow CI runner loses a few
-        // points (run #171: 32 of 40); T-046/T-047 make the move exact from the press point, then tighten this back to 4.
-        XCTAssertEqual(after.minX, start.minX + vector.dx, accuracy: 10, "The popup followed the drag sideways: \(start) to \(after)")
-        XCTAssertEqual(after.minY, start.minY + vector.dy, accuracy: 10, "The popup followed the drag up: \(start) to \(after)")
+        // T-047: the move is measured from the press point, so the popup follows the finger 1:1.
+        XCTAssertEqual(after.minX, start.minX + vector.dx, accuracy: 4, "The popup followed the drag sideways: \(start) to \(after)")
+        XCTAssertEqual(after.minY, start.minY + vector.dy, accuracy: 4, "The popup followed the drag up: \(start) to \(after)")
         XCTAssertEqual(after.size.width, start.width, accuracy: 1.5, "A move keeps the size")
         XCTAssertGreaterThanOrEqual(moveCount(app), 1, "The move indicator showed while the popup was held")
         XCTAssertFalse(app.descendants(matching: .any)["lookup.popup.moveIndicator"].exists, "The indicator goes when the finger lifts")

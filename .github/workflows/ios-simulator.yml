@@ -51,7 +51,8 @@ jobs:
         run: |
           SHARD1_UI="SubtitleStyleCardTesterUITests SubtitleFontTesterUITests SubtitleFontUITests MiningFlowUITests PlaybackOverlayUITests SubtitleAvoidOverlayUITests PlaybackOverlayTesterUITests SubtitleStyleSheetTesterUITests"
           SHARD2_UI="AboutUITests SubtitleStyleUITests PlayerLandscapeBehaviourUITests LookupPopupMoveResizeUITests SubtitleStyleCardUITests"
-          SHARD3_UI="MoveTextUITests MoveTextTesterUITests"
+          # 2026-11-30: shard 4 passed 60 min as new classes landed there; the Move-Text and popup classes moved here.
+          SHARD3_UI="MoveTextUITests MoveTextTesterUITests MoveTextEntryUITests MoveTextPressUITests LookupModeUITests LookupModeTesterUITests LookupPopupUITests LookupPopupEdgesUITests LookupPopupTopBarUITests"
           only1="ClipDeckTests"; only2=""; only3=""; skip4="ClipDeckTests"
           for c in $SHARD1_UI; do only1="$only1 ClipDeckUITests/$c"; skip4="$skip4 ClipDeckUITests/$c"; done
           for c in $SHARD2_UI; do only2="$only2 ClipDeckUITests/$c"; skip4="$skip4 ClipDeckUITests/$c"; done
@@ -76,7 +77,7 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || inputs.scope != 'ipa'
     name: simulator (shard ${{ matrix.shard }})
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
