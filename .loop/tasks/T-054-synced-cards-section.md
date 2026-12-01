@@ -3,9 +3,9 @@ id: T-054
 title: "Synced cards move to an \"Already synced cards\" section and are locked"
 lane: frontend
 depends_on: [T-053]
-status: todo
-round: 0
-base_sha:
+status: building
+round: 1
+base_sha: 0d28a0604913f520d5defcee95ed114f1e6db87d
 issue: 62
 spec:
 model:
@@ -47,3 +47,29 @@ Brent wants to see at a glance what still has to go to Anki, and he never wants 
 ### Out of scope
 - Deleting or editing synced cards, or notes in Anki.
 - Clearing or archiving the synced section.
+
+## Implementation notes (round 1)
+
+What changed
+- `CardSections` (Models.swift): pure split, both lists newest first; only `.synced` goes to the second list (duplicates stay in Cards).
+- `SyncView`: "Cards" lists `unsynced`, a new section "Already synced cards" (`sync.syncedSection`, hidden when empty) lists `synced`. Synced rows: sentence in InkSoft, no pencil/trash (existing `status != .synced` guard), no swipe action (swipe only on the Cards section). Tap opens T-052's read-only preview (no Edit/Delete there already).
+- Motion: `.animation(.easeOut(duration: 0.25), value: synced ids)` on the List and `.transition(.opacity)` on rows, so rows cross-fade between sections when a sync ends. Opacity only, so Reduce Motion needs no second variant.
+- Debug flag `-uiTestingSyncedCard` (ClipDeckApp.swift `LaunchFlags`, `UITestSeeder.seedSyncedCard` in RootView.swift, inside `#if DEBUG`); documented in CLAUDE.md and docs/DESIGN.md.
+- Tests: `CardSectionsTests` (unit), `SyncSyncedSectionUITests` (new class, shard 4): section order by frame, one Edit and one Delete button only, no Delete on swipe, read-only preview.
+
+Skills used
+- impeccable: Operate mode, reused the existing section and row; kept the change inside the Sync list. Synced rows made quieter (InkSoft sentence), nothing new invented.
+- animate: gate = occasional (after a sync), purpose = state indication; SwiftUI implicit animation, opacity only, ease-out 0.25 s.
+- choreograph: one relationship (rows leave Cards while appearing in the synced section together); no stagger, no sequence.
+- emil-design-eng and apple-design: ease-out not ease-in, under 300 ms, interruptible implicit animation, reduced motion = fade only (already all we do).
+- gestures: no new gesture; swipe removed from synced rows on purpose (locked).
+- taste-skill:design-taste-frontend: a web-site skill, little applies to an iOS list; used to confirm no decoration and a quieter secondary section.
+- mobbin:redesign-screen: tried once (search_screens); it asks for a paid plan, so Mobbin was not used and no reference screens are cited.
+- Not run: `xcodegen` (not installed) and any compile (Windows). Changed Swift files re-read for brace and quote balance.
+
+16 rules check: 1 no new shapes; 2 alpha borders unchanged; 3 no new colours (Theme.inkSoft); 4 icon stroke unchanged; 5 n/a; 6 no icon swap; 7 existing tokens in dark mode; 8 n/a; 9 n/a; 10 no new numbers; 11 no new shadows; 12 n/a; 13 no menu added; 14 ease-out; 15 rows keep the DeckPressStyle shrink; 16 whole-row hit area unchanged, pencil and trash stay 44 pt.
+
+For the tester
+- CI: ClipDeckTests (CardSectionsTests), UI SyncSyncedSectionUITests, SyncDeleteConfirmUITests, SyncCardPreviewUITests, MiningFlowUITests.
+- Look closely: the header `sync.syncedSection` is looked up as `descendants(matching: .any)`; unverified that iOS exposes the header Text identifier. The row cross-fade was never seen running (no Mac); a SwiftUI List may move rows with its default move instead.
+- Gotchas: a duplicate stays in Cards (agreed 2026-11-30). A real sync can't run in UI tests (needs desktop Anki), so the animated move is covered by reasoning only.

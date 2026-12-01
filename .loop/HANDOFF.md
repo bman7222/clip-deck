@@ -1251,3 +1251,9 @@
 - Left: CI for LookupPopupEdgesUITests, LookupPopupHintUITests, LookupPopupMoveResizeUITests, LookupPopupUITests
 - Files: ios/ClipDeck/Features/Lookup/LookupPopupLayer.swift, docs/DESIGN.md
 - Gotchas: LongPressGesture composed with a drag left the gesture state stuck (sequenced: still hold; simultaneous: hold+drag); a cancelled body hold now counts as a release
+
+## 2026-11-30 · loop-frontend · T-054 · round 1 (sonnet)
+- Done: Sync list split into "Cards" (not synced) and "Already synced cards" (`sync.syncedSection`, quieter rows, no pencil/trash/swipe); `CardSections` pure split; 0.25 s ease-out row cross-fade; Debug flag `-uiTestingSyncedCard`
+- Left: CI (nothing compiled). Classes: ClipDeckTests (CardSectionsTests), UI SyncSyncedSectionUITests (new, shard 4), SyncDeleteConfirmUITests, SyncCardPreviewUITests, MiningFlowUITests
+- Files: ios/ClipDeck/{Models/Models.swift,Features/Sync/SyncView.swift,App/ClipDeckApp.swift,App/RootView.swift}, ClipDeckTests/CardSectionsTests.swift, ClipDeckUITests/SyncSyncedSectionUITests.swift, CLAUDE.md, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); header identifier lookup and the in-List row fade unverified until CI
