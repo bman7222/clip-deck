@@ -28,7 +28,12 @@ final class SyncDeleteConfirmUITests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "The prompt shows")
         XCTAssertTrue(app.staticTexts["Delete this card?"].exists)
         UITestSupport.attachScreenshot(app, name: "01-delete-prompt", to: self)
-        app.buttons["Cancel"].tap()
+        // iOS 26 shows a dialog anchored to its button as a popover with no Cancel button (CI #200): a tap outside cancels.
+        let cancel = app.buttons["Cancel"]
+        let outside = app.otherElements["PopoverDismissRegion"]
+        if cancel.exists { cancel.tap() } else if outside.exists { outside.tap() } else {
+            XCTFail("Neither a Cancel button nor a tap-outside region to cancel: \(app.debugDescription)")
+        }
         XCTAssertTrue(UITestSupport.wait(timeout: 5) { !confirm.exists }, "Cancel closes the prompt")
         XCTAssertTrue(app.buttons["sync.card.row"].firstMatch.exists, "Cancel keeps the card")
         XCTAssertTrue(app.staticTexts["1 card waiting to sync"].exists)
