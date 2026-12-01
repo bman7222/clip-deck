@@ -3,7 +3,7 @@ id: T-055
 title: A tap on the video shows the controls and never pauses; only the play button plays or pauses
 lane: frontend
 depends_on: []
-status: building
+status: done
 round: 2
 base_sha: bdc7c7bae00e9f14e0506d7efe2e1c153e38a4ec
 issue:
@@ -61,3 +61,28 @@ CI: run 46682975071 (PR #74, full run): shards 2 and 3 passed; shard 4: 3 of 4 V
 
 ## Fix round 2
 VideoTapUITests.openPlaying (landscape): start playback with a retry that re-shows the overlay and taps where its Play was read (tapBarButtonWhilePlaying pattern), so a tap delayed by an idle stall cannot miss. No product change.
+CI round 2: run 46731458985 (PR #74): shards 1 and 2 passed; shard 3, shard 4 and ipa never got a macOS runner (GitHub capacity). Shard 3 already passed on the same app code in 46682975071. Shard 4 re-run alone (job 142943716911), pending.
+
+## Test report (round 2)
+_by loop-tester · 2026-12-01_
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-1 portrait tap shows, second hides, Playing | Pass | VideoTapUITests portrait show/hide, run 46682975071 shard 4 and 46731458985 shard 4 |
+| AC-2 landscape tap shows bars + overlay, second hides, Playing | Pass | VideoTapUITests landscape show/hide: failed in setup in -075 (test-side stall), passed in 46731458985 shard 4 after the retry fix |
+| AC-3 large line tap, portrait and landscape | Pass | VideoTapUITests line tap x2, both runs |
+| AC-4 auto-hide ~3 s | Pass | PlaybackOverlayUITests / PlayerLandscapeBehaviourUITests green in 46731458985 (shards 1, 2); no timer code changed |
+| AC-5 overlay play/pause and skips, both orientations | Pass | PlaybackOverlayUITests shard 1 green in 46731458985 |
+| AC-6 Lookup Mode unchanged | Pass | Lookup/MoveText classes (shard 3) green in 46682975071 on identical product code; no product change since; shard 3 got no runner in round 2 |
+| AC-7 no stale claim | Pass | grep: no pauseIfPlaying, resumeIfPausedByTap, PausePrecedence in ios/docs/.github; comments in PlayerView, Components, LookupModeUITests, MoveTextTesterUITests updated |
+
+### Findings
+None. Diff read: product change is only the two deleted `pauseIfPlaying` lines, the helper, and comments; style-menu and Move-Text early returns untouched. Round-2 change is test-only (retry loop bounded at 3, each wait bounded).
+
+```text
+VERDICT: Pass
+SPEC: AC-1 to AC-7 met
+CHECKS_RUN: none run by me (per brief); CI 46682975071 (shards 2, 3, 4 partial) and 46731458985 (shards 1, 2, 4 incl. all 4 VideoTapUITests); shard 3 and ipa had no runner in round 2
+UNVERIFIED: shard 3 and the ipa on 5e9f116 (never got a runner; shard 3 passed on identical app code, release.yml builds its own IPA). Orchestrator's scope=all run before landing covers it. Real-device feel of tap-to-show.
+REVIEWED_AT: 5e9f116
+```

@@ -1275,3 +1275,9 @@
 - Left: CI (nothing compiled). only_testing: ClipDeckTests ClipDeckUITests/VideoTapUITests ClipDeckUITests/PlaybackOverlayUITests ClipDeckUITests/PlaybackOverlayTesterUITests ClipDeckUITests/PlayerLandscapeBehaviourUITests ClipDeckUITests/LookupModeUITests ClipDeckUITests/LookupModeTesterUITests ClipDeckUITests/MoveTextTesterUITests ClipDeckUITests/MoveTextUITests; then one scope=all
 - Files: ios/ClipDeck/Features/Player/PlayerView.swift, ios/ClipDeck/DesignSystem/Components.swift, ios/ClipDeckUITests/{VideoTapUITests.swift (new), PausePrecedenceUITests.swift (deleted), UITestSupport.swift, PlaybackOverlayUITests.swift, LookupModeUITests.swift, MoveTextTesterUITests.swift}, docs/DESIGN.md, CLAUDE.md
 - Gotchas: no design skill needed (behaviour revert); checkSkipsAndPlayPause again taps the overlay button inside the 3 s auto-hide window after a video tap
+
+## 2026-12-01 · loop-tester · T-055 · round 2
+- Done: Pass. All 4 VideoTapUITests green in 46731458985 shard 4; shards 1, 2 green; shard 3 green earlier (46682975071) on identical product code
+- Left: shard 3 and ipa had no runner on 5e9f116; the full scope=all run before landing should cover them
+- Files: .loop/tasks/T-055-tap-shows-overlay.md
+- Gotchas: round-2 change was test-only (landscape playback-start retry in VideoTapUITests.openPlaying)

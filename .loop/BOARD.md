@@ -3,7 +3,7 @@ Goal: a tap on the video shows the overlay and never pauses (fix for v0.7.0, rel
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
 |----|-------|------|------------|--------|-------|--------|
-| T-055 | A tap on the video shows the controls and never pauses; only the play button plays or pauses | frontend | — | todo | | |
+| T-055 | A tap on the video shows the controls and never pauses; only the play button plays or pauses | frontend | — | done | 2 | #74 |
 
 ## History (earlier goals)
 
