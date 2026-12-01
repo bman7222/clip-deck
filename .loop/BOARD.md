@@ -1,11 +1,17 @@
 # Board: clip-deck
+Goal: the centre play button is easier to hit and its play/pause icon swaps quickly · Branch: loop/overlay-button-feel · Updated: 2026-12-01
+
+| ID | Title | Lane | Depends on | Status | Round | Result |
+|----|-------|------|------------|--------|-------|--------|
+| T-056 | The centre play button is easier to hit, and its play/pause icon swaps quickly | frontend | — | todo | | |
+
+## History (earlier goals)
+
 Goal: a tap on the video shows the overlay and never pauses (fix for v0.7.0, release v0.7.1) · Branch: loop/tap-shows-overlay · Updated: 2026-12-01
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
 |----|-------|------|------------|--------|-------|--------|
 | T-055 | A tap on the video shows the controls and never pauses; only the play button plays or pauses | frontend | — | done | 2 | #74 |
-
-## History (earlier goals)
 
 Goal: polish movable objects and style menus, home tabs, Anki picture fix, card preview and edit on Sync · Branch: loop/polish-sync-cards · Updated: 2026-12-01
 

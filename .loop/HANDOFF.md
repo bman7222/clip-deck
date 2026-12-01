@@ -1281,3 +1281,9 @@
 - Left: shard 3 and ipa had no runner on 5e9f116; the full scope=all run before landing should cover them
 - Files: .loop/tasks/T-055-tap-shows-overlay.md
 - Gotchas: round-2 change was test-only (landscape playback-start retry in VideoTapUITests.openPlaying)
+
+## 2026-12-01 · loop-planner · T-056 · plan
+- Done: planned T-056 (goal overlay-button-feel, frontend): centre overlay play button gets an 88 x 68 pt capsule touch area around its unchanged 52 pt circle; play/pause glyph swap 120-200 ms (overlay and bar), Reduce Motion fade-only; tap-shows-overlay moved to board History
+- Left: GitHub issue not created (per orchestrator); swap timing is checked from the xcresult recording and on Brent's iPhone, not by XCUITest
+- Files: .loop/BOARD.md, .loop/tasks/T-056-overlay-button-feel.md
+- Gotchas: touch area is 68 pt tall to match SubtitlePlacement.overlayBand (line never under it); size asserts in PlaybackOverlayUITests/PlaybackOverlayTesterUITests and SubtitleAvoidOverlayUITests' frame-overlap helper must change with the larger button frame
