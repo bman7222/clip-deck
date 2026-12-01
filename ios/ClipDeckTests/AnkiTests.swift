@@ -84,17 +84,29 @@ final class FailingURLProtocol: URLProtocol {
 @MainActor
 final class FakeAnki: AnkiTransport {
     var storedMedia: [String] = []
+    var storedData: [String: Data] = [:]
     var addedNotes: [[String: String]] = []
+    var addedModels: [String] = []
+    /// Fields of every note type; the default mapping's fields.
+    var noteFieldNames = ["Sentence", "Expression", "MainDefinition", "SentenceAudio", "Picture", "MiscInfo"]
+    var fieldNamesAsked: [String] = []
     /// Errors to throw from addNote, in order (nil = succeed).
     var addNoteErrors: [AnkiError?] = []
 
     func version() async throws -> Int { 6 }
     func deckNames() async throws -> [String] { ["Mining"] }
     func modelNames() async throws -> [String] { ["Lapis"] }
-    func modelFieldNames(_ modelName: String) async throws -> [String] { ["Sentence", "SentenceAudio", "Picture"] }
-    func storeMediaFile(name: String, data: Data) async throws { storedMedia.append(name) }
+    func modelFieldNames(_ modelName: String) async throws -> [String] {
+        fieldNamesAsked.append(modelName)
+        return noteFieldNames
+    }
+    func storeMediaFile(name: String, data: Data) async throws {
+        storedMedia.append(name)
+        storedData[name] = data
+    }
     func addNote(deck: String, model: String, fields: [String: String], tags: [String]) async throws -> Int64 {
         if !addNoteErrors.isEmpty, let error = addNoteErrors.removeFirst() { throw error }
+        addedModels.append(model)
         addedNotes.append(fields)
         return Int64(1_000 + addedNotes.count)
     }
@@ -116,14 +128,16 @@ struct CardSyncerTests {
         settings.noteType = "Lapis"
     }
 
-    func makeCard(sentence: String, withAudio: Bool = true) throws -> PendingCard {
+    /// `image`: nil = no screenshot name on the card, false = named but not on disk, true = a jpg on disk.
+    func makeCard(sentence: String, withAudio: Bool = true, image: Bool? = nil) throws -> PendingCard {
         let id = UUID()
         let audio = CardMediaNames.audio(for: id)
         if withAudio { try Data([1, 2, 3]).write(to: mediaFolder.appending(path: audio)) }
+        if image == true { try Data([0xFF, 0xD8, 0xFF]).write(to: mediaFolder.appending(path: CardMediaNames.image(for: id))) }
         let card = PendingCard(
             id: id, showName: "Show", episodeTitle: "Ep 1", startMs: 0, endMs: 1_000,
             fields: [CardField.sentence.rawValue: sentence, CardField.source.rawValue: "Show Ep 1 (0:00.0)"],
-            audioFileName: audio, imageFileName: nil
+            audioFileName: audio, imageFileName: image == nil ? nil : CardMediaNames.image(for: id)
         )
         container.mainContext.insert(card)
         return card
@@ -134,7 +148,8 @@ struct CardSyncerTests {
         let card = try makeCard(sentence: "A < B\n二行目")
         let summary = await CardSyncer(transport: anki, settings: settings, mediaFolder: mediaFolder).sync([card])
 
-        #expect(summary == SyncSummary(added: 1))
+        #expect(summary == SyncSummary(added: 1, withoutScreenshot: 1))
+        #expect(summary.message == "1 added to Anki (1 without a screenshot).")
         #expect(card.status == .synced)
         #expect(card.ankiNoteId == 1_001)
         #expect(anki.storedMedia == [card.audioFileName!])
@@ -160,6 +175,7 @@ struct CardSyncerTests {
         let again = await syncer.sync([first, second])
         #expect(again == SyncSummary())
         #expect(anki.addedNotes.count == 1)
+        #expect(anki.fieldNamesAsked.count == 1) // nothing queued: Anki isn't asked
     }
 
     @Test func unreachableStopsAndKeepsCardsQueued() async throws {
@@ -197,6 +213,102 @@ struct CardSyncerTests {
         _ = await CardSyncer(transport: anki, settings: settings, mediaFolder: mediaFolder).sync([card])
         #expect(card.status == .synced)
         #expect(anki.addedNotes.first?["SentenceAudio"] == nil)
+    }
+
+    // MARK: Screenshot into Picture (T-051)
+
+    var sentenceMining: AnkiSettings {
+        var mining = settings
+        mining.noteType = "sentence mining 1"
+        return mining
+    }
+
+    @Test func screenshotLandsInPicture() async throws {
+        let anki = FakeAnki()
+        let card = try makeCard(sentence: "画像", image: true)
+        let summary = await CardSyncer(transport: anki, settings: sentenceMining, mediaFolder: mediaFolder).sync([card])
+
+        let image = "clipdeck_\(card.id.uuidString.lowercased()).jpg"
+        #expect(summary == SyncSummary(added: 1))
+        #expect(summary.message == "1 added to Anki.")
+        #expect(anki.fieldNamesAsked == ["sentence mining 1"])
+        #expect(anki.addedModels == ["sentence mining 1"])
+        #expect(anki.storedMedia == [card.audioFileName!, image])
+        #expect(anki.storedData[image] == Data([0xFF, 0xD8, 0xFF]))
+        #expect(anki.addedNotes.first?["Picture"] == "<img src=\"\(image)\">")
+    }
+
+    /// The real path: `CardDraft.recordMedia` on a real video, the card built as `CardEditorView.save` builds it, then sync.
+    /// 5.0-8.0 s runs past the end of the 6 s video, so the screenshot time (6.5 s) has no frame within 100 ms.
+    @Test(arguments: [(2_000, 4_000), (5_000, 8_000)])
+    func recordedScreenshotReachesPicture(startMs: Int, endMs: Int) async throws {
+        let root = mediaFolder.appending(path: "store")
+        let store = FileStore(documentsURL: root.appending(path: "Documents"), libraryURL: root.appending(path: "Library"))
+        let video = root.appending(path: "sample.mp4")
+        try await TestMediaFactory.makeVideo(at: video, seconds: 6)
+        let id = UUID()
+        let hasImage = try await CardDraft.recordMedia(
+            id: id, videoURL: video, range: ClipRange(startMs: startMs, endMs: endMs), extractor: ClipExtractor(), store: store)
+        #expect(hasImage)
+
+        let card = PendingCard(
+            id: id, showName: "Show", episodeTitle: "Ep 1", startMs: startMs, endMs: endMs,
+            fields: [CardField.sentence.rawValue: "これはテストです。"],
+            audioFileName: CardMediaNames.audio(for: id),
+            imageFileName: hasImage ? CardMediaNames.image(for: id) : nil
+        )
+        container.mainContext.insert(card)
+        let anki = FakeAnki()
+        let summary = await CardSyncer(transport: anki, settings: sentenceMining, mediaFolder: store.cardMediaFolder).sync([card])
+
+        let image = CardMediaNames.image(for: id)
+        #expect(summary == SyncSummary(added: 1))
+        #expect(anki.addedNotes.first?["Picture"] == "<img src=\"\(image)\">")
+        #expect((anki.storedData[image]?.count ?? 0) > 0)
+    }
+
+    @Test func missingNoteFieldStopsBeforeAnyCard() async throws {
+        let anki = FakeAnki()
+        anki.noteFieldNames = ["Sentence", "Expression", "MainDefinition", "SentenceAudio", "Image", "MiscInfo"]
+        let cards = [try makeCard(sentence: "one", image: true), try makeCard(sentence: "two")]
+        let summary = await CardSyncer(transport: anki, settings: sentenceMining, mediaFolder: mediaFolder).sync(cards)
+
+        #expect(summary.message == "\"sentence mining 1\" has no field \"Picture\" (Screenshot). Choose its field in Anki settings.")
+        #expect(cards.allSatisfy { $0.status == .pending })
+        #expect(anki.storedMedia.isEmpty)
+        #expect(anki.addedNotes.isEmpty)
+    }
+
+    @Test func noteFieldsMatchTrimmedAndCaseInsensitiveInTheNoteTypesSpelling() async throws {
+        let anki = FakeAnki()
+        anki.noteFieldNames = ["sentence", "Expression", "MainDefinition", "SentenceAudio", " picture", "MiscInfo"]
+        let card = try makeCard(sentence: "one", image: true)
+        _ = await CardSyncer(transport: anki, settings: sentenceMining, mediaFolder: mediaFolder).sync([card])
+
+        let fields = try #require(anki.addedNotes.first)
+        #expect(fields["sentence"] == "one")
+        #expect(fields[" picture"] == "<img src=\"\(card.imageFileName!)\">")
+        #expect(fields["Picture"] == nil)
+    }
+
+    @Test func unmappedScreenshotNeedsNoFieldAndIsNotCounted() async throws {
+        let anki = FakeAnki()
+        anki.noteFieldNames = ["Sentence", "Expression", "MainDefinition", "SentenceAudio", "MiscInfo"]
+        var noScreenshot = sentenceMining
+        noScreenshot.fieldMap[CardField.image.rawValue] = ""
+        let summary = await CardSyncer(transport: anki, settings: noScreenshot, mediaFolder: mediaFolder).sync([try makeCard(sentence: "one")])
+        #expect(summary == SyncSummary(added: 1))
+    }
+
+    @Test func goneScreenshotStillSyncsAndIsCounted() async throws {
+        let anki = FakeAnki()
+        let card = try makeCard(sentence: "one", image: false)
+        let summary = await CardSyncer(transport: anki, settings: sentenceMining, mediaFolder: mediaFolder).sync([card])
+
+        #expect(card.status == .synced)
+        #expect(summary.message == "1 added to Anki (1 without a screenshot).")
+        #expect(anki.storedMedia == [card.audioFileName!])
+        #expect(anki.addedNotes.first?["Picture"] == nil)
     }
 
     @Test func settingsPersistAcrossStores() throws {

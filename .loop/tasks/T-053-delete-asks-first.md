@@ -3,8 +3,8 @@ id: T-053
 title: "Deleting a card on the Sync screen asks \"Are you sure?\" first"
 lane: frontend
 depends_on: [T-052]
-status: todo
-round: 0
+status: review
+round: 1
 base_sha:
 issue: 61
 spec:
@@ -40,3 +40,10 @@ A mined card (its clip and screenshot) can't be made again without going back to
 - Undo after deleting.
 - Deleting synced cards, or notes in Anki.
 - The "Already synced cards" section (T-054).
+
+## Implementation notes (round 1)
+- Changed: `Features/Sync/SyncView.swift` (row trash button, one `deleteConfirmation` modifier, swipe without full swipe, delete refuses synced, animated removal, delete-after-preview-closes), `Features/Sync/CardPreviewView.swift` (Delete card button, `onDelete`), `DesignSystem/Components.swift` (`DeckIconButtonStyle.isDestructive`), `ClipDeckUITests/SyncDeleteConfirmUITests.swift`, `docs/DESIGN.md`. Delete code stays one place (`delete(_:)`), so T-054 can add a synced section without touching it.
+- Checked: read the Swift by eye, quote counts; nothing compiled (Windows). CI only.
+- Skills invoked: impeccable (Operate mode: precision, reuse existing tokens/styles, no new look); animate (delete is occasional: row removal 0.25 s ease-out, press shrink from existing styles, nothing else animated); emil-design-eng (press shrink, origin-aware prompt, fast ease-out); gestures (swipe must not full-swipe delete, so it always asks); apple-design (destructive confirmation only for an irreversible action; Danger glyph, trash metaphor); taste-skill:design-taste-frontend (read; it targets marketing sites, nothing applied); mobbin:redesign-screen (invoked; Mobbin search returned "requires a paid plan", so Mobbin was not used further).
+- 16 rules: 1 concentric pass (no new nested radii; button uses the existing chip); 2 alpha borders pass (existing hairline); 3 oklch n/a (no new colours, tokens only); 4 icon stroke pass (bold 18 pt glyph matches bold label); 5 fade n/a; 6 icon blur partial (not added: trash is never swapped); 7 dark depth pass (existing tokens); 8 dvh n/a; 9 multiply n/a; 10 tabular n/a (no new numbers); 11 layered shadows n/a; 12 balance n/a; 13 prompt grows from trigger pass (dialog attached to the trash button; iOS decides the final look on iPhone); 14 ease pass (0.25 s ease-out removal); 15 press shrink pass (DeckIconButtonStyle 0.92, DeckPressStyle 0.98); 16 hit areas pass (44 pt icon, 48 pt preview button).
+- Tester: confirmationDialog on iPhone may show as a bottom sheet; check the Delete and Cancel buttons are findable by identifier (`sync.delete.confirm`); swipe-then-Delete path is untested by UI test; a preview delete removes the card only after the sheet closes.

@@ -36,7 +36,7 @@ enum LookupPopupState: Equatable {
 
 /// The dictionary popup over the player: a native top row (the move handle, Use for a card when a handler is given,
 /// and ✕) over one scrolling web view that shows every entry. Where it sits and its size are the host's job
-/// (`LookupPopupLayer`); with a `mover` the handle and the four 16 pt edge zones drag it.
+/// (`LookupPopupLayer`); with a `mover` the handle and the four 16 pt edge zones drag it, and a "Hold to move" footer says so.
 struct LookupPopupView: View {
     let state: LookupPopupState
     /// The spoken name of the popup.
@@ -44,10 +44,19 @@ struct LookupPopupView: View {
     let onClose: () -> Void
     var onUseForCard: (() -> Void)?
     var mover: Mover?
-    /// True while the popup is being moved (by the handle or a long press on the body): the Move-Text look, a blue border and arrows.
-    var isMoving = false
+    /// Where a move is, nil when idle. The held look is the shared movable look (docs/DESIGN.md "Movable objects").
+    var move: MovePhase?
     /// The edge being resized, which lights its grip.
     var activeEdge: PopupGeometry.Edge?
+
+    nonisolated enum MovePhase: Equatable {
+        /// A body hold still counting down to the lift: the anticipation cue (a slight shrink, the border turning accent).
+        case anticipating
+        /// The finger is down on the handle and hasn't moved yet: the pressed look.
+        case pressed
+        /// The popup follows the finger.
+        case lifted
+    }
 
     struct Mover {
         let gesture: (PopupGeometry.Drag) -> AnyGesture<DragGesture.Value>
@@ -66,6 +75,17 @@ struct LookupPopupView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// How many times the move indicator has shown. Only UI tests read it (`lookup.popup.moveCount`): they can't query mid-gesture.
     @State private var indicatorCount = 0
+
+    private var held: Bool { move == .pressed || move == .lifted }
+
+    /// The hold counts down in linear time, the lift springs like the movable look, and a scroll or release lets go fast.
+    private var holdMotion: Animation {
+        switch move {
+        case .anticipating?: .linear(duration: 0.3)
+        case .lifted?: reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.18, bounce: 0.3)
+        default: .easeOut(duration: 0.15)
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -87,22 +107,32 @@ struct LookupPopupView: View {
             .padding([.top, .horizontal], Spacing.xs)
             // Under the buttons, so the top zone takes only the touches the row's buttons leave.
             .background(alignment: .top) { edgeZone(.top) }
-            holdable(content).overlay { edgeZones }
+            holdable(VStack(spacing: 0) {
+                content
+                if mover != nil { moveHint }
+            })
+            .overlay { edgeZones }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+        .background { panel }
         .overlay { grips }
         .overlay {
-            RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
-                .strokeBorder(isMoving ? Theme.accent : Theme.inkSoft.opacity(0.3), lineWidth: isMoving ? (reduceMotion ? 3 : 2) : 1)
-                .allowsHitTesting(false)
+            let shape = RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+            ZStack {
+                shape.strokeBorder(Theme.inkSoft.opacity(0.3), lineWidth: 1)
+                // The anticipation cue's border; once held, the movable look's own frame covers it.
+                shape.strokeBorder(Theme.accent, lineWidth: 2).opacity(move == .anticipating ? 1 : 0)
+            }
+            .allowsHitTesting(false)
         }
-        .overlay { if isMoving { moveArrows } }
         .overlay(alignment: .topLeading) { testProbe }
-        .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
-        .scaleEffect(isMoving && !reduceMotion ? 1.02 : 1)
-        .animation(.easeOut(duration: 0.18), value: isMoving)
-        .onChange(of: isMoving) { if isMoving { indicatorCount += 1 } }
+        // Anticipation: the popup gives a little before it lifts (time passing, so linear over the 0.3 s hold).
+        .scaleEffect(move == .anticipating && !reduceMotion ? 0.97 : 1)
+        .animation(holdMotion, value: move)
+        .movableLook(
+            isPressed: held, isLifted: move == .lifted, cornerRadius: Radius.panel, showsIdle: false, gripsInside: true,
+            gripsIdentifier: "lookup.popup.moveIndicator")
+        .onChange(of: held) { if held { indicatorCount += 1 } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
         .accessibilityIdentifier("lookup.popup")
@@ -114,27 +144,31 @@ struct LookupPopupView: View {
         if let mover { content.simultaneousGesture(mover.hold) } else { content }
     }
 
-    /// The Move-Text arrows, one on each edge's middle and inside the border so a popup at the screen's edge still shows them.
-    private var moveArrows: some View {
-        Color.clear
-            .overlay(alignment: .top) { arrow("arrow.up") }
-            .overlay(alignment: .bottom) { arrow("arrow.down") }
-            .overlay(alignment: .leading) { arrow("arrow.left") }
-            .overlay(alignment: .trailing) { arrow("arrow.right") }
-            .padding(Spacing.s)
-            .allowsHitTesting(false)
-            .transition(.opacity)
-            .accessibilityHidden(!Self.exposesProbes)
-            .accessibilityElement(children: .ignore)
-            .accessibilityIdentifier("lookup.popup.moveIndicator")
+    /// The card with three faint layered shadows. On the shape only, so the web view is never drawn offscreen for a shadow.
+    private var panel: some View {
+        RoundedRectangle(cornerRadius: Radius.panel, style: .continuous)
+            .fill(Theme.panel)
+            .shadow(color: .black.opacity(0.10), radius: 1, y: 1)
+            .shadow(color: .black.opacity(0.10), radius: 4, y: 2)
+            .shadow(color: .black.opacity(0.12), radius: 12, y: 6)
     }
 
-    private func arrow(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.system(size: 12, weight: .heavy))
-            .foregroundStyle(Theme.accent)
-            .frame(width: 24, height: 24)
-            .background(Theme.panel.opacity(0.9), in: Circle())
+    /// Always shown while the popup can move (Brent, 2026-11-30). It sits under the definition, so it never covers it, and
+    /// above the bottom edge's 16 pt resize zone, so holding the hint moves the popup. VoiceOver uses the handle's actions instead.
+    private var moveHint: some View {
+        Label("Hold to move", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+            .font(.deckCaption)
+            .foregroundStyle(Theme.inkSoft)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(maxWidth: .infinity)
+            .padding(.top, Spacing.xs)
+            .padding(.bottom, Self.edgeZoneSize)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Hold to move")
+            .accessibilityIdentifier("lookup.popup.moveHint")
+            .accessibilityHidden(!Self.exposesProbes)
     }
 
     /// A short capsule centred on each draggable edge, 6 pt in, so the border says "grab here". The one being resized
@@ -148,7 +182,7 @@ struct LookupPopupView: View {
                 grip(.bottom).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
             }
             .padding(6)
-            .opacity(isMoving ? 0 : 1)
+            .opacity(held ? 0 : 1)
             .animation(.easeOut(duration: 0.16), value: activeEdge)
             .allowsHitTesting(false)
             .accessibilityHidden(!Self.exposesProbes)
@@ -192,7 +226,9 @@ struct LookupPopupView: View {
             .font(.system(size: 18, weight: .bold, design: .rounded))
             .foregroundStyle(Theme.ink)
             .frame(width: 44, height: 44)
-            .background(isMoving ? Theme.accent.opacity(0.25) : Theme.shell, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+            .background(held ? Theme.accent.opacity(0.25) : Theme.shell, in: RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
+            // A press is a shrink: the handle gives under the finger, then the popup lifts once it moves.
+            .scaleEffect(move == .pressed && !reduceMotion ? 0.92 : 1)
             .contentShape(Rectangle())
             .gesture(mover.gesture(.move))
             .accessibilityElement(children: .ignore)
@@ -232,8 +268,16 @@ struct LookupPopupView: View {
         case .loading:
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         case .entries(let result):
-            LookupWebView(html: LookupPage.html(result, palette: palette))
+            // It doesn't scroll while the popup is lifted, so the text stays put under the finger that moves it.
+            LookupWebView(html: LookupPage.html(result, palette: palette), scrolls: move != .lifted)
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Radius.panel, bottomTrailingRadius: Radius.panel))
+                // Fade, don't cut: the text fades out where it meets the hint, which says there is more to scroll.
+                .mask {
+                    VStack(spacing: 0) {
+                        Color.black
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: Spacing.m)
+                    }
+                }
         case .noEntries(let text):
             message("No entries for \(text)", detail: nil)
         case .noDictionaries:
@@ -287,6 +331,7 @@ struct LookupPopupView: View {
 /// Content-Security-Policy allows inline styles only, and every navigation but the first inline load (about:blank) is cancelled.
 struct LookupWebView: UIViewRepresentable {
     let html: String
+    var scrolls = true
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -305,6 +350,7 @@ struct LookupWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: WKWebView, context: Context) {
+        view.scrollView.isScrollEnabled = scrolls
         guard context.coordinator.loaded != html else { return }
         context.coordinator.loaded = html
         view.loadHTMLString(html, baseURL: nil)

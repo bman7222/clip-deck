@@ -22,7 +22,8 @@ final class LookupModeTesterUITests: XCTestCase {
 
     @MainActor
     func testMakeACardRecordingKeepsThePopup() throws {
-        let app = openOnLine()
+        // The 23 s line: the 6 s sample's line records in about 2 s, which a slow runner's 10 s wait missed (CI #201).
+        let app = openOnLine(longLine: true)
         tapGenki(app)
         let makeCard = app.buttons["player.makeCard"]
         XCTAssertTrue(makeCard.waitForExistence(timeout: 10) && makeCard.isHittable, "Make a Card is reachable with the popup open")
@@ -38,9 +39,10 @@ final class LookupModeTesterUITests: XCTestCase {
 
     /// Portrait player with Lookup Mode on and 元気ですか on the video, paused.
     @MainActor
-    private func openOnLine() -> XCUIApplication {
+    private func openOnLine(longLine: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-uiTesting", "-uiTestingDictionary"]
+        if longLine { app.launchArguments += ["-uiTestingSampleSeconds", "30", "-uiTestingLongLine"] }
         app.launchEnvironment["CLIPDECK_FIXTURES"] = ProcessInfo.processInfo.environment["CLIPDECK_FIXTURES"] ?? ""
         UITestSupport.launchAndOpenSampleEpisode(app)
 
@@ -76,11 +78,17 @@ final class LookupModeTesterUITests: XCTestCase {
         let app = openOnLine()
         if tapFirst { tapGenki(app) }
         let line = app.textViews["player.subtitle"]
-        line.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).press(forDuration: 1.2)
         let copy = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Copy")).firstMatch
         let lookUp = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Look Up")).firstMatch
-        let shown = copy.waitForExistence(timeout: 10)
         let popup = UITestSupport.lookupPopup(app)
+        // A main-thread stall on a loaded runner delivers the press's touch-down and touch-up together, so the app sees a
+        // tap: a tap lookup of か and no selection (CI #202). Close that popup and hold again, once.
+        var shown = false
+        for attempt in 0..<2 where !shown {
+            if attempt > 0, app.buttons["lookup.popup.close"].exists { app.buttons["lookup.popup.close"].tap() }
+            line.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).press(forDuration: 1.2)
+            shown = copy.waitForExistence(timeout: attempt == 0 ? 6 : 10)
+        }
         UITestSupport.attachText("popup \(String(describing: popup.value))\n\n\(app.debugDescription)",
                                  name: tapFirst ? "lookup-mode-editmenu-after-tap-tree" : "lookup-mode-editmenu-tree", to: self)
         UITestSupport.attachScreenshot(app, name: tapFirst ? "lookup-mode-editmenu-after-tap" : "lookup-mode-editmenu", to: self)

@@ -1204,11 +1204,23 @@
 - Files: ios/ClipDeck/DesignSystem/Movable.swift, Features/Player/{MoveTextMenu,PlayerView}.swift, ClipDeckTests/MovableTouchTests.swift, ClipDeckUITests/MoveTextPressUITests.swift, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); T-047 should track the popup body move with MovableTouch from a min-0 drag's startLocation, not from the sequenced drag (main CI #171 lost 7.7 of 40 pt)
 
+## 2026-11-30 12:27 · loop-frontend · T-047 · round 1 (opus)
+- Done: popup uses the shared movable look (`showsIdle: false`, `gripsInside: true`, new options in Movable.swift); body hold is 1:1 from the press point (long press only marks the lift, a simultaneous min-0 drag gives the move); 0.3 s anticipation cue; always-on "Hold to move" footer `lookup.popup.moveHint`; DESIGN.md updated
+- Left: CI (nothing compiled). Classes: ClipDeckTests, UI LookupPopupHintUITests (new, shard 4), LookupPopupEdgesUITests (tolerance now 4 pt), LookupPopupMoveResizeUITests, LookupPopupUITests, LookupPopupTopBarUITests, LookupInEditorUITests, and the MoveText* classes (Movable.swift changed)
+- Files: ios/ClipDeck/DesignSystem/Movable.swift, Features/Lookup/{LookupPopup,LookupPopupLayer}.swift, ClipDeckUITests/{LookupPopupHintUITests,LookupPopupEdgesUITests}.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); hint hidden from VoiceOver; web view stops scrolling while the popup is lifted
+
 ## 2026-11-30 · loop-frontend · T-052 · round 1 (sonnet)
 - Done: tapping a Sync row opens a Clip Deck-styled card preview (`sync.preview`) with each part under its Anki field; pencil (`sync.card.edit`) edits cards not yet in Anki; `PendingCard.applyEdit` (trim, drop empty, failed/duplicate back to waiting, synced refused); synced cards read-only
 - Left: CI (nothing compiled): ClipDeckTests (CardEditTests) + UI SyncCardPreviewUITests, MiningFlowUITests; preview screenshot for review
 - Files: ios/ClipDeck/Features/Sync/{CardPreviewView,SyncView}.swift, ios/ClipDeck/Models/Models.swift, ios/ClipDeckTests/CardEditTests.swift, ios/ClipDeckUITests/SyncCardPreviewUITests.swift, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); `CardStatus.icon/tint/label` are now shared for T-054; pencil disabled during a sync; no UI test for the synced read-only state until T-054's seed flag
+
+## 2026-11-30 · loop-frontend · T-053 · round 1 (sonnet)
+- Done: trash button (`sync.card.delete`) on unsynced rows and Delete card in the preview; row, swipe (no full swipe) and preview all ask "Delete this card?" (`sync.delete.confirm`); media removed by `delete(_:)`
+- Left: CI run (nothing compiled). Classes: ClipDeckTests, UI SyncDeleteConfirmUITests (new), SyncCardPreviewUITests, MiningFlowUITests
+- Files: ios/ClipDeck/Features/Sync/{SyncView,CardPreviewView}.swift, DesignSystem/Components.swift, ClipDeckUITests/SyncDeleteConfirmUITests.swift, docs/DESIGN.md
+- Gotchas: Mobbin needs a paid plan (not used); `View.deleteConfirmation` is reusable for T-054; preview delete runs after the sheet closes (onDismiss)
 
 ## 2026-11-30 · loop-frontend · T-050 · round 1
 - Done: Shows / Subtitles switch is now `DeckSegmentedControl` (compact, leading, sliding spring pill, press shrink and highlight, stacks at accessibility sizes); ids library.tabs, library.tab.shows, library.tab.subtitles
@@ -1227,3 +1239,21 @@
 - Left: CI (nothing compiled). Classes: ClipDeckTests, UI SubtitleStyleCardMoreUITests (new, shard 4), SubtitleStyleCardUITests, SubtitleStyleCardTesterUITests, SubtitleStyleSheetTesterUITests, SubtitleStepperFeedbackUITests, SubtitleWeightOutlineUITests
 - Files: ios/ClipDeck/Features/Player/SubtitleStyleCard.swift, SubtitleStyleSheet.swift, ClipDeckUITests/SubtitleStyleCardMoreUITests.swift, docs/DESIGN.md
 - Gotchas: Mobbin needs a paid plan (not used); sheet refactor (StyleValueText, OutlineSwatchButton) is behaviour-neutral but unverified until CI
+
+## 2026-11-30 06:20 · loop-backend · T-051 · round 1
+- Done: sync checks the note type's fields once and stops naming a missing mapped field; the summary counts cards "without a screenshot"; the screenshot retries at any tolerance, clamped inside the video
+- Root cause: three silent-drop paths traced (recordMedia swallow, uploadMedia skip, unchecked field names); which one hits Brent's phone is unproven until his next real sync
+- Files: ios/ClipDeck/Services/Anki/CardSyncer.swift, Services/Media/ClipExtractor.swift, ClipDeckTests/AnkiTests.swift, docs/ARCHITECTURE.md
+- Gotchas: nothing compiled locally; noteFields now takes resolved `targets`; T-052 can call `CardSyncer.targets(settings:noteFieldNames:)` for its field check
+
+## 2026-11-30 · loop-frontend · T-047 · round 2 (opus)
+- Done: a still body hold no longer leaves the popup lifted. The sequenced drag never ended without movement; now a long press `onEnded` sets `@State bodyLifted`, cleared on every touch end or cancel
+- Left: CI for LookupPopupHintUITests, LookupPopupEdgesUITests, LookupPopupMoveResizeUITests (shard 3 now)
+- Files: ios/ClipDeck/Features/Lookup/LookupPopupLayer.swift
+- Gotchas: never put "lifted" in a GestureState fed by a drag sequenced after a long press: it doesn't reset when the finger lifts without moving
+
+## 2026-11-30 · loop-frontend · T-047 · round 3 (opus)
+- Done: body hold is one min-0 DragGesture timed in its own gesture state (0.3 s from `began`, a `.task` timer redraw for a still finger); the save is in onChange(of: live) when it resets; no LongPressGesture
+- Left: CI for LookupPopupEdgesUITests, LookupPopupHintUITests, LookupPopupMoveResizeUITests, LookupPopupUITests
+- Files: ios/ClipDeck/Features/Lookup/LookupPopupLayer.swift, docs/DESIGN.md
+- Gotchas: LongPressGesture composed with a drag left the gesture state stuck (sequenced: still hold; simultaneous: hold+drag); a cancelled body hold now counts as a release
