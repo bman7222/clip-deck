@@ -86,7 +86,11 @@ struct MovableLook: ViewModifier {
             shape.strokeBorder(Theme.accent, lineWidth: 2)
             // A crossfade to the thicker stroke: a line width doesn't animate.
             shape.strokeBorder(Theme.accent, lineWidth: 3).opacity(held ? 1 : 0)
-            grips(reach: reach)
+            // Built only while they can show: a faded-out grip view stays in the accessibility tree, so a held look that
+            // had already gone still read as there (T-047 CI #194-#196).
+            if showsIdle || held {
+                grips(reach: reach).transition(.opacity)
+            }
         }
         .opacity(showsIdle || held ? 1 : 0)
         .animation(motion, value: held)
@@ -105,7 +109,6 @@ struct MovableLook: ViewModifier {
             .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0.2), value: gripsIn)
             .accessibilityElement(children: .ignore)
             .accessibilityIdentifier(gripsIdentifier)
-            .accessibilityHidden(!showsIdle && !held)
     }
 
     /// An accent disc, so the arrow reads on bright and dark video alike; layered faint shadows lift it off the frame.
