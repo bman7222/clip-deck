@@ -1105,16 +1105,30 @@ private struct RecordingBadge: View {
 /// The sizes of the centred overlay's buttons, in points. The one place they are written: `PlaybackOverlay` draws
 /// with them and `SubtitlePlacement.overlayBand` takes its band from them. Change the play button here.
 nonisolated enum PlaybackOverlayMetrics {
+    /// Settings > Touch areas stores the three touch sizes in the standard defaults under these keys; the overlay reads
+    /// them live and falls back to the defaults below. Cleared on every `-uiTesting` launch.
+    static let playHitWidthKey = "overlay.playHitWidth"
+    static let playHitHeightKey = "overlay.playHitHeight"
+    static let skipHitSizeKey = "overlay.skipHitSize"
+    /// Slider ranges (step 2) for those three sizes.
+    static let playHitWidthRange: ClosedRange<Double> = 52...120
+    static let playHitHeightRange: ClosedRange<Double> = 52...110
+    static let skipHitSizeRange: ClosedRange<Double> = 44...110
+
     /// The drawn circle of the centre play/pause button.
     static let playDiameter: CGFloat = 52
     /// The size of the play/pause glyph inside that circle.
     static let playGlyph: CGFloat = 24
-    /// The width of the play button's touch area, a capsule centred on the circle. It must stay clear of the skips' touch areas.
-    static let playHitWidth: CGFloat = 88
-    /// The height of that touch area. Keep it within `playDiameter + 2 * SubtitlePlacement.overlayPadding`, the band the subtitle line avoids.
-    static let playHitHeight: CGFloat = 68
-    /// The drawn circle of the back 5 s and forward 5 s buttons (their touch area is the same size).
+    /// The default width of the play button's touch area, a capsule centred on the circle. The skips' centres sit 25 % of the video's width
+    /// from it (93.75 pt on a 375 pt video), so `playHitWidth / 2 + skipHitSize / 2` must stay under that or the areas overlap.
+    static let playHitWidth: CGFloat = 96
+    /// The default height of that touch area. It may reach past `SubtitlePlacement.overlayBand` (the subtitle line keeps out of the band,
+    /// not out of the touch areas): the overlay is drawn above the line, so a tap in the overlap hits the button.
+    static let playHitHeight: CGFloat = 88
+    /// The drawn circle of the back 5 s and forward 5 s buttons.
     static let skipDiameter: CGFloat = 44
+    /// The default touch area of each skip button, a capsule (a circle at 1:1) centred on its circle. Keep it inside the video at 375 pt wide.
+    static let skipHitSize: CGFloat = 88
     /// The size of the skip glyphs.
     static let skipGlyph: CGFloat = 20
 }
@@ -1125,12 +1139,18 @@ private struct PlaybackOverlay: View {
     let model: PlayerModel
     /// Restarts the auto-hide countdown (a skip or a play/pause tap).
     let onInteract: () -> Void
+    // The touch sizes, live from Settings > Touch areas. Large values can overlap: the later button below wins.
+    @AppStorage(PlaybackOverlayMetrics.playHitWidthKey) private var playHitWidth: Double = Double(PlaybackOverlayMetrics.playHitWidth)
+    @AppStorage(PlaybackOverlayMetrics.playHitHeightKey) private var playHitHeight: Double = Double(PlaybackOverlayMetrics.playHitHeight)
+    @AppStorage(PlaybackOverlayMetrics.skipHitSizeKey) private var skipHitSize: Double = Double(PlaybackOverlayMetrics.skipHitSize)
 
     var body: some View {
         GeometryReader { proxy in
             ZStack {
                 Button { model.skip(byMs: -5_000); onInteract() } label: { Image(systemName: "gobackward.5") }
-                    .buttonStyle(OverlayButtonStyle(diameter: PlaybackOverlayMetrics.skipDiameter, glyphSize: PlaybackOverlayMetrics.skipGlyph))
+                    .buttonStyle(OverlayButtonStyle(
+                        diameter: PlaybackOverlayMetrics.skipDiameter, glyphSize: PlaybackOverlayMetrics.skipGlyph,
+                        hitSize: CGSize(width: CGFloat(skipHitSize), height: CGFloat(skipHitSize))))
                     .accessibilityLabel("Back 5 seconds")
                     .accessibilityIdentifier("player.overlay.back5")
                     .position(x: proxy.size.width * 0.25, y: proxy.size.height / 2)
@@ -1139,13 +1159,15 @@ private struct PlaybackOverlay: View {
                 }
                 .buttonStyle(OverlayButtonStyle(
                     diameter: PlaybackOverlayMetrics.playDiameter, glyphSize: PlaybackOverlayMetrics.playGlyph,
-                    hitSize: CGSize(width: PlaybackOverlayMetrics.playHitWidth, height: PlaybackOverlayMetrics.playHitHeight)))
+                    hitSize: CGSize(width: CGFloat(playHitWidth), height: CGFloat(playHitHeight))))
                 .accessibilityLabel(model.isPlaying ? "Pause" : "Play")
                 .accessibilityValue(model.isPlaying ? "Playing" : "Paused")
                 .accessibilityIdentifier("player.overlay.playPause")
                 .position(x: proxy.size.width * 0.5, y: proxy.size.height / 2)
                 Button { model.skip(byMs: 5_000); onInteract() } label: { Image(systemName: "goforward.5") }
-                    .buttonStyle(OverlayButtonStyle(diameter: PlaybackOverlayMetrics.skipDiameter, glyphSize: PlaybackOverlayMetrics.skipGlyph))
+                    .buttonStyle(OverlayButtonStyle(
+                        diameter: PlaybackOverlayMetrics.skipDiameter, glyphSize: PlaybackOverlayMetrics.skipGlyph,
+                        hitSize: CGSize(width: CGFloat(skipHitSize), height: CGFloat(skipHitSize))))
                     .accessibilityLabel("Forward 5 seconds")
                     .accessibilityIdentifier("player.overlay.forward5")
                     .position(x: proxy.size.width * 0.75, y: proxy.size.height / 2)

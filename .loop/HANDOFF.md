@@ -1296,3 +1296,14 @@
 
 ## T-056 round 3 · loop-tester
 Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed, sound. No findings. Brent to check swap feel, Reduce Motion and touch area on iPhone.
+
+## 2026-12-02 · loop-planner · T-057
+- Done: planned T-057 (play 88x68 -> 96x88, skips 44x44 -> 88x88 touch areas); the planner also drafted the code, test and DESIGN.md edits
+- Left: CI run (only_testing list in the task), then scope=all; nothing compiled
+- Gotchas: play 96 not 100 wide, since 100 overlaps the skip areas by 0.25 pt at 375 pt; the "+60 x between" test became "-60 y above"
+
+## 2026-12-02 02:56 · loop-frontend · T-057 · round 1
+- Done: play 96x88, skips 88x88 touch areas; Settings > Touch areas (3 sliders + Reset, @AppStorage `overlay.playHitWidth/playHitHeight/skipHitSize`, defaults in `PlaybackOverlayMetrics`), cleared on every -uiTesting launch; reviewed and fixed the planner's drafts
+- Left: CI (nothing compiled). only_testing: ClipDeckTests ClipDeckUITests/PlaybackOverlayUITests ClipDeckUITests/PlaybackOverlayTesterUITests ClipDeckUITests/SubtitleAvoidOverlayUITests ClipDeckUITests/VideoTapUITests ClipDeckUITests/TouchAreaSettingsUITests; then one scope=all
+- Files: ios/ClipDeck/Features/{Player/PlayerView,Settings/AnkiSettingsView}.swift, ios/ClipDeck/App/ClipDeckApp.swift, ios/ClipDeckUITests/{TouchAreaSettingsUITests (new),SubtitleAvoidOverlayUITests,PlaybackOverlayUITests,PlaybackOverlayTesterUITests}.swift, docs/DESIGN.md, CLAUDE.md
+- Gotchas: AppStorage is Double (CGFloat unsupported); slider adjust to 1.0 may not land exactly on 120, test allows >= 118

@@ -87,7 +87,7 @@ nonisolated enum SubtitlePlacement {
     /// The band the line avoids while the centred playback overlay shows, local to the video. It comes from the
     /// overlay's layout rule (centres at 25 / 50 / 75 % of the width, vertically centred, the circle sizes of
     /// `PlaybackOverlayMetrics`), not from measured views: from back 5's left edge to forward 5's right edge, as tall
-    /// as the play circle, plus the padding. The play button's larger touch area is not part of it.
+    /// as the play circle, plus the padding. The buttons' larger touch areas are not part of it (the overlay is above the line, so the buttons win there).
     static func overlayBand(videoSize: CGSize) -> CGRect {
         let skip = PlaybackOverlayMetrics.skipDiameter
         let play = PlaybackOverlayMetrics.playDiameter

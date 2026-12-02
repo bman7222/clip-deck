@@ -272,8 +272,8 @@ final class PlaybackOverlayTesterUITests: XCTestCase {
         let videoFrame = video(app).frame
         var text = "state \(state)\nvideo \(videoFrame)"
         // Touch-area sizes; the source values are `PlaybackOverlayMetrics` in PlayerView.swift.
-        for (id, share, width, height) in [("player.overlay.back5", 0.25, 44.0, 44.0), ("player.overlay.playPause", 0.5, 88.0, 68.0),
-                                           ("player.overlay.forward5", 0.75, 44.0, 44.0)] as [(String, CGFloat, CGFloat, CGFloat)] {
+        for (id, share, width, height) in [("player.overlay.back5", 0.25, 88.0, 88.0), ("player.overlay.playPause", 0.5, 96.0, 88.0),
+                                           ("player.overlay.forward5", 0.75, 88.0, 88.0)] as [(String, CGFloat, CGFloat, CGFloat)] {
             let frame = app.buttons[id].frame
             text += "\n\(id) \(frame)"
             XCTAssertEqual(frame.midX, videoFrame.minX + videoFrame.width * share, accuracy: 2, "\(state): \(id) x")

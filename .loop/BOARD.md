@@ -1,11 +1,17 @@
 # Board: clip-deck
+Goal: bigger touch areas for the overlay's play and skip buttons · Branch: loop/bigger-touch-areas · Updated: 2026-12-02
+
+| ID | Title | Lane | Depends on | Status | Round | Result |
+|----|-------|------|------------|--------|-------|--------|
+| T-057 | The overlay's play and skip buttons answer in much bigger touch areas | frontend | — | todo | | |
+
+## History (earlier goals)
+
 Goal: the centre play button is easier to hit and its play/pause icon swaps quickly · Branch: loop/overlay-button-feel · Updated: 2026-12-01
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
 |----|-------|------|------------|--------|-------|--------|
 | T-056 | The centre play button is easier to hit, and its play/pause icon swaps quickly | frontend | — | done | 3 | #75 |
-
-## History (earlier goals)
 
 Goal: a tap on the video shows the overlay and never pauses (fix for v0.7.0, release v0.7.1) · Branch: loop/tap-shows-overlay · Updated: 2026-12-01
 
