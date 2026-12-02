@@ -206,6 +206,10 @@ final class PlayerLandscapeBehaviourUITests: XCTestCase {
 
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(panel.waitForExistence(timeout: 5), "Rotating back restores the open panel")
+        // The panel's open state is in memory, so a stall here can't be relaunched past (CI run 46773164586).
+        if UITestSupport.idleStalledAfterRotation() {
+            throw XCTSkip("Idle stall after rotating back; the restore check above passed, the close check can't run")
+        }
 
         tapVideo(app)
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))

@@ -353,6 +353,7 @@ struct SubtitlePlacementTests {
     // MARK: The overlay band (T-022)
 
     /// For the 400 x 225 video the band is x 70...330 and y 78.5...146.5 (buttons 78...322 x 86.5...138.5, plus 8).
+    /// The sizes (44 / 52 / 44) are `PlaybackOverlayMetrics` in Features/Player/PlayerView.swift; change this test when they change.
     private var band: CGRect { SubtitlePlacement.overlayBand(videoSize: video) }
 
     @Test func overlayBandCoversTheThreeButtonsPlusPadding() {

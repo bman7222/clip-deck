@@ -93,6 +93,19 @@ enum UITestSupport {
         }
     }
 
+    /// After a rotation that a test can't relaunch past (it needs in-memory state), checks for the idle stall the same
+    /// way `rotateToLandscape` does: set the current orientation again and time it. Over `stallLimit` means every later
+    /// step waits about 60 s, so the test can only skip (XCTSkip), not judge.
+    static func idleStalledAfterRotation() -> Bool {
+        settle(1)
+        let orientation = XCUIDevice.shared.orientation
+        let probe = timed { XCUIDevice.shared.orientation = orientation }
+        guard probe > stallLimit else { return false }
+        logGuard("Idle stall after a rotation (probe \(seconds(probe)) s, limit \(seconds(stallLimit)) s); skipping the rest",
+                 name: "idle-stall-guard", tree: "")
+        return true
+    }
+
     /// Records one guard event: an activity, a text attachment named `name` (the summary on its first line, then
     /// `tree`) and a stdout line. scripts/test-ios.sh turns each attachment into a GitHub warning.
     static func logGuard(_ summary: String, name: String, tree: String) {

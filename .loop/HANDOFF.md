@@ -1281,3 +1281,18 @@
 - Left: shard 3 and ipa had no runner on 5e9f116; the full scope=all run before landing should cover them
 - Files: .loop/tasks/T-055-tap-shows-overlay.md
 - Gotchas: round-2 change was test-only (landscape playback-start retry in VideoTapUITests.openPlaying)
+
+## 2026-12-01 · loop-planner · T-056 · plan
+- Done: planned T-056 (goal overlay-button-feel, frontend): centre overlay play button gets an 88 x 68 pt capsule touch area around its unchanged 52 pt circle; play/pause glyph swap 120-200 ms (overlay and bar), Reduce Motion fade-only; tap-shows-overlay moved to board History
+- Left: GitHub issue not created (per orchestrator); swap timing is checked from the xcresult recording and on Brent's iPhone, not by XCUITest
+- Files: .loop/BOARD.md, .loop/tasks/T-056-overlay-button-feel.md
+- Gotchas: touch area is 68 pt tall to match SubtitlePlacement.overlayBand (line never under it); size asserts in PlaybackOverlayUITests/PlaybackOverlayTesterUITests and SubtitleAvoidOverlayUITests' frame-overlap helper must change with the larger button frame
+
+## 2026-12-01 · loop-frontend · T-056 · round 1
+- Done: play button touch area 88 x 68 capsule around the unchanged 52 pt circle; play/pause glyph swap is now a SwiftUI transition (0.15 s, blur + scale, Reduce Motion 0.1 s fade) shared by bar and overlay; overlay sizes in one enum `PlaybackOverlayMetrics`; `tick` no longer flips the glyph while a replay from the end seeks
+- Left: CI (nothing compiled). only_testing: ClipDeckTests ClipDeckUITests/PlaybackOverlayUITests ClipDeckUITests/PlaybackOverlayTesterUITests ClipDeckUITests/SubtitleAvoidOverlayUITests ClipDeckUITests/VideoTapUITests ClipDeckUITests/PlayerLandscapeBehaviourUITests; then one scope=all
+- Files: ios/ClipDeck/Features/Player/{PlayerView,PlayerModel,SubtitlePlacement}.swift, ios/ClipDeckUITests/{PlaybackOverlayUITests,PlaybackOverlayTesterUITests,SubtitleAvoidOverlayUITests}.swift, ios/ClipDeckTests/SubtitleStyleTests.swift (comment), docs/DESIGN.md
+- Gotchas: `.animation` does not time the symbol replace effect, so the swap is a custom `Transition`; swap timing is judged from the xcresult recording and Brent's iPhone
+
+## T-056 round 3 · loop-tester
+Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed, sound. No findings. Brent to check swap feel, Reduce Motion and touch area on iPhone.
