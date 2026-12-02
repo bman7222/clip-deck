@@ -3,7 +3,7 @@ id: T-056
 title: The centre play button is easier to hit, and its play/pause icon swaps quickly
 lane: frontend
 depends_on: []
-status: building
+status: done
 round: 3
 base_sha: cd41a224f64ed4b19e500c9d0581685f18aba7f0
 issue:
@@ -73,3 +73,23 @@ CI round 2 result: run 46782361604: build, ipa, shards 1, 3 and 4 passed. Shard 
 
 ## Fix round 3
 PlayerView.restartHideTimer: the countdown re-checks keepsControlsUp when it fires, so a timer started during a brief playing blip at a clip's end can't hide the controls of a paused video. One-line product guard; behavior is otherwise unchanged (keepsControlsUp turning true already cancels via onChange).
+
+## Test report (round 3)
+_by loop-tester · 2026-12-02 · reviewed at 2628439 · evidence: CI run 46789401670 (PR #75, full run: plan, ipa, shards 1-4 all green); nothing run locally_
+
+| Done when | Result | Evidence |
+|---|---|---|
+| AC-1 tap 36 pt right / 28 pt below plays, overlay stays | Pass | `testPlayButtonTouchAreaIsLenient{Portrait,Landscape}` green in shard 1; `.frame(88x68)` + `.contentShape(Capsule())` outside the scale |
+| AC-2 60 pt right is a video tap; skips unchanged and clear | Pass | `testTapBetweenPlayAndSkipActsAsAVideoTap{Portrait,Landscape}` green; skips pass no hitSize (44 pt); nearest skip edge 71.75 pt from centre, play half-width 44 |
+| AC-3 sizes, press-scale on circle only, a11y frame 88x68, label/value unchanged | Pass | size assertions in PlaybackOverlayUITests / TesterUITests green; scale applied before the outer frame; label/value lines untouched in diff |
+| AC-4 swap 120-200 ms, one flip, fast double tap ok | Pass (code + CI), feel Unverified | 0.15 s timingCurve on one `PlayPauseGlyph` shared by bar and overlay; `restartingFromEnd` stops the tick flip-back. Timing is not assertable in XCUITest; no recording frame check was done by me |
+| AC-5 Reduce Motion: fade 0.1 s, no scale/blur | Pass by reading, Unverified on device | `plain` drops scale and blur, duration 0.1 |
+| AC-6 DESIGN.md | Pass | Playback overlay (88x68, metrics source) and Motion line (0.15 s, Reduce Motion) both updated |
+
+Round-3 guard (PlayerView.swift:859): `!keepsControlsUp` re-checked when the 3 s countdown fires. Sound: it only suppresses a hide that restartHideTimer's own entry guard would have refused, `keepsControlsUp` going false later restarts the timer via onChange (line 153), so no stuck-visible case. Fixes the shard 2 failure of run 46782361604 (green now).
+
+Findings: no Must fix, no Should fix. Nit: the PlayerModel `restartingFromEnd` fix has no test (AVPlayer timing); accepted in round 1.
+
+VERDICT: Pass
+CRITERIA: 6 pass / 0 fail (feel of AC-4/5 unverified by hand)
+UNVERIFIED (Brent, iPhone): swap speed feels "faster but not too fast"; Reduce Motion on gives a plain fade; the touch area by hand in portrait and landscape; replay from clip end shows no glyph flicker.

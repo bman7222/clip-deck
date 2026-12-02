@@ -3,7 +3,7 @@ Goal: the centre play button is easier to hit and its play/pause icon swaps quic
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
 |----|-------|------|------------|--------|-------|--------|
-| T-056 | The centre play button is easier to hit, and its play/pause icon swaps quickly | frontend | — | todo | | |
+| T-056 | The centre play button is easier to hit, and its play/pause icon swaps quickly | frontend | — | done | 3 | #75 |
 
 ## History (earlier goals)
 

@@ -102,6 +102,9 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
   cards sit in a locked "Already synced cards" section.
 - 2026-12-01: v0.7.1 hotfix (T-055, PR #74): a tap on the video only shows or hides the controls and never pauses;
   only the play/pause buttons play or pause.
+- 2026-12-02: v0.7.2 (T-056, PR #75): the centre play button answers in an 88 x 68 pt touch area (sizes in
+  `PlaybackOverlayMetrics`, PlayerView.swift), the play/pause glyph swaps in 0.15 s (0.1 s fade with Reduce Motion), and the
+  controls' auto-hide never hides them while paused.
 - Not yet verified on a real iPhone: SideStore install and the daily refresh, landscape and the panel, MKV import from Files
   (incl. iCloud, multiple audio tracks, HEVC 10-bit, ASS styles), the expiry banner date, VoiceOver, sync with desktop Anki,
   the popup gestures (edge grips, hold-to-move with scrolling, drop-on-close, haptics),

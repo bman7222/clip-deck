@@ -1293,3 +1293,6 @@
 - Left: CI (nothing compiled). only_testing: ClipDeckTests ClipDeckUITests/PlaybackOverlayUITests ClipDeckUITests/PlaybackOverlayTesterUITests ClipDeckUITests/SubtitleAvoidOverlayUITests ClipDeckUITests/VideoTapUITests ClipDeckUITests/PlayerLandscapeBehaviourUITests; then one scope=all
 - Files: ios/ClipDeck/Features/Player/{PlayerView,PlayerModel,SubtitlePlacement}.swift, ios/ClipDeckUITests/{PlaybackOverlayUITests,PlaybackOverlayTesterUITests,SubtitleAvoidOverlayUITests}.swift, ios/ClipDeckTests/SubtitleStyleTests.swift (comment), docs/DESIGN.md
 - Gotchas: `.animation` does not time the symbol replace effect, so the swap is a custom `Transition`; swap timing is judged from the xcresult recording and Brent's iPhone
+
+## T-056 round 3 · loop-tester
+Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed, sound. No findings. Brent to check swap feel, Reduce Motion and touch area on iPhone.
