@@ -4,7 +4,7 @@ title: The centre play button is easier to hit, and its play/pause icon swaps qu
 lane: frontend
 depends_on: []
 status: building
-round: 2
+round: 3
 base_sha: cd41a224f64ed4b19e500c9d0581685f18aba7f0
 issue:
 spec:
@@ -68,3 +68,8 @@ CI round 1 result: run 46773164586: build, ipa, shards 3 and 4 passed. Shard 1: 
 
 ## Fix round 2
 Test-only: the screenshot test reads the overlay state from one snapshot; testPanelClosesAndSurvivesRotation probes for the idle stall after the second rotation (new UITestSupport.idleStalledAfterRotation) and skips if stalled, since the panel state is in memory and can't be relaunched past. No product change.
+
+CI round 2 result: run 46782361604: build, ipa, shards 1, 3 and 4 passed. Shard 2: PlayerLandscapeBehaviourUITests.testControlsStayWhilePausedAndAutoHideWhilePlaying line 59, the controls hid about 5 s after the clip ended while paused (label Play).
+
+## Fix round 3
+PlayerView.restartHideTimer: the countdown re-checks keepsControlsUp when it fires, so a timer started during a brief playing blip at a clip's end can't hide the controls of a paused video. One-line product guard; behavior is otherwise unchanged (keepsControlsUp turning true already cancels via onChange).

@@ -854,7 +854,9 @@ struct PlayerView: View {
         guard inLandscape ? controlsVisible : portraitOverlayVisible, !keepsControlsUp else { return }
         hideTask = Task {
             try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
+            // Re-checked when it fires: a countdown started during a brief playing blip (a clip's end) must not hide
+            // the controls of a now-paused video (CI run 46782361604).
+            guard !Task.isCancelled, !keepsControlsUp else { return }
             if inLandscape { controlsVisible = false } else { portraitOverlayVisible = false }
         }
     }
