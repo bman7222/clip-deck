@@ -61,6 +61,7 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
   Make a Card has its own toggle (`card.lookupMode`, `cardEditor.lookupMode` in the standard defaults), cleared by the same launch rule and kept by the same flag.
 - The dictionary popup's place and size (`lookup.popupFrame.portrait` and `.landscape` in the standard defaults) are cleared on every `-uiTesting` launch unless `-uiTestingKeepLookupPopup` is passed.
   The editor's popup keeps its own (`cardEditor.popupFrame.portrait` and `.landscape`), cleared and kept by the same flag.
+- The overlay touch sizes (`overlay.playHitWidth`, `overlay.playHitHeight`, `overlay.skipHitSize` in the standard defaults, set by Settings > Touch areas; defaults 96 / 88 / 88 pt) are cleared on every `-uiTesting` launch; there is no keep flag (`TouchAreaSettingsUITests`).
 - The Make a Card timeline's Snap chip (`cardEditor.timelineSnap` in the standard defaults) is cleared on every `-uiTesting` launch unless `-uiTestingKeepTimelineSnap` is passed.
 - `-uiTestingExpiry <ISO-8601 date>` (Debug, with `-uiTesting`) overrides the install-expiry date from the signing profile,
   so the library's expiry banner and the Anki settings expiry line can be tested. `-uiTestingKeepExpiryDismissal` keeps the

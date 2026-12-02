@@ -47,6 +47,10 @@ struct ClipDeckApp: App {
                 UserDefaults.standard.removeObject(forKey: LookupMode.key)
                 UserDefaults.standard.removeObject(forKey: LookupMode.editorKey)
             }
+            // Settings > Touch areas: tests always see the default overlay touch sizes.
+            for key in [PlaybackOverlayMetrics.playHitWidthKey, PlaybackOverlayMetrics.playHitHeightKey, PlaybackOverlayMetrics.skipHitSizeKey] {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
             if let seed = SubtitleStyle.seedJSON(in: arguments) {
                 UserDefaults.standard.set(SubtitleStyle.seeded(from: seed).json, forKey: SubtitleStyle.storageKey)
             }
