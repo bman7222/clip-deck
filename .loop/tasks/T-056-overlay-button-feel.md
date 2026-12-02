@@ -4,7 +4,7 @@ title: The centre play button is easier to hit, and its play/pause icon swaps qu
 lane: frontend
 depends_on: []
 status: building
-round: 1
+round: 2
 base_sha: cd41a224f64ed4b19e500c9d0581685f18aba7f0
 issue:
 spec:
@@ -62,3 +62,9 @@ _by loop-frontend · 2026-12-01_
 - Checked: nothing compiled (no Mac). Read through the diff for unused symbols (`contentTransition`/`symbolEffect` is gone from the player; ShowDetailView's use is another screen, untouched) and for CRLF files kept as they were. `git diff --check` shows only the CRLF notices.
 - Skills: `impeccable` (context: no PRODUCT.md, scoped refinement of existing code, no new world; craft floor: states, one authored motion, no decoration) confirmed the change stays inside the existing design system; `animate` (gate: occasional-to-frequent action, purpose = state indication; transform/opacity plus blur, strong ease-out `(0.23,1,0.32,1)`, 150 ms in the 120-200 ms window, interruptible, Reduce Motion variant ships with it) chose the transition and curve; `emil-design-eng` (blur masks the crossfade, never `scale(0)` so start at 0.7, press shrink stays on the circle) confirmed scale 0.7 and 3 pt blur; `taste-skill:design-taste-frontend` is a website skill (copy, sections, a checker for HTML pages), so only its motion rules were usable here: quiet micro-interaction, no tilt, hit areas that answer the pointer; `apple-design` (respond at once, interruptible, springs only for momentum, so a timed ease for a state swap; reduced motion = cross-fade; HIG 44 pt minimum, this goes to 88 x 68) confirmed the sizes and the Reduce Motion rule; `gestures` (hit area bigger than the visual, a press shrinks the visual only, a tap is a tap not a drag) confirmed the touch area sits outside the scale. `mobile-native` skipped (mobile web only). Mobbin: tried once (`search_screens`), it asks for a paid plan, so not used. Also `ponytail`, `karpathy-build-and-explain` and `write-swift` (Swift 6, MainActor default isolation: `Transition` is a MainActor-isolated value type like a `View`).
 - Tester, look at: the xcresult recording of a play/pause tap (overlay and bar): the swap should take about 9 frames at 60 fps, once, blurred and shrinking, with no flip back; a fast double tap ends on the right icon; Reduce Motion cannot be set in the UI tests, so that variant is Brent's check. A compile error in `GlyphSwap: Transition` (iOS 17 API, MainActor isolation of the protocol requirement) is the most likely CI failure. `PlaybackOverlayUITests` taps are aimed at the video, not the button, on purpose. If the landscape lookup popup sits under the overlay, the 18 pt wider touch area now reaches a little further (task notes accept this).
+
+CI round 1: run 46773164586 (PR #75, full pull_request run: all shards + IPA), pending.
+CI round 1 result: run 46773164586: build, ipa, shards 3 and 4 passed. Shard 1: PlaybackOverlayTesterUITests.testScreenshotsLight read the overlay's label after an exists check while it auto-hid (race). Shard 2: PlayerLandscapeBehaviourUITests.testPanelClosesAndSurvivesRotation, the tap after the second rotation took 121 s (idle stall, T-034) and the controls never showed.
+
+## Fix round 2
+Test-only: the screenshot test reads the overlay state from one snapshot; testPanelClosesAndSurvivesRotation probes for the idle stall after the second rotation (new UITestSupport.idleStalledAfterRotation) and skips if stalled, since the panel state is in memory and can't be relaunched past. No product change.

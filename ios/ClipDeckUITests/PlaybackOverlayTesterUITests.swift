@@ -237,8 +237,10 @@ final class PlaybackOverlayTesterUITests: XCTestCase {
         barPlay.tap()
         // The sample is 30 s here, so a slow runner can't play it to its end during the tap.
         if waitForValue(barPlay, "Playing", timeout: 5) {
-            let overlayState = overlayPlay.exists
-                ? "overlay label \(overlayPlay.label) value \(String(describing: overlayPlay.value))" : "overlay hidden"
+            // One snapshot: the overlay can auto-hide between an `exists` check and a label read (CI run 46773164586).
+            let overlayState = (try? overlayPlay.snapshot()).map {
+                "overlay label \($0.label) value \(String(describing: $0.value))"
+            } ?? "overlay hidden"
             attachText("bar label \(barPlay.label) value \(String(describing: barPlay.value)); \(overlayState)",
                        name: "tester-portrait-playing-\(mode)-state")
             keep(app.screenshot(), name: "tester-portrait-playing-\(mode)-screen")
