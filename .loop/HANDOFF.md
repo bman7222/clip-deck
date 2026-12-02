@@ -1296,3 +1296,8 @@
 
 ## T-056 round 3 · loop-tester
 Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed, sound. No findings. Brent to check swap feel, Reduce Motion and touch area on iPhone.
+
+## 2026-12-02 · loop-planner · T-057
+- Done: planned T-057 (play 88x68 -> 96x88, skips 44x44 -> 88x88 touch areas); the planner also drafted the code, test and DESIGN.md edits
+- Left: CI run (only_testing list in the task), then scope=all; nothing compiled
+- Gotchas: play 96 not 100 wide, since 100 overlaps the skip areas by 0.25 pt at 375 pt; the "+60 x between" test became "-60 y above"
