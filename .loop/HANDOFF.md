@@ -1312,3 +1312,10 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Done: read diff cf4bc6e..b21e542 and mapped AC-1..AC-6 to tests; all green in CI run 47714859962 (shards 1-4, ipa). Verdict Pass.
 - Left: nothing blocking; Brent to try the touch sizes on the iPhone.
 - Gotchas: no revert-the-code check was possible (no Mac).
+## 2026-12-06 17:29 · loop-planner · T-058, T-059 · plan
+- Done: planned T-058 (frontend: home title becomes `.toolbarTitleDisplayMode(.inlineLarge)`, switch pinned via safeAreaInset/safeAreaBar, `-uiTestingShowCount`, LibraryHeaderUITests shard 4) and T-059 (backend: save position on pause/leave/background/every 5 s of movement, `hasRestored` guard, PlaybackResumeTests + ResumePositionUITests); overlay-button-feel moved to History
+- Left: no GitHub issues (per orchestrator); T-057 (PR #76) not on main, overlaps PlayerView.swift/CLAUDE.md/DESIGN.md text only
+- Files: .loop/BOARD.md, .loop/tasks/T-058-pinned-home-header.md, .loop/tasks/T-059-always-resume-position.md
+- Gotchas: overlap cause is the large title stretching/collapsing with the scroll view while the switch sits outside it (read, not run); position bug is onDisappear-only save with no context.save() plus a save of 0 when leaving before the async resume seek
+
+- 2026-12-06 orchestrator: plan approved; Brent chose header layout A. Builds of T-058 and T-059 wait for his go; their branches and worktrees are ready (loop/T-058-pinned-home-header, loop/T-059-always-resume-position under .worktrees/).

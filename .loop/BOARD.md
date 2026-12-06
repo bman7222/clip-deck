@@ -1,11 +1,18 @@
 # Board: clip-deck
+Goal: a pinned home header (title never overlaps the Shows / Subtitles switch) and episodes always resume where you left off · Branch: loop/home-header-and-resume · Updated: 2026-12-06
+
+| ID | Title | Lane | Depends on | Status | Round | Result |
+|----|-------|------|------------|--------|-------|--------|
+| T-058 | The home screen header stays pinned at the top, and the title never runs into the Shows / Subtitles switch | frontend | — | todo | | |
+| T-059 | An episode always reopens where you left off, even after the app is closed or killed | backend | — | todo | | |
+
+## History (earlier goals)
+
 Goal: bigger touch areas for the overlay's play and skip buttons · Branch: loop/bigger-touch-areas · Updated: 2026-12-02
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
 |----|-------|------|------------|--------|-------|--------|
 | T-057 | The overlay's play and skip buttons answer in much bigger touch areas | frontend | — | done | 3 | PR #76 (b21e542) |
-
-## History (earlier goals)
 
 Goal: the centre play button is easier to hit and its play/pause icon swaps quickly · Branch: loop/overlay-button-feel · Updated: 2026-12-01
 
