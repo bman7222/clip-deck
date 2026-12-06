@@ -4,7 +4,7 @@ title: The overlay's play and skip buttons answer in much bigger touch areas
 lane: frontend
 depends_on: []
 status: building
-round: 2
+round: 3
 base_sha: cf4bc6ee48563d0151652de46c4cddb07a35c8d0
 issue:
 spec:
@@ -75,3 +75,8 @@ CI round 1 result: run 46836274924: build, ipa, shards 2 and 3 passed. Shard 1: 
 
 ## Fix round 2
 Test-only: SubtitleAvoidOverlayUITests.tapVideo taps at 0.05 of the width (clear of every touch area); TouchAreaSettingsUITests scrolls slowly until Reset is on screen, then checks the slider too.
+
+CI round 2 result: run 47709462291: build, ipa, shards 2, 3 and 4 passed (TouchAreaSettingsUITests green). Shard 1: SubtitleAvoidOverlayUITests landscape setups (line 38 and 140): the round-2 tap spot (0.05, 0.5) is 44 pt from landscape's camera-side edge and didn't show the controls.
+
+## Fix round 3
+Test-only: SubtitleAvoidOverlayUITests.tapVideo taps at (0.35, 0.2) of the video, above every touch area in both orientations and with the panel open.
