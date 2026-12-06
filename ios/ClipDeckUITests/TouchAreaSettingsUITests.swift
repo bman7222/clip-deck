@@ -18,8 +18,12 @@ final class TouchAreaSettingsUITests: XCTestCase {
         UITestSupport.tap(settings, patience: 10) { settingsBar.exists }
 
         let slider = app.sliders["settings.touch.playWidth"]
+        let reset = app.buttons["settings.touch.reset"]
+        // The Form is lazy: a row off screen isn't in the tree, so scroll (slowly, not past the slider) until Reset,
+        // the section's last row, is on screen too (CI run 46836274924).
         var tries = 0
-        while !(slider.exists && slider.isHittable) && tries < 12 { app.swipeUp(); tries += 1 }
+        while !(reset.exists && reset.isHittable) && tries < 16 { app.swipeUp(velocity: .slow); tries += 1 }
+        XCTAssertTrue(reset.exists && reset.isHittable, "Settings has the Touch areas Reset button on screen")
         XCTAssertTrue(slider.exists && slider.isHittable, "Settings has the play width slider on screen")
         let readout = app.staticTexts["settings.touch.playWidth.value"]
         XCTAssertEqual(readout.label, "96 pt", "The default play width")
@@ -29,7 +33,7 @@ final class TouchAreaSettingsUITests: XCTestCase {
         XCTAssertTrue(UITestSupport.wait(timeout: 5) { (Int(readout.label.dropLast(3)) ?? 0) >= 118 },
                       "Dragging the slider to its end raises the readout from 96 pt (\(readout.label))")
 
-        app.buttons["settings.touch.reset"].tap()
+        reset.tap()
         XCTAssertTrue(UITestSupport.wait(timeout: 5) { readout.label == "96 pt" }, "Reset restores 96 pt (\(readout.label))")
         XCTAssertEqual(app.staticTexts["settings.touch.playHeight.value"].label, "88 pt")
         XCTAssertEqual(app.staticTexts["settings.touch.skip.value"].label, "88 pt")

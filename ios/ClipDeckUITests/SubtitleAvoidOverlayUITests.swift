@@ -167,7 +167,9 @@ final class SubtitleAvoidOverlayUITests: XCTestCase {
     /// it is clear of the landscape Dynamic Island and still left of the band in every layout.
     @MainActor
     private func tapVideo(_ video: XCUIElement) {
-        video.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        // Left of back 5's 88 pt touch area (it starts about 0.12 of the width in on a 402 pt portrait video), so the tap
+        // only shows or hides the overlay (CI run 46836274924: at 0.15 it hit back 5).
+        video.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).tap()
     }
 
     /// True while the line's frame doesn't meet any overlay button's drawn circle grown by 8 pt (a sliver under half a

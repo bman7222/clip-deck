@@ -4,7 +4,7 @@ title: The overlay's play and skip buttons answer in much bigger touch areas
 lane: frontend
 depends_on: []
 status: building
-round: 1
+round: 2
 base_sha: cf4bc6ee48563d0151652de46c4cddb07a35c8d0
 issue:
 spec:
@@ -68,3 +68,10 @@ _by loop-frontend · 2026-12-02 02:55_
 - Checked: nothing compiles locally (no Mac); read-through only. `ci_only`: everything needs CI.
 - Tester, look at: TouchAreaSettingsUITests (new class, shard 4): slider reachable by scrolling in the sheet, readout after adjust, Reset. SubtitleAvoidOverlayUITests line-tap tests (the tap point is computed from frames). PlaybackOverlay frame asserts (96 x 88 / 88 x 88). Landscape: skip areas reach 44 pt left of the 25 % centre, fine while the video column is at least 176 pt wide.
 - only_testing: `ClipDeckTests ClipDeckUITests/PlaybackOverlayUITests ClipDeckUITests/PlaybackOverlayTesterUITests ClipDeckUITests/SubtitleAvoidOverlayUITests ClipDeckUITests/VideoTapUITests ClipDeckUITests/TouchAreaSettingsUITests`, then one scope=all.
+
+CI round 1: run 46836274924 (PR #76, full pull_request run: all shards + IPA), pending.
+
+CI round 1 result: run 46836274924: build, ipa, shards 2 and 3 passed. Shard 1: SubtitleAvoidOverlayUITests.testLineAvoidsTheOverlayPortrait line 68, its hide tap at 0.15 of the video width landed inside back 5's new 88 pt touch area. Shard 4: TouchAreaSettingsUITests, Reset wasn't in the tree (the Form is lazy and the test only scrolled the slider into view).
+
+## Fix round 2
+Test-only: SubtitleAvoidOverlayUITests.tapVideo taps at 0.05 of the width (clear of every touch area); TouchAreaSettingsUITests scrolls slowly until Reset is on screen, then checks the slider too.
