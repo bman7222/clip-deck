@@ -84,3 +84,6 @@ _by loop-frontend · 2026-12-07_
 - Skills used: ponytail, andrej-karpathy-skills:karpathy-build-and-explain, gestures (arming needs real travel, not just location).
 - Not run: nothing compiles here; read the Swift for balanced quotes and types.
 - Tester: hint hold stays open and lifts; drag from the handle onto the circle still closes.
+
+### CI (round 2)
+Run 47858998032, scope tests, only_testing: ClipDeckTests + LookupPopupTextSelectUITests, LookupPopupHintUITests, LookupPopupMoveResizeUITests, LookupPopupEdgesUITests. Pending.
