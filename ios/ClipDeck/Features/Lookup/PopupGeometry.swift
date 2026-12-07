@@ -72,6 +72,14 @@ nonisolated enum PopupGeometry {
         return hypot(point.x - centre.x, point.y - centre.y) <= dismissTargetDiameter / 2 + dismissTargetGrace
     }
 
+    /// Whether the circle is armed, and so whether letting go closes: the finger is over it and has travelled at least `minTravel`
+    /// from its touch-down. A still hold that began on the circle (the "Hold empty space to move" hint sits beside it) never closes.
+    static func armsDismissTarget(
+        from start: CGPoint, to point: CGPoint, minTravel: CGFloat, in area: CGRect, clearance: CGFloat = 0
+    ) -> Bool {
+        hypot(point.x - start.x, point.y - start.y) >= minTravel && isOverDismissTarget(point, in: area, clearance: clearance)
+    }
+
     /// `value` between `low` and `high`; when they cross, `high` wins (the area is the hard limit).
     private static func span(_ value: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat {
         min(max(value, low), high)

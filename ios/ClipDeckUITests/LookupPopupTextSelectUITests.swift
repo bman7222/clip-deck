@@ -40,8 +40,15 @@ final class LookupPopupTextSelectUITests: XCTestCase {
     /// Holds the first letters of the gloss "healthy" until the edit menu shows (one retry for a stalled runner).
     @MainActor
     private func selectGloss(_ app: XCUIApplication) {
-        let gloss = app.webViews["lookup.popup.web"].staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "healthy")).firstMatch
+        let web = app.webViews["lookup.popup.web"]
+        let gloss = web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "healthy")).firstMatch
         XCTAssertTrue(gloss.waitForExistence(timeout: 20), "The popup shows the gloss")
+        // Landscape's short web view can have the gloss scrolled out of sight, where a press lands on the hint instead.
+        for _ in 0..<4 where gloss.frame.maxY > web.frame.maxY {
+            web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)), withVelocity: .slow, thenHoldForDuration: 0)
+        }
+        XCTAssertLessThanOrEqual(gloss.frame.maxY, web.frame.maxY, "The gloss is in view")
         let copy = copyItem(app)
         for attempt in 0..<2 where !copy.exists {
             gloss.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 10, dy: gloss.frame.height / 2)).press(forDuration: 1.2)

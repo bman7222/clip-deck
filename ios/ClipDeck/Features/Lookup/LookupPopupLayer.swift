@@ -133,7 +133,8 @@ struct LookupPopupLayer: View {
     /// Whether the finger of a move is on the close circle.
     private func isArmed(_ place: Place) -> Bool {
         guard let live, live.drag == .move, phase(of: live) == .lifted else { return false }
-        return PopupGeometry.isOverDismissTarget(live.touch.location, in: place.screenArea, clearance: targetClearance)
+        return PopupGeometry.armsDismissTarget(
+            from: live.touch.start, to: live.touch.location, minTravel: Self.holdSlop, in: place.screenArea, clearance: targetClearance)
     }
 
     private func makePlace(in size: CGSize, origin: CGPoint) -> Place {
@@ -194,7 +195,9 @@ struct LookupPopupLayer: View {
     private static let holdSlop: CGFloat = 10
 
     private func finish(_ drag: PopupGeometry.Drag, _ touch: MovableTouch, _ place: Place) {
-        if drag == .move, PopupGeometry.isOverDismissTarget(touch.location, in: place.screenArea, clearance: targetClearance) {
+        if drag == .move, PopupGeometry.armsDismissTarget(
+            from: touch.start, to: touch.location, minTravel: Self.holdSlop, in: place.screenArea, clearance: targetClearance)
+        {
             onClose()
             return
         }

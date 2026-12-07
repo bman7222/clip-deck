@@ -1347,3 +1347,9 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Left: CI only_testing "ClipDeckTests ClipDeckUITests/LookupPopupTextSelectUITests ClipDeckUITests/LookupInEditorUITests ClipDeckUITests/LookupPopupHintUITests ClipDeckUITests/LookupPopupEdgesUITests ClipDeckUITests/LookupPopupMoveResizeUITests ClipDeckUITests/LookupPopupUITests ClipDeckUITests/LookupPopupTopBarUITests ClipDeckUITests/LookupUseForCardUITests"
 - Files: Lookup/LookupTextProbe.swift (new), LookupPopup.swift, LookupPopupLayer.swift, LookupPage.swift, LookupWebViewTests, LookupPopupTextSelectUITests (new), LookupInEditorUITests, LookupPopupHintUITests, docs/DESIGN.md, docs/ARCHITECTURE.md
 - Gotchas: never compiled; Edges tests untouched (no web view there); if client-world JS fails with content JS off, report Blocked
+
+## 2026-12-07 · loop-frontend · T-060 · round 2
+- Done: close circle arms only after 10 pt of finger travel (`PopupGeometry.armsDismissTarget`, used by isArmed and finish); selectGloss scrolls the gloss into view first
+- Left: CI only_testing "ClipDeckTests ClipDeckUITests/LookupPopupTextSelectUITests ClipDeckUITests/LookupPopupHintUITests ClipDeckUITests/LookupPopupMoveResizeUITests ClipDeckUITests/LookupPopupEdgesUITests"
+- Files: Lookup/PopupGeometry.swift, Lookup/LookupPopupLayer.swift, PopupGeometryTests, LookupPopupTextSelectUITests
+- Gotchas: never compiled
