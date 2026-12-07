@@ -1324,3 +1324,14 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Done: read diff a8ce9e6..f7fa275, mapped AC-1..AC-6 to CI run 47736607022 (all green) and four screenshots; verdict Pass
 - Left: Brent to try pull-down and fling on iPhone; optional fade under the header (Could fix)
 - Gotchas: title is now our own view with the nav bar hidden, not .inlineLarge; solid shell background, no scroll-edge fade
+
+## 2026-12-07 03:59 · loop-backend · T-059 · round 1
+- Done: PlaybackResume rule + PlayerModel.hasRestored; PlayerView.savePosition() on pause, leave, inactive/background, and every 5 s moved (with context.save())
+- Left: CI only_testing "ClipDeckTests ClipDeckUITests/ResumePositionUITests ClipDeckUITests/MiningFlowUITests ClipDeckUITests/PlaybackOverlayUITests"; Brent's swipe-kill and lock checks on iPhone
+- Files: Player/PlayerModel.swift, Player/PlayerView.swift, ClipDeckTests/PlaybackResumeTests.swift, ClipDeckUITests/ResumePositionUITests.swift, docs/ARCHITECTURE.md
+- Gotchas: 5 s checkpoint observer lives in a child view (PositionCheckpoint) so the player body doesn't redraw at 20 Hz; UI test is portrait with the nav-bar back (player.back is landscape-only)
+
+## 2026-12-07 · loop-tester · T-059 · round 1
+- Done: read diff 2a6a0c5..afa44cb, mapped AC-1..AC-6; xcresult shard 1 and 4 confirm all PlaybackResume tests and both ResumePositionUITests ran and passed (run 47785556938). Verdict Pass.
+- Left: Brent to swipe-kill and lock-test on iPhone
+- Gotchas: shard 3 LookupModeTesterUITests launch timeout is an unrelated flake; no revert-the-code check possible without a Mac
