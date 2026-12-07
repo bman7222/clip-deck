@@ -15,6 +15,9 @@ final class PlayerModel {
     private(set) var durationMs = 0
     private(set) var isPlaying = false
     private(set) var currentCueIndex: Int?
+    /// False until the saved position is restored (or there was nothing to restore). Before that `currentMs` isn't
+    /// the episode's real place, so it must not be saved.
+    private(set) var hasRestored = false
     /// While true, time updates don't move the scrubber (the user is dragging it).
     var isScrubbing = false
 
@@ -157,14 +160,27 @@ final class PlayerModel {
         if index != currentCueIndex { currentCueIndex = index }
     }
 
-    private func loadDuration(resumeAt startMs: Int) async {
+    private func loadDuration(resumeAt savedMs: Int) async {
+        defer { hasRestored = true }
         guard let asset = player.currentItem?.asset,
               let duration = try? await asset.load(.duration),
               duration.isNumeric
         else { return }
         durationMs = Int((duration.seconds * 1000).rounded())
-        if startMs > 0, startMs < durationMs - 1000 {
-            await seek(toMs: startMs)
-        }
+        let startMs = PlaybackResume.startMs(savedMs: savedMs, durationMs: durationMs)
+        if startMs > 0 { await seek(toMs: startMs) }
+    }
+}
+
+/// Where an episode reopens, and when a playing episode's position is worth saving again.
+nonisolated enum PlaybackResume {
+    /// The saved place, unless it is unset or within 1 s of the end (a finished episode starts over).
+    static func startMs(savedMs: Int, durationMs: Int) -> Int {
+        savedMs > 0 && savedMs < durationMs - 1000 ? savedMs : 0
+    }
+
+    /// True once playback (or a seek) has moved 5 s or more from the saved place.
+    static func needsCheckpoint(currentMs: Int, savedMs: Int) -> Bool {
+        abs(currentMs - savedMs) >= 5000
     }
 }

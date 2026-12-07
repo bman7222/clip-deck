@@ -73,7 +73,7 @@ None. The app needs no server: the user owns all the data, and Anki is the desti
 - `Episode`:
   - title and number;
   - `videoPath` and `subtitlePath` (relative);
-  - `offsetMs` and `lastPositionMs`.
+  - `offsetMs` and `lastPositionMs`. The player saves `lastPositionMs` (and calls `context.save()`) on pause, on leaving, when the app goes inactive or to the background, and every 5 s of movement while playing, never before the restore finishes (`PlayerModel.hasRestored`). It reopens there unless the place is 0 or within 1 s of the end (`PlaybackResume`).
 - `PendingCard`:
   - id and source;
   - clip range;

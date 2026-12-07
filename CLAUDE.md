@@ -107,6 +107,11 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
 - 2026-12-02: v0.7.2 (T-056, PR #75): the centre play button answers in an 88 x 68 pt touch area (sizes in
   `PlaybackOverlayMetrics`, PlayerView.swift), the play/pause glyph swaps in 0.15 s (0.1 s fade with Reduce Motion), and the
   controls' auto-hide never hides them while paused.
+- 2026-12-07: v0.7.3, every task **verified in CI** on its own PR: T-057 (PR #76) the overlay's touch areas grow to play
+  96 x 88 pt and skips 88 x 88 pt, adjustable in Settings > Touch areas; T-058 (PR #77) the Library has its own pinned header
+  ("Clip Deck" title row, the four buttons, the Shows / Subtitles switch) on a solid background, the system bar hidden there;
+  T-059 (PR #78) the playback position is saved to the store on pause, leave, background and every 5 s of playback, never
+  before the resume seek finishes (`PlaybackResume`, PlayerModel.swift).
 - Not yet verified on a real iPhone: SideStore install and the daily refresh, landscape and the panel, MKV import from Files
   (incl. iCloud, multiple audio tracks, HEVC 10-bit, ASS styles), the expiry banner date, VoiceOver, sync with desktop Anki,
   the popup gestures (edge grips, hold-to-move with scrolling, drop-on-close, haptics),

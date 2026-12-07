@@ -76,6 +76,7 @@ struct PlayerView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverOn
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     private let store = FileStore.live
 
@@ -137,6 +138,7 @@ struct PlayerView: View {
         .statusBarHidden(isLandscape && !controlsShown)
         .persistentSystemOverlays(isLandscape ? .hidden : .automatic)
         .onChange(of: model?.isPlaying) { wasPlaying, playing in
+            if wasPlaying == true, playing == false { savePosition() }
             // Pausing (or a finished clip) brings the controls (and the portrait overlay) back; playing starts the countdown.
             // Only a real pause counts (true -> false). The model appearing paused (nil -> false) does not, so
             // landscape always starts with the controls hidden, also when the player opens already in landscape.
@@ -148,6 +150,9 @@ struct PlayerView: View {
             if wasPlaying == false, playing == true, lookupSession.popup != nil, miningRange == nil { closeLookup(resuming: false) }
             restartHideTimer()
         }
+        .background { if let model { PositionCheckpoint(model: model, episode: episode, save: { savePosition() }) } }
+        // Backgrounding never fires onDisappear, and iOS may kill the app there (or the user swipes it away).
+        .onChange(of: scenePhase) { _, phase in if phase != .active { savePosition() } }
         .onChange(of: model?.currentCueIndex) { lookupSession.highlight = nil }
         .onChange(of: lookupMode) { if !lookupMode { lookupSession.highlight = nil } }
         .onChange(of: keepsControlsUp) { restartHideTimer() }
@@ -159,10 +164,8 @@ struct PlayerView: View {
         }
         .onAppear(perform: setUp)
         .onDisappear {
-            if let model {
-                episode.lastPositionMs = model.currentMs
-                model.tearDown()
-            }
+            savePosition()
+            model?.tearDown()
         }
         .sheet(isPresented: $showOffset) {
             if let model { OffsetSheet(model: model, onChange: { episode.offsetMs = $0 }) }
@@ -1019,6 +1022,14 @@ struct PlayerView: View {
         #endif
     }
 
+    /// Writes the playback position to the episode and the store. Never before the restore, so a quick in-and-out
+    /// can't overwrite the real place with 0; never for a video that didn't load (it has no position).
+    private func savePosition() {
+        guard let model, model.hasRestored, model.durationMs > 0, episode.lastPositionMs != model.currentMs else { return }
+        episode.lastPositionMs = model.currentMs
+        try? context.save()
+    }
+
     private func reloadSubtitles() {
         model?.replaceTrack(loadTrack())
     }
@@ -1308,6 +1319,20 @@ private struct Scrubber: View {
             Text(TimeFormat.clock(model.durationMs))
                 .font(.deckTime)
                 .foregroundStyle(Theme.inkSoft)
+        }
+    }
+}
+
+/// Saves the position while playing once it has moved 5 s from the saved place (a seek counts too). Its own view so
+/// the 20 Hz `currentMs` updates redraw only this, not the whole player.
+private struct PositionCheckpoint: View {
+    let model: PlayerModel
+    let episode: Episode
+    let save: () -> Void
+
+    var body: some View {
+        Color.clear.onChange(of: model.currentMs) { _, ms in
+            if PlaybackResume.needsCheckpoint(currentMs: ms, savedMs: episode.lastPositionMs) { save() }
         }
     }
 }
