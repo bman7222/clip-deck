@@ -3,7 +3,7 @@ id: T-057
 title: The overlay's play and skip buttons answer in much bigger touch areas
 lane: frontend
 depends_on: []
-status: building
+status: done
 round: 3
 base_sha: cf4bc6ee48563d0151652de46c4cddb07a35c8d0
 issue:
@@ -80,3 +80,28 @@ CI round 2 result: run 47709462291: build, ipa, shards 2, 3 and 4 passed (TouchA
 
 ## Fix round 3
 Test-only: SubtitleAvoidOverlayUITests.tapVideo taps at (0.35, 0.2) of the video, above every touch area in both orientations and with the panel open.
+
+## Test report (round 3)
+_by loop-tester · 2026-12-06 · reviewed b21e542 (diff cf4bc6e..b21e542), evidence: CI run 47714859962 on b21e542, conclusion success (plan, ipa, simulator shards 1-4). No local run (Swift can't build on Windows); the revert-the-code check was not possible for the same reason._
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-1 metrics 96 / 88 / new skipHitSize 88; skips pass hitSize; comment updated | Pass | PlayerView.swift `PlaybackOverlayMetrics` and both skip `OverlayButtonStyle(... hitSize:)`; comment now says the area may reach past the band. Builds in CI. |
+| AC-2 frames 96x88 / 88x88, centres unchanged, no overlap at 375, skips inside column | Pass | `PlaybackOverlayUITests.checkOverlayPosition` (portrait and landscape) and `PlaybackOverlayTesterUITests` assert the new frames and centres at 25/50/75 %; green in shard 1. Arithmetic: 48 + 44 = 92 < 93.75. |
+| AC-3 tap on line inside a touch area hits the button | Pass | `SubtitleAvoidOverlayUITests.testTapOnTheLineInsideATouchAreaHitsTheButton{Portrait,Landscape}` (tap at the middle of the line / touch-area overlap, which is asserted non-empty); green in shard 1 after the round-3 tapVideo fix. |
+| AC-4 lenient taps 44 right / 40 below; "between" test taps 60 above | Pass | `PlaybackOverlayUITests` `checkLenientTouchArea` (dx 44, dy 40) and `checkTapBetweenPlayAndSkip` (dy -60); green. |
+| AC-5 `meetsNoButton` uses drawn circles 52 / 44 around frame centres | Pass | SubtitleAvoidOverlayUITests diff; the avoid tests are green with the band unchanged. |
+| AC-6 Settings "Touch areas": 3 sliders with ranges, readouts, Reset, AppStorage keys, live read, footer, `-uiTesting` clearing, UI test, CLAUDE.md, DESIGN.md | Pass | AnkiSettingsView section and `touchSlider` helper; PlaybackOverlay reads the same keys through @AppStorage; ClipDeckApp clears the three keys; `TouchAreaSettingsUITests` (shard 4) checks the 96 pt default, slider to the end (>= 118), Reset back to 96/88/88; green. CLAUDE.md and DESIGN.md match the code (identifiers, ranges, defaults). |
+
+Checks: CI run 47714859962 all five jobs success. Round-2 shard-1 failure (landscape tap spot) is fixed by tapVideo at (0.35, 0.2), test-only.
+
+### Findings
+- Must fix: none.
+- Should fix: none.
+- Nit (no action): the "Reset to defaults" label differs from the task's "Reset"; identifier `settings.touch.reset` is as specified.
+- Not checked: the "revert the code and see the new test fail" step (no Mac; CI is the only runner).
+
+### Unverified (Brent, on iPhone)
+Press well off each button and confirm it still hits; try the sliders in Settings > Touch areas, including large values where areas overlap (forward 5 wins); VoiceOver reads the slider in points.
+
+VERDICT: Pass
