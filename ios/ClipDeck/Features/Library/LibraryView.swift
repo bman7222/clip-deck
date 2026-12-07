@@ -29,52 +29,19 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                if showExpiryBanner, let expiry {
-                    ExpiryBanner(expiry: expiry, now: bannerNow) {
-                        expiryStore.recordDismissal()
-                        showExpiryBanner = false
-                    }
-                }
-                HStack {
-                    DeckSegmentedControl<Tab>(
-                        selection: $tab,
-                        options: Tab.allCases.map {
-                            DeckSegmentedControl<Tab>.Option(
-                                value: $0, title: $0.rawValue, id: "library.tab.\($0.rawValue.lowercased())")
-                        })
-                        .accessibilityIdentifier("library.tabs")
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, Spacing.l)
-                .padding(.bottom, Spacing.s)
-
+            Group {
                 switch tab {
                 case .shows: showsGrid
                 case .subtitles: SubtitleBrowserView(folder: "Subtitles")
                 }
             }
+            // Solid shell behind the header: scrolled tiles never show through the title or the switch.
+            .safeAreaInset(edge: .top, spacing: 0) { pinnedHeader.background(Theme.shell) }
             .background(Theme.shell)
+            // The system bar (and its large title, which collapses, stretches and truncates) is hidden here; the title
+            // row lives in the pinned header. The title stays set so pushed screens' back button reads "Clip Deck".
             .navigationTitle("Clip Deck")
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape.fill") }
-                        .accessibilityLabel("Anki settings")
-                        .accessibilityIdentifier("library.settings")
-                }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { showDictionaries = true } label: { Image(systemName: "character.book.closed.ja") }
-                        .accessibilityLabel("Dictionaries")
-                        .accessibilityIdentifier("library.dictionaries")
-                    Button { showSync = true } label: { syncLabel }
-                        .accessibilityLabel("Sync to Anki")
-                        .accessibilityValue("\(unsyncedCards.count) waiting")
-                        .accessibilityIdentifier("library.sync")
-                    Button { showUpload = true } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("Upload episode")
-                        .accessibilityIdentifier("library.upload")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Show.self) { ShowDetailView(show: $0) }
             .navigationDestination(for: Episode.self) { EpisodeDestination(episode: $0) }
             .sheet(isPresented: $showUpload) { UploadEpisodeView() }
@@ -91,6 +58,83 @@ struct LibraryView: View {
     private func refreshExpiryBanner() {
         bannerNow = Date()
         showExpiryBanner = expiryStore.shouldShowBanner(now: bannerNow, expiry: expiry)
+    }
+
+    /// Pinned at the top: the title row, the expiry banner (when shown), then the Shows / Subtitles switch.
+    private var pinnedHeader: some View {
+        VStack(spacing: 0) {
+            titleRow
+                .padding(.horizontal, Spacing.l)
+                .padding(.top, Spacing.xs)
+            if showExpiryBanner, let expiry {
+                ExpiryBanner(expiry: expiry, now: bannerNow) {
+                    expiryStore.recordDismissal()
+                    showExpiryBanner = false
+                }
+            }
+            HStack {
+                DeckSegmentedControl<Tab>(
+                    selection: $tab,
+                    options: Tab.allCases.map {
+                        DeckSegmentedControl<Tab>.Option(
+                            value: $0, title: $0.rawValue, id: "library.tab.\($0.rawValue.lowercased())")
+                    })
+                    .accessibilityIdentifier("library.tabs")
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Spacing.l)
+            .padding(.vertical, Spacing.s)
+        }
+    }
+
+    private var title: some View {
+        Text("Clip Deck")
+            .font(.largeTitle.bold())
+            .foregroundStyle(Theme.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6) // last resort; the buttons move below the title first
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("library.title")
+    }
+
+    /// Title leading, buttons trailing; at accessibility text sizes the buttons drop to their own row so the title never truncates.
+    private var titleRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.s) {
+                title.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: Spacing.s)
+                headerButtons
+            }
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                title
+                headerButtons.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+
+    private var headerButtons: some View {
+        HStack(spacing: Spacing.xs) {
+            Button { showSettings = true } label: { headerGlyph("gearshape.fill") }
+                .accessibilityLabel("Anki settings")
+                .accessibilityIdentifier("library.settings")
+            Button { showDictionaries = true } label: { headerGlyph("character.book.closed.ja") }
+                .accessibilityLabel("Dictionaries")
+                .accessibilityIdentifier("library.dictionaries")
+            Button { showSync = true } label: { syncLabel.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                .accessibilityLabel("Sync to Anki")
+                .accessibilityValue("\(unsyncedCards.count) waiting")
+                .accessibilityIdentifier("library.sync")
+            Button { showUpload = true } label: { headerGlyph("plus") }
+                .accessibilityLabel("Upload episode")
+                .accessibilityIdentifier("library.upload")
+        }
+        .font(.title3.weight(.semibold))
+        .foregroundStyle(Theme.ink)
+        .buttonStyle(DeckPressStyle())
+    }
+
+    private func headerGlyph(_ name: String) -> some View {
+        Image(systemName: name).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
     }
 
     private var syncLabel: some View {

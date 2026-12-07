@@ -194,7 +194,7 @@ A second Lookup Mode toggle (`card.lookupMode`, the same `doc.text.magnifyinggla
 ```
 Library                         Player (portrait)               Card editor
 ┌──────────────────────────┐    ┌──────────────────────────┐    ┌──────────────────────────┐
-│ ⚙   Clip Deck    ⟳③  +   │    │ ‹  Episode 3             │    │ Discard  Make a Card Save│
+│ Clip Deck   ⚙ 字 ⟳③  +   │    │ ‹  Episode 3             │    │ Discard  Make a Card Save│
 │ [Shows|Subtitles]        │    │┌────────────────────────┐│    │ ┌──────────────────────┐ │
 │                          │    ││        video           ││    │ │     screenshot       │ │
 │ ▢▢▢   ▢▢▢   ▢▢▢          │    ││   待って、行かないで    ││    │ └──────────────────────┘ │
@@ -213,7 +213,7 @@ Show                            ││ 1:40 前の行             ││    │ 
 
 | Screen | Purpose | Loading | Empty | Error |
 |---|---|---|---|---|
-| Library | Pick a show; Sync; Upload | — | "Your library is empty" + Upload episode | — |
+| Library | Pick a show; Sync; Upload. Pinned header (T-058, layout A, Netflix-style): the system navigation bar is hidden on this screen and the header is our own, pinned (`safeAreaInset` on a solid shell background): a title row with "Clip Deck" large bold and leading (`library.title`, one line, never truncated) and Settings, Dictionaries, Sync and Upload trailing in 44 pt targets (at accessibility text sizes the buttons move to a row under the title), then the expiry banner (when shown), then the Shows / Subtitles switch. Pushed screens keep their own bars. The tiles and the subtitle list scroll under the header and never show through it | — | "Your library is empty" + Upload episode | — |
 | Subtitles tab | Browse Subtitles/Show/Episode folders, preview lines | — | "No subtitle files here" | Parse errors shown on preview |
 | Show | Episodes; subtitle icon per row; swipe to delete | — | — | Row says "Video file missing" in red |
 | Upload sheet | Show, name, video (MP4, MOV, M4V or MKV), optional subtitles. For an MKV with two or more audio tracks, an Audio picker (`upload.audioTrack`, "jpn · Original · AAC", the file's default preselected). For an MKV with text subtitle tracks, an Embedded subtitles picker (`upload.embeddedSubtitle`: "None" plus each text track as "language · title · format", the default-flagged or first text track preselected). Picture tracks are listed below it greyed out as "image-based, can't be used", and text formats Clip Deck can't write (for example mov_text) as "format not supported"; neither can be chosen; with no text tracks the row is hidden. A subtitle file chosen below wins, and the footer says the embedded tracks are still saved) | After picking: a status row (`upload.preparing`) with "Downloading from iCloud…" or "Reading the video…". After Add episode: a progress section at the top, "Converting… n%" with a bar for an MKV or "Adding…" for a copy (`upload.progress`), and Cancel (`upload.cancelConvert`); the fields lock, the screen stays on, and the toolbar shows a spinner | — | Inline banner under the video (`upload.videoError`: unsupported type, unsupported video or audio track, not enough space, unreadable file; Add episode stays disabled) and at the bottom (`upload.error`: import failed, background time ran out). Cancel shows nothing and keeps the sheet. Import notes (e.g. damaged audio skipped) show in an "Episode added" alert before the sheet closes |

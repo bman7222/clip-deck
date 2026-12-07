@@ -49,7 +49,7 @@ final class DictionaryManagerUITests: XCTestCase {
         XCTAssertEqual(dictionaries.label, "Dictionaries")
         XCTAssertLessThan(dictionaries.frame.minX, sync.frame.minX, "Dictionaries is left of Sync")
         XCTAssertLessThan(sync.frame.minX, upload.frame.minX, "Sync is left of Upload")
-        XCTAssertGreaterThan(dictionaries.frame.minX, app.buttons["library.settings"].frame.maxX, "Dictionaries is in the trailing group")
+        XCTAssertGreaterThanOrEqual(dictionaries.frame.minX, app.buttons["library.settings"].frame.maxX, "Dictionaries follows Settings in the header row (their 44 pt targets touch)")
     }
 
     @MainActor

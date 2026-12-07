@@ -18,6 +18,7 @@ struct RootView: View {
                         await UITestSeeder.seed(context: context)
                     }
                     if LaunchFlags.shouldSeedSyncedCard { UITestSeeder.seedSyncedCard(context: context) }
+                    UITestSeeder.seedPlaceholderShows(LaunchFlags.placeholderShowCount, context: context)
                     #endif
                     isSeeding = false
                 }
@@ -53,6 +54,15 @@ enum UITestSeeder {
         let show = Show(name: "Sample Show", colorIndex: 3)
         context.insert(show)
         context.insert(Episode(title: "Episode 1", number: 1, videoPath: videoPath, subtitlePath: subtitlePath, show: show))
+        try? context.save()
+    }
+
+    /// `-uiTestingShowCount <n>`: n shows without episodes, named "Show 01"... (after "Sample Show" in the grid's sort order).
+    static func seedPlaceholderShows(_ count: Int, context: ModelContext) {
+        guard count > 0 else { return }
+        for index in 1...count {
+            context.insert(Show(name: String(format: "Show %02d", index), colorIndex: index))
+        }
         try? context.save()
     }
 
