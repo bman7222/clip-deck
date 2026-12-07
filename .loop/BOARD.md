@@ -3,7 +3,7 @@ Goal: bigger touch areas for the overlay's play and skip buttons · Branch: loop
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
 |----|-------|------|------------|--------|-------|--------|
-| T-057 | The overlay's play and skip buttons answer in much bigger touch areas | frontend | — | todo | | |
+| T-057 | The overlay's play and skip buttons answer in much bigger touch areas | frontend | — | done | 3 | PR #76 (b21e542) |
 
 ## History (earlier goals)
 

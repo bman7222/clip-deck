@@ -1307,3 +1307,8 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Left: CI (nothing compiled). only_testing: ClipDeckTests ClipDeckUITests/PlaybackOverlayUITests ClipDeckUITests/PlaybackOverlayTesterUITests ClipDeckUITests/SubtitleAvoidOverlayUITests ClipDeckUITests/VideoTapUITests ClipDeckUITests/TouchAreaSettingsUITests; then one scope=all
 - Files: ios/ClipDeck/Features/{Player/PlayerView,Settings/AnkiSettingsView}.swift, ios/ClipDeck/App/ClipDeckApp.swift, ios/ClipDeckUITests/{TouchAreaSettingsUITests (new),SubtitleAvoidOverlayUITests,PlaybackOverlayUITests,PlaybackOverlayTesterUITests}.swift, docs/DESIGN.md, CLAUDE.md
 - Gotchas: AppStorage is Double (CGFloat unsupported); slider adjust to 1.0 may not land exactly on 120, test allows >= 118
+
+## 2026-12-06 · loop-tester · T-057 · round 3
+- Done: read diff cf4bc6e..b21e542 and mapped AC-1..AC-6 to tests; all green in CI run 47714859962 (shards 1-4, ipa). Verdict Pass.
+- Left: nothing blocking; Brent to try the touch sizes on the iPhone.
+- Gotchas: no revert-the-code check was possible (no Mac).
