@@ -3,12 +3,12 @@ id: T-059
 title: An episode always reopens where you left off, even after the app is closed or killed
 lane: backend
 depends_on: []
-status: todo
-round: 0
-base_sha:
+status: building
+round: 1
+base_sha: 2a6a0c55b7da6935c3e68e8f124ea8a6d9bb5c91
 issue:
 spec:
-model:
+model: opus
 ---
 
 ## An episode always reopens where you left off, even after the app is closed or killed
@@ -53,3 +53,22 @@ The restore rule itself stays as it is: resume when 0 < saved < duration − 100
 
 ### Out of scope
 - Changing the near-the-end rule, a "Resume / Start over" prompt, progress bars on episode rows.
+
+## Implementation notes (round 1)
+_by loop-backend · 2026-12-07 03:59_
+- Root causes confirmed by reading: `PlayerView.onDisappear` was the only writer and nothing called `context.save()`; `PlayerModel.loadDuration` seeks to the saved place asynchronously with no "done" signal, so leaving before that seek wrote the tick's 0 (or a partial value) over the real place.
+- Changed:
+  - `PlayerModel.swift`: new `nonisolated enum PlaybackResume` (`startMs(savedMs:durationMs:)` holds the old rule, `needsCheckpoint(currentMs:savedMs:)` is `abs(diff) >= 5000`). `loadDuration` uses `startMs`; new `private(set) var hasRestored`, set by a `defer` in `loadDuration`, so it turns true on every path (after the seek, no seek, duration failed).
+  - `PlayerView.swift`: one `savePosition()` (guard `hasRestored`, `durationMs > 0`, value changed; write; `try? context.save()`). Called on `isPlaying` true→false, in `onDisappear` before `tearDown()`, on `scenePhase` != `.active`, and from the 5 s checkpoint. T-057's overlay metrics and `restartingFromEnd` are untouched.
+  - `docs/ARCHITECTURE.md`: one line on the save points and the restore rule (Data, `Episode`).
+- Files: ios/ClipDeck/Features/Player/PlayerModel.swift, ios/ClipDeck/Features/Player/PlayerView.swift, ios/ClipDeckTests/PlaybackResumeTests.swift (new), ios/ClipDeckUITests/ResumePositionUITests.swift (new), docs/ARCHITECTURE.md
+- Tests: `PlaybackResumeTests` (startMs: 0, mid, within 1 s of end incl. 58 999 vs 59 000, past end, duration 0; needsCheckpoint 4999/5000 both ways) and `PlaybackResumeIntegrationTests` (PlayerModel with a 6 s TestMediaFactory clip and startAtMs 3000: hasRestored false at first, then true with currentMs 3000 ± 50; a file-backed ModelContainer write read back by a second container on the same URL). UI: `ResumePositionUITests` (a) pause near 0:05, back, reopen; (b) the same with home + activate while playing.
+- Checked: nothing runs on this Windows machine (ci_only). `git diff --check` clean. only_testing: `ClipDeckTests ClipDeckUITests/ResumePositionUITests ClipDeckUITests/MiningFlowUITests ClipDeckUITests/PlaybackOverlayUITests`. ResumePositionUITests is in no shard list, so a full run puts it in shard 4.
+- Gotchas (deviations, simplest safe option taken):
+  - The `currentMs` observer is not on PlayerView's body. PlayerView.body never read `currentMs` before (only `Scrubber` does), and an `.onChange(of: model?.currentMs)` there would re-evaluate the whole player body at 20 Hz. It sits in a tiny `PositionCheckpoint` child view in a `.background`, so only that view redraws per tick. Same mechanism as AC-3, narrower scope.
+  - `savePosition` also guards `durationMs > 0`: AC-2 sets `hasRestored` when the duration fails to load, and without this a video that failed to load would save 0 over the real place on leaving.
+  - The UI test runs in portrait and goes back with the navigation bar's back button: `player.back` exists only in the landscape top bar, and landscape hides the scrubber until a tap (AC-5 says "before any tap"). It reads the `player.currentTime` label (0.1 s steps) next to the `Playback position` slider, because the slider's accessibility value is a whole percentage (0.3 s steps on 30 s).
+- Tester, look at:
+  - Does the restore seek ever leave `currentMs` at a stale tick value once `hasRestored` is true? The integration test checks 3000 ± 50; if it fails, that is the race.
+  - UI test (a) also passed on the old code path (onDisappear already wrote the value in memory); it is a regression guard. The kill/background fix is proven by the file-backed unit test plus Brent's iPhone checks (swipe-kill, lock).
+  - Make a Card's `playSegment` pauses also save the position (the clip's end). That is where the user is, so intended.
