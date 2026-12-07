@@ -19,13 +19,22 @@ struct LookupPopupLayer: View {
     /// When the hold timer last fired. A still finger sends no events, so this redraw is what lifts a body hold at 0.3 s;
     /// it only counts for a touch that began 0.3 s or more before it, so it never needs resetting.
     @State private var holdClock = Date.distantPast
+    /// What the web view said about the touch that began at `began` (T-060): on text, the hold selects instead of lifting.
+    @State private var probed: Probed?
+    @State private var textProbe = LookupTextProbe()
+
+    private struct Probed: Equatable {
+        let began: Date
+        let isText: Bool
+    }
 
     private struct Live: Equatable {
         var drag: PopupGeometry.Drag
         /// The finger, measured from its touch-down, so the popup follows it 1:1 (`MovableTouch`).
         var touch: MovableTouch
         /// A resize is always `.lifted`; a handle move is `.pressed` then `.lifted`; a body hold is `.anticipating` until
-        /// 0.3 s, then `.lifted`, or nil once the finger strayed before that, which makes the touch a scroll.
+        /// 0.3 s and the web view's answer ("not text"), then `.lifted`, or nil once the finger strayed before that or the
+        /// touch is on text, which makes it a scroll or a selection.
         var phase: LookupPopupView.MovePhase?
         /// A body hold only: when the finger came down.
         var began: Date?
@@ -64,7 +73,8 @@ struct LookupPopupLayer: View {
                     nudge: { save(PopupGeometry.moved(place.base, by: $0, minSize: place.minSize, in: place.area)) },
                     dismiss: onClose),
                 move: move,
-                activeEdge: activeEdge
+                activeEdge: activeEdge,
+                textProbe: textProbe
             )
             // Over the target the popup shrinks and dims: letting go now closes it, and moving back out cancels.
             .opacity(armed ? 0.55 : 1)
@@ -92,6 +102,14 @@ struct LookupPopupLayer: View {
                 try? await Task.sleep(for: .seconds(Self.holdDuration + 0.02))
                 if !Task.isCancelled { holdClock = .now }
             }
+            // Asks the web view what is under a body touch. A press that is not on the page (the top row, the hint) is blank.
+            .task(id: live?.began) {
+                guard let began = live?.began, let start = live?.touch.start else { return }
+                let isText = await textProbe.isText(atWindow: start)
+                if !Task.isCancelled { probed = Probed(began: began, isText: isText) }
+            }
+            // A lift drops any selection, so no edit menu floats over the moving popup.
+            .onChange(of: isMoving) { if isMoving { textProbe.clearSelection() } }
             // A body hold ends with its gesture state, which always resets: a release, or a cancel, which counts as one.
             .onChange(of: live) { old, new in
                 guard new == nil, let old, old.began != nil, phase(of: old) == .lifted else { return }
@@ -101,10 +119,10 @@ struct LookupPopupLayer: View {
     }
 
     private func phase(of live: Live) -> LookupPopupView.MovePhase? {
-        if live.phase == .anticipating, let began = live.began, holdClock.timeIntervalSince(began) >= Self.holdDuration {
-            return .lifted
-        }
-        return live.phase
+        guard live.phase == .anticipating, let began = live.began else { return live.phase }
+        guard let probed, probed.began == began else { return .anticipating }
+        if probed.isText { return nil }
+        return holdClock.timeIntervalSince(began) >= Self.holdDuration ? .lifted : .anticipating
     }
 
     private var activeEdge: PopupGeometry.Edge? {
@@ -157,13 +175,12 @@ struct LookupPopupLayer: View {
                     let now = Date.now
                     let began = state?.began ?? now
                     var phase: LookupPopupView.MovePhase? = state == nil ? .anticipating : state?.phase
-                    if phase == .anticipating {
-                        if now.timeIntervalSince(began) >= Self.holdDuration {
-                            phase = .lifted
-                        } else if hypot(touch.translation.width, touch.translation.height) >= Self.holdSlop {
-                            // Straying before the lift makes the touch a scroll: no cue for the rest of it.
-                            phase = nil
-                        }
+                    // Straying before 0.3 s makes the touch a scroll: no cue for the rest of it. The lift itself
+                    // waits for the web view's answer, so `phase(of:)` makes it.
+                    if phase == .anticipating, now.timeIntervalSince(began) < Self.holdDuration,
+                        hypot(touch.translation.width, touch.translation.height) >= Self.holdSlop
+                    {
+                        phase = nil
                     }
                     state = Live(drag: .move, touch: touch, phase: phase, began: began)
                 }

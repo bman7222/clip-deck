@@ -3,9 +3,9 @@ id: T-060
 title: Select and copy the dictionary popup's text; holding empty space still moves it
 lane: frontend
 depends_on: []
-status: todo
-round: 0
-base_sha:
+status: building
+round: 1
+base_sha: 679c84e
 issue:
 spec:
 model: sonnet
@@ -56,3 +56,14 @@ Brent wants to copy definitions into cards, notes and other apps. Today the move
 - Q2 Furigana when copying. A Copy the word without its reading (元気). The reading can't be selected, so holding it moves the popup (recommended). B Copy the reading too, as WebKit joins it.
 - Q3 Selecting text in the popup: A The system menu only: Copy, Look Up, Translate, Share (recommended). B Also add a "Look up" item that searches Clip Deck's dictionaries, in a later task.
 - Answers: Q1 A, the hint reads "Hold empty space to move". Q2 A, copies leave out the reading (元気). Q3 A, the system menu only (Copy, Look Up, Translate, Share); no Clip Deck look-up item.
+
+## Implementation notes (round 1) · sonnet
+_by loop-frontend · 2026-12-07 10:00_
+- Changed: the popup's body hold now asks the web view whether the touch is on text. New `LookupTextProbe` (Features/Lookup) runs one fixed script with `evaluateJavaScript(_:in: nil, contentWorld: .defaultClient)`: true within 4 pt of selectable text (`caretRangeFromPoint` plus the text node's client rects) or within 24 pt of an end of a live selection; a failed call, no web view or a point outside the web view is false. `LookupPopupLayer` owns the probe (`@State`), runs it from a second `.task(id: live?.began)` and keeps the answer in `probed`, keyed by `began`. `phase(of:)` now returns `nil` for text (no cue, no lift), `.anticipating` until the answer arrives, and `.lifted` at 0.3 s on "not text". `holdGesture` no longer promotes to `.lifted` itself and only turns a stray into a scroll before 0.3 s. Lifting calls `getSelection().removeAllRanges()` in the same world (`onChange(of: isMoving)`). `LookupPopupView` adds the hold gesture as a background under the top row (behind the top edge zone and the buttons). CSS: both `body` user-select/touch-callout properties dropped, side padding 12 to 16 px, `rt` not selectable (copy is 元気, Q2 A). Web view `tintColor` = accent. Hint reads "Hold empty space to move" (Q1 A). No system menu changes (Q3 A).
+- Security: `allowsContentJavaScript` stays false, CSP and navigation rule untouched, no `WKScriptMessageHandler`. The script is a constant with two numbers put in. Not run here: if a client-world script can't run with content JS off, CI's `LookupWebViewTests.theProbeTells...` fails; then this is Blocked, don't loosen the page. Apple documents `allowsContentJavaScript` as not affecting the app's own `evaluateJavaScript`.
+- Files: ios/ClipDeck/Features/Lookup/LookupTextProbe.swift (new), LookupPopup.swift, LookupPopupLayer.swift, LookupPage.swift; tests ios/ClipDeckTests/LookupWebViewTests.swift (+2 tests, `hosted` takes a probe), ios/ClipDeckUITests/LookupPopupTextSelectUITests.swift (new, 4 tests), LookupInEditorUITests.swift (+`testCopyingADefinitionWordPastesIntoANotesField`), LookupPopupHintUITests.swift (hint text; the body-hold test now holds the hint); docs/DESIGN.md, docs/ARCHITECTURE.md.
+- Edges tests left as is: `LookupPopupEdgesUITests` launches without `-uiTestingDictionary`, so its body is the native "No dictionaries yet" message with no web view; the probe answers "not text" and the holds still lift.
+- Skills used: ponytail, andrej-karpathy-skills:karpathy-build-and-explain, write-swift, gestures, apple-design, emil-design-eng, impeccable (read for rules; no new visuals, only the hint wording and selection tint).
+- Checked: scanned all changed Swift files for odd `"` lines (only the multi-line string delimiters). Nothing compiles or runs here.
+- Tester, look at: (1) a text hold of 1 s selects with the menu and `moveCount` stays 0, (2) the hint, margins and headword-side blank still lift, (3) a selection is gone after a lift, (4) quick swipe over text still scrolls with no cue, (5) selection handles drag without moving the popup, (6) the test page in `theProbeTellsTextFromBlank...`, which depends on "Hello" at 20 px being under the 10,10 point.
+- Gotchas / risks: the cue shows for a few ms until the probe answers on a text touch; a probe that never answers would leave the cue on (evaluateJavaScript always replies or errors). `caretRangeFromPoint` on a point over furigana may return the nearby base text; if CI shows a reading hold selecting 元気, tighten the 4 pt slack. A touch that strays 10 pt only before 0.3 s is a scroll, as before; after 0.3 s and before the answer it is not.

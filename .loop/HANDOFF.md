@@ -1341,3 +1341,9 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Left: blocked on Brent's Q1 hint wording, Q2 furigana in copies, Q3 menu items (defaults recommended in the task); no GitHub issue (per orchestrator); home-header-and-resume moved to History
 - Files: .loop/BOARD.md, .loop/tasks/T-060-popup-text-select.md
 - Gotchas: three existing body-hold tests press the popup centre (may be text now) and must move to a blank point; if client-world JS can't run with content JS off, stop (Blocked), don't enable page JS
+
+## 2026-12-07 10:00 · loop-frontend · T-060 · round 1
+- Done: text-hit probe (`LookupTextProbe`, isolated `.defaultClient` script, page JS still off) gates the popup's body hold: text selects, blank lifts; lift clears selection; top-row hold area; CSS user-select dropped; hint "Hold empty space to move"
+- Left: CI only_testing "ClipDeckTests ClipDeckUITests/LookupPopupTextSelectUITests ClipDeckUITests/LookupInEditorUITests ClipDeckUITests/LookupPopupHintUITests ClipDeckUITests/LookupPopupEdgesUITests ClipDeckUITests/LookupPopupMoveResizeUITests ClipDeckUITests/LookupPopupUITests ClipDeckUITests/LookupPopupTopBarUITests ClipDeckUITests/LookupUseForCardUITests"
+- Files: Lookup/LookupTextProbe.swift (new), LookupPopup.swift, LookupPopupLayer.swift, LookupPage.swift, LookupWebViewTests, LookupPopupTextSelectUITests (new), LookupInEditorUITests, LookupPopupHintUITests, docs/DESIGN.md, docs/ARCHITECTURE.md
+- Gotchas: never compiled; Edges tests untouched (no web view there); if client-world JS fails with content JS off, report Blocked
