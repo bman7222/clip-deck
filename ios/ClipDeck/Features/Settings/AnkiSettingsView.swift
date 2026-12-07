@@ -7,6 +7,9 @@ struct AnkiSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var status: ConnectionStatus = .idle
     @State private var installExpiry = InstallExpiry.currentExpiry()
+    @AppStorage(PlaybackOverlayMetrics.playHitWidthKey) private var playHitWidth: Double = Double(PlaybackOverlayMetrics.playHitWidth)
+    @AppStorage(PlaybackOverlayMetrics.playHitHeightKey) private var playHitHeight: Double = Double(PlaybackOverlayMetrics.playHitHeight)
+    @AppStorage(PlaybackOverlayMetrics.skipHitSizeKey) private var skipHitSize: Double = Double(PlaybackOverlayMetrics.skipHitSize)
 
     enum ConnectionStatus: Equatable {
         case idle, checking
@@ -74,6 +77,22 @@ struct AnkiSettingsView: View {
                 Section("Audio clip") {
                     Stepper("Start \(store.anki.audioPaddingStartMs) ms earlier", value: $store.anki.audioPaddingStartMs, in: 0...2_000, step: 100)
                     Stepper("End \(store.anki.audioPaddingEndMs) ms later", value: $store.anki.audioPaddingEndMs, in: 0...2_000, step: 100)
+                }
+
+                Section {
+                    touchSlider("Play width", value: $playHitWidth, range: PlaybackOverlayMetrics.playHitWidthRange, id: "playWidth")
+                    touchSlider("Play height", value: $playHitHeight, range: PlaybackOverlayMetrics.playHitHeightRange, id: "playHeight")
+                    touchSlider("Skip size", value: $skipHitSize, range: PlaybackOverlayMetrics.skipHitSizeRange, id: "skip")
+                    Button("Reset to defaults") {
+                        playHitWidth = Double(PlaybackOverlayMetrics.playHitWidth)
+                        playHitHeight = Double(PlaybackOverlayMetrics.playHitHeight)
+                        skipHitSize = Double(PlaybackOverlayMetrics.skipHitSize)
+                    }
+                    .accessibilityIdentifier("settings.touch.reset")
+                } header: {
+                    Text("Touch areas")
+                } footer: {
+                    Text("The invisible areas around the player's play, back 5 and forward 5 buttons, in points. The drawn circles do not change. Large values can make neighbouring areas overlap; the later button (forward 5) wins, which is fine for experimenting.")
                 }
 
                 Section {
@@ -197,5 +216,25 @@ struct AnkiSettingsView: View {
               let fields = try? await client.modelFieldNames(noteType)
         else { return }
         store.anki.cachedFields[noteType] = fields
+    }
+}
+
+private extension AnkiSettingsView {
+    /// A label with a live points readout over a step-2 slider. The readout is a Text, so tests read its label.
+    func touchSlider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, id: String) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(Int(value.wrappedValue.rounded())) pt")
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.inkSoft)
+                    .accessibilityIdentifier("settings.touch.\(id).value")
+            }
+            Slider(value: value, in: range, step: 2)
+                .accessibilityLabel(title)
+                .accessibilityValue("\(Int(value.wrappedValue.rounded())) points")
+                .accessibilityIdentifier("settings.touch.\(id)")
+        }
     }
 }

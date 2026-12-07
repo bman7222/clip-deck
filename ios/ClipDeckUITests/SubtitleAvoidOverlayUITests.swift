@@ -118,16 +118,65 @@ final class SubtitleAvoidOverlayUITests: XCTestCase {
 
     // MARK: Helpers
 
+    @MainActor func testTapOnTheLineInsideATouchAreaHitsTheButtonPortrait() throws { try checkLineTapHitsButton(landscape: false) }
+    @MainActor func testTapOnTheLineInsideATouchAreaHitsTheButtonLandscape() throws { try checkLineTapHitsButton(landscape: true) }
+
+    /// T-057: the play touch area reaches 10 pt past the band the line keeps out of, so the line (just above or just below
+    /// the band) overlaps the touch area's top or bottom edge. A tap in that overlap, on the line and inside the touch
+    /// area, plays the video and leaves the overlay showing; the line would have hidden the overlay.
+    @MainActor
+    private func checkLineTapHitsButton(landscape: Bool) throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uiTesting", "-uiTestingSampleSeconds", "30",
+                                "-uiTestingSubtitleStyle", #"{"upSteps":9}"#]
+        UITestSupport.launchAndOpenSampleEpisode(app)
+        let video = app.descendants(matching: .any)["player.video"]
+        XCTAssertTrue(video.waitForExistence(timeout: 10))
+        if landscape {
+            UITestSupport.rotateToLandscape(app)
+            XCTAssertTrue(video.waitForExistence(timeout: 10))
+            tapVideo(video)
+            let toggle = app.buttons["player.panelToggle"]
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Controls offer the panel button")
+            toggle.tap()
+        }
+        let row = app.descendants(matching: .any)["cue.row.1"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "The list shows the second line")
+        row.tap()
+        let line = app.textViews["player.subtitle"]
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "The line shows over the video")
+        let playPause = app.buttons["player.overlay.playPause"]
+        if !playPause.exists {
+            tapVideo(video)
+            XCTAssertTrue(playPause.waitForExistence(timeout: 5), "A tap shows the overlay")
+        }
+        // The overlay is up; wait for the line to settle above the band, then pause so the tap has an effect to read.
+        let settled = try XCTUnwrap(settledFrame(line), "The line settles")
+        if playPause.value as? String == "Playing" { playPause.tap() }
+        let area = playPause.frame
+        let overlap = settled.intersection(area)
+        XCTAssertFalse(overlap.isNull || overlap.height < 2, "The line overlaps the touch area (line \(settled), touch area \(area))")
+        let point = CGPoint(x: overlap.midX, y: overlap.midY)
+        video.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: point.x - video.frame.minX, dy: point.y - video.frame.minY)).tap()
+        let playing = UITestSupport.wait(timeout: 8) { playPause.exists && playPause.value as? String == "Playing" }
+        XCTAssertTrue(playing, "A tap on the line inside the play touch area plays (overlay hidden: \(!playPause.exists))")
+    }
+
     /// Taps the video left of the back button, in the middle of its height: never on a button or the line. At 15 %
     /// it is clear of the landscape Dynamic Island and still left of the band in every layout.
     @MainActor
     private func tapVideo(_ video: XCUIElement) {
-        video.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        // Above the overlay's touch areas (they reach 44 pt above the video's middle, PlaybackOverlayMetrics), in both
+        // orientations and with the panel open, so the tap only shows or hides the overlay (a tap on the line does the
+        // same). Earlier spots failed: (0.15, 0.5) hit back 5 in portrait (CI run 46836274924); (0.05, 0.5) fell in
+        // landscape's camera-side edge (CI run 47709462291).
+        video.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.2)).tap()
     }
 
     /// True while the line's frame doesn't meet any overlay button's drawn circle grown by 8 pt (a sliver under half a
-    /// point doesn't count, so a line touching the padding edge passes). The play button's frame is its larger touch
-    /// area, so its circle is taken around the frame's centre; 52 is `PlaybackOverlayMetrics.playDiameter` in PlayerView.swift.
+    /// point doesn't count, so a line touching the padding edge passes). The buttons' frames are their larger touch
+    /// areas, so each circle is taken around its frame's centre; 52 and 44 are `PlaybackOverlayMetrics.playDiameter` and `skipDiameter` in PlayerView.swift.
     @MainActor
     private func meetsNoButton(_ app: XCUIApplication, line: XCUIElement) -> Bool {
         guard line.exists else { return false }
@@ -135,10 +184,9 @@ final class SubtitleAvoidOverlayUITests: XCTestCase {
         for id in ids {
             let button = app.buttons[id]
             guard button.exists else { return false }
-            var drawn = button.frame
-            if id == "player.overlay.playPause" {
-                drawn = CGRect(x: drawn.midX - 26, y: drawn.midY - 26, width: 52, height: 52)
-            }
+            // The frames are touch areas; take the drawn circle around their centre (52 play, 44 skip).
+            let side: CGFloat = id == "player.overlay.playPause" ? 52 : 44
+            let drawn = CGRect(x: button.frame.midX - side / 2, y: button.frame.midY - side / 2, width: side, height: side)
             let overlap = lineFrame.intersection(drawn.insetBy(dx: -8, dy: -8))
             if !overlap.isNull && overlap.width > 0.5 && overlap.height > 0.5 { return false }
         }
