@@ -29,40 +29,23 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                if showExpiryBanner, let expiry {
-                    ExpiryBanner(expiry: expiry, now: bannerNow) {
-                        expiryStore.recordDismissal()
-                        showExpiryBanner = false
-                    }
-                }
-                HStack {
-                    DeckSegmentedControl<Tab>(
-                        selection: $tab,
-                        options: Tab.allCases.map {
-                            DeckSegmentedControl<Tab>.Option(
-                                value: $0, title: $0.rawValue, id: "library.tab.\($0.rawValue.lowercased())")
-                        })
-                        .accessibilityIdentifier("library.tabs")
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, Spacing.l)
-                .padding(.bottom, Spacing.s)
-
+            Group {
                 switch tab {
                 case .shows: showsGrid
                 case .subtitles: SubtitleBrowserView(folder: "Subtitles")
                 }
             }
+            .pinnedTop { pinnedHeader }
             .background(Theme.shell)
             .navigationTitle("Clip Deck")
+            // Root cause of the title running into the switch: the default large title collapses and stretches with the scroll view.
+            // The inline-large title sits in the bar, large and leading, and never changes.
+            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showSettings = true } label: { Image(systemName: "gearshape.fill") }
                         .accessibilityLabel("Anki settings")
                         .accessibilityIdentifier("library.settings")
-                }
-                ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showDictionaries = true } label: { Image(systemName: "character.book.closed.ja") }
                         .accessibilityLabel("Dictionaries")
                         .accessibilityIdentifier("library.dictionaries")
@@ -91,6 +74,30 @@ struct LibraryView: View {
     private func refreshExpiryBanner() {
         bannerNow = Date()
         showExpiryBanner = expiryStore.shouldShowBanner(now: bannerNow, expiry: expiry)
+    }
+
+    /// Pinned under the bar: the expiry banner (when shown), then the Shows / Subtitles switch.
+    private var pinnedHeader: some View {
+        VStack(spacing: 0) {
+            if showExpiryBanner, let expiry {
+                ExpiryBanner(expiry: expiry, now: bannerNow) {
+                    expiryStore.recordDismissal()
+                    showExpiryBanner = false
+                }
+            }
+            HStack {
+                DeckSegmentedControl<Tab>(
+                    selection: $tab,
+                    options: Tab.allCases.map {
+                        DeckSegmentedControl<Tab>.Option(
+                            value: $0, title: $0.rawValue, id: "library.tab.\($0.rawValue.lowercased())")
+                    })
+                    .accessibilityIdentifier("library.tabs")
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Spacing.l)
+            .padding(.vertical, Spacing.s)
+        }
     }
 
     private var syncLabel: some View {
@@ -125,6 +132,19 @@ struct LibraryView: View {
                 }
                 .padding(Spacing.l)
             }
+        }
+    }
+}
+
+private extension View {
+    /// Pins `bar` under the navigation bar; content scrolls under it. iOS 26 gets the system scroll-edge fade,
+    /// earlier versions a bar material (shortcut: pre-26 shows a hairline seam, fine while the app runs on iOS 26).
+    @ViewBuilder
+    func pinnedTop<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        if #available(iOS 26, *) {
+            safeAreaBar(edge: .top, spacing: 0) { bar() }
+        } else {
+            safeAreaInset(edge: .top, spacing: 0) { bar().background(.bar) }
         }
     }
 }

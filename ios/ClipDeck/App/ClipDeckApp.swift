@@ -115,6 +115,14 @@ enum LaunchFlags {
     /// `-uiTesting -uiTestingSyncedCard` (Debug): adds one card already synced to Anki (sentence "Seeded synced card"),
     /// so the Sync screen's "Already synced cards" section can be tested without desktop Anki.
     static var shouldSeedSyncedCard: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingSyncedCard") }
+    /// `-uiTesting -uiTestingShowCount <n>` (Debug): also inserts n placeholder shows ("Show 01"...; no episodes, 0 to 200), so the Shows grid can scroll.
+    static var placeholderShowCount: Int {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard isUITesting, let flag = arguments.firstIndex(of: "-uiTestingShowCount"), flag + 1 < arguments.count,
+              let count = Int(arguments[flag + 1])
+        else { return 0 }
+        return min(max(count, 0), 200)
+    }
     /// `-uiTesting -uiTestingDictionary` (Debug): imports the dictionary fixtures from `$CLIPDECK_FIXTURES/dictionaries/`
     /// (words-v3, words-second, frequency) through the real importer before the library shows.
     static var shouldSeedDictionary: Bool { isUITesting && ProcessInfo.processInfo.arguments.contains("-uiTestingDictionary") }

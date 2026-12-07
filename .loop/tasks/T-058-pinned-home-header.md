@@ -3,12 +3,12 @@ id: T-058
 title: The home screen header stays pinned at the top, and the title never runs into the Shows / Subtitles switch
 lane: frontend
 depends_on: []
-status: todo
-round: 0
-base_sha:
+status: building
+round: 1
+base_sha: a8ce9e6172d1a7a9e3775e519c95012443789403
 issue:
 spec:
-model:
+model: sonnet
 ---
 
 ## The home screen header stays pinned at the top, and the title never runs into the Shows / Subtitles switch
