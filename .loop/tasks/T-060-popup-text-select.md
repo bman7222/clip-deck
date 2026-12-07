@@ -4,7 +4,7 @@ title: Select and copy the dictionary popup's text; holding empty space still mo
 lane: frontend
 depends_on: []
 status: building
-round: 1
+round: 2
 base_sha: 679c84e
 issue:
 spec:
@@ -70,3 +70,9 @@ _by loop-frontend · 2026-12-07 10:00_
 
 ### CI (round 1)
 Run 47849741989, scope tests, only_testing: ClipDeckTests + the 8 Lookup popup UI classes (TextSelect, InEditor, Hint, Edges, MoveResize, Popup, TopBar, UseForCard). Pending.
+CI run 47849741989 result: failure. Unit tests all pass (both probe tests, aScriptInThePageNeverRuns). Copy and paste into Notes, portrait select, and the hold right of the headword pass. Three UI tests fail.
+
+## Fix round 2
+Out of CI run 47849741989 (orchestrator diagnosis from the xcresult trees):
+1. **Product: a still hold on the hint closes the popup.** testHoldingTheBodyLiftsThePopup and testLiftingDropsTheSelection: after the hint hold the popup is gone (no `lookup.popup*` in the tree). Portrait geometry from the passing hint tree: area (0,116,402,724), so the close circle's centre is (201, 792) and it arms within 48 pt. The hint is at (113.3,792.7,176.5,14.7) with its centre at (201.5, 800), 8 pt from the circle's centre. A lift there arms at once, and letting go without moving closes the popup. The hint now tells users to hold there, so this is a real bug and not only a test problem. Fix: the close target arms (`isArmed` and the release check near LookupPopupLayer.swift:136/197) only once the finger has moved at least `holdSlop` from its touch-down during this move. A still hold-and-release never closes. Add a unit test if the arming rule moves into PopupGeometry, or cover it with the existing hint UI test, which holds the hint.
+2. **Test: landscape select pressed off-screen text.** testHoldingADefinitionWordSelectsItInLandscape: in landscape the web view is (496,64,300,115.7), and the "healthy" gloss is at y 203, scrolled below the web view's visible bottom (179.7), under the hint. Scroll the gloss into the web view's visible frame before pressing (for example, a slow swipe up on the web view until gloss.frame.maxY <= web.frame.maxY, a few tries at most), or assert that it is visible first.
