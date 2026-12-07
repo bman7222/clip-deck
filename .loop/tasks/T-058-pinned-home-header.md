@@ -4,7 +4,7 @@ title: The home screen header stays pinned at the top, and the title never runs 
 lane: frontend
 depends_on: []
 status: building
-round: 1
+round: 2
 base_sha: a8ce9e6172d1a7a9e3775e519c95012443789403
 issue:
 spec:
@@ -43,3 +43,9 @@ Brent: on the home screen, when you scroll up, the title "Clip Deck" and the Sho
 ### Out of scope
 - Hiding the header on scroll, a search field, new buttons, a tab bar.
 - The Show screen and other pushed screens keep their current titles.
+
+## Fix round 2
+CI run 47721509799 (PR #77, 1664f69 rebased on main e2766c1): plan, ipa, shards 2 and 3 passed.
+- Shard 4: LibraryHeaderUITests both tests, line 35: header item 0 (the title) moved 10 pt down after "swipe up on Shows" (63.67 → 73.67 light; 61 → 71 dark AX). The launch screenshot `library-header-light` shows the title truncated to "Clip De…" at default text size: the four trailing buttons sit in one iOS 26 glass capsule that leaves the inline-large title too little width.
+- Shard 1: ClipDeckTests LookupWebViewTests.aScriptInThePageNeverRuns (web.title "" after 5 s, page not loaded yet). Not touched by T-058; a load-timing flake. No change in this task.
+Direction (orchestrator): the system nav-bar title is the part we can't control (truncation, the scroll shift). Drop it on the Library root: hide the root's navigation bar and draw the title row yourself inside the pinned header (still layout A).
