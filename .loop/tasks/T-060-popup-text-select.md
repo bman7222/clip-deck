@@ -3,7 +3,7 @@ id: T-060
 title: Select and copy the dictionary popup's text; holding empty space still moves it
 lane: frontend
 depends_on: []
-status: building
+status: testing
 round: 2
 base_sha: 679c84e
 issue:
@@ -86,4 +86,4 @@ _by loop-frontend · 2026-12-07_
 - Tester: hint hold stays open and lifts; drag from the handle onto the circle still closes.
 
 ### CI (round 2)
-Run 47858998032, scope tests, only_testing: ClipDeckTests + LookupPopupTextSelectUITests, LookupPopupHintUITests, LookupPopupMoveResizeUITests, LookupPopupEdgesUITests. Pending.
+Run 47858998032, scope tests, only_testing: ClipDeckTests + LookupPopupTextSelectUITests, LookupPopupHintUITests, LookupPopupMoveResizeUITests, LookupPopupEdgesUITests. Attempt 1 cancelled (no macOS runner, GitHub capacity); attempt 2 success.
