@@ -13,7 +13,7 @@ final class ExpiryBannerUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["-uiTesting", "-uiTestingExpiry", iso(daysAhead: daysAhead)] + extra
         app.launch()
-        XCTAssertTrue(app.navigationBars["Clip Deck"].waitForExistence(timeout: 60))
+        XCTAssertTrue(app.staticTexts["library.title"].waitForExistence(timeout: 60))
         return app
     }
 

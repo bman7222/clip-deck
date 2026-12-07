@@ -7,7 +7,7 @@ final class LaunchUITests: XCTestCase {
         // -uiTesting gives an empty in-memory library; -uiTestingNoSeed skips the sample episode.
         app.launchArguments += ["-uiTesting", "-uiTestingNoSeed"]
         app.launch()
-        XCTAssertTrue(app.navigationBars["Clip Deck"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["library.title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["library.emptyUpload"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["library.sync"].exists)
 

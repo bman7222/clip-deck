@@ -19,10 +19,17 @@ final class LibraryHeaderUITests: XCTestCase {
 
     @MainActor
     private func read(_ app: XCUIApplication) -> Header {
-        let bar = app.navigationBars["Clip Deck"]
-        let text = bar.staticTexts["Clip Deck"]
+        let title = app.staticTexts["library.title"]
+        XCTAssertEqual(title.label, "Clip Deck")
+        // Not truncated, never under a button: beside the buttons it ends before the first one; at large text the buttons sit below it.
+        let first = app.buttons[buttonIDs[0]].frame
+        if first.minY < title.frame.maxY {
+            XCTAssertLessThanOrEqual(title.frame.maxX, first.minX + 0.5, "The title must not run into the buttons")
+        } else {
+            XCTAssertLessThanOrEqual(title.frame.maxY, first.minY + 0.5, "The buttons sit below the title")
+        }
         return Header(
-            title: (text.exists ? text : bar).frame,
+            title: title.frame,
             tabs: app.descendants(matching: .any)["library.tabs"].frame,
             buttons: buttonIDs.map { app.buttons[$0].frame })
     }
