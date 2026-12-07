@@ -67,3 +67,6 @@ _by loop-frontend · 2026-12-07 10:00_
 - Checked: scanned all changed Swift files for odd `"` lines (only the multi-line string delimiters). Nothing compiles or runs here.
 - Tester, look at: (1) a text hold of 1 s selects with the menu and `moveCount` stays 0, (2) the hint, margins and headword-side blank still lift, (3) a selection is gone after a lift, (4) quick swipe over text still scrolls with no cue, (5) selection handles drag without moving the popup, (6) the test page in `theProbeTellsTextFromBlank...`, which depends on "Hello" at 20 px being under the 10,10 point.
 - Gotchas / risks: the cue shows for a few ms until the probe answers on a text touch; a probe that never answers would leave the cue on (evaluateJavaScript always replies or errors). `caretRangeFromPoint` on a point over furigana may return the nearby base text; if CI shows a reading hold selecting 元気, tighten the 4 pt slack. A touch that strays 10 pt only before 0.3 s is a scroll, as before; after 0.3 s and before the answer it is not.
+
+### CI (round 1)
+Run 47849741989, scope tests, only_testing: ClipDeckTests + the 8 Lookup popup UI classes (TextSelect, InEditor, Hint, Edges, MoveResize, Popup, TopBar, UseForCard). Pending.
