@@ -80,8 +80,68 @@ final class LookupPopupTextSelectUITests: XCTestCase {
         XCTAssertTrue(head.waitForExistence(timeout: 10), "The headword shows")
         let point = CGVector(dx: web.frame.maxX - 40, dy: head.frame.midY)
         app.coordinate(withNormalizedOffset: .zero).withOffset(point).press(forDuration: 0.8)
-        UITestSupport.settle(0.4)
+        UITestSupport.settle(1.0)
         XCTAssertGreaterThanOrEqual(moveCount(app), 1, "A hold beside the headword lifted the popup")
+        // AC-4: WebKit's own long press (about 0.5 s) must not leave a word selected after the lift (0.3 s).
+        XCTAssertFalse(copyItem(app).exists, "A hold on blank space leaves no selection behind")
+    }
+
+    /// AC-3 / Q2 A: the reading (furigana) is not selectable, so a hold on it lifts the popup and selects nothing.
+    @MainActor func testHoldingTheReadingLiftsThePopup() throws {
+        let app = openPopup(landscape: false)
+        let reading = app.webViews["lookup.popup.web"].staticTexts.matching(NSPredicate(format: "label == %@", "げんき")).firstMatch
+        XCTAssertTrue(reading.waitForExistence(timeout: 10), "The reading shows")
+        reading.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.8)
+        UITestSupport.settle(1.0)
+        XCTAssertGreaterThanOrEqual(moveCount(app), 1, "A hold on the reading lifted the popup")
+        XCTAssertFalse(copyItem(app).exists, "A hold on the reading selects nothing")
+    }
+
+    /// AC-3: the empty part of the top row lifts the popup; a hold on ✕ or Use for a card never does. Each button hold
+    /// drags off its button before letting go, so the button cancels and only a lift could change the popup.
+    @MainActor func testHoldingTheTopRowLiftsButItsButtonsNeverDo() throws {
+        let app = openPopup(landscape: false)
+        let popup = UITestSupport.lookupPopup(app)
+        let handle = app.descendants(matching: .any)["lookup.popup.move"].frame
+        let useForCard = app.buttons["lookup.popup.useForCard"]
+        let close = app.buttons["lookup.popup.close"]
+        XCTAssertTrue(useForCard.exists && close.exists, "The top row shows both buttons")
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let blank = CGVector(dx: (handle.maxX + useForCard.frame.minX) / 2, dy: handle.midY)
+        origin.withOffset(blank).press(forDuration: 0.8)
+        UITestSupport.settle(1.0)
+        XCTAssertGreaterThanOrEqual(moveCount(app), 1, "A hold on the top row's empty space lifted the popup")
+
+        for button in [close, useForCard] {
+            let count = moveCount(app)
+            let before = popup.frame
+            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.8, thenDragTo: origin.withOffset(CGVector(dx: before.midX, dy: before.maxY - 60)))
+            UITestSupport.settle(1.0)
+            XCTAssertTrue(popup.exists, "\(button.identifier): the popup is still open")
+            XCTAssertEqual(moveCount(app), count, "\(button.identifier): a hold on it never lifts the popup")
+            XCTAssertEqual(popup.frame.minY, before.minY, accuracy: 1.5, "\(button.identifier): the popup stayed put")
+        }
+    }
+
+    /// AC-1: dragging the selection's end handle (onto the next line) never lifts or moves the popup.
+    @MainActor func testDraggingASelectionHandleDoesNotMoveThePopup() throws {
+        let app = openPopup(landscape: false)
+        let before = UITestSupport.lookupPopup(app).frame
+        selectGloss(app)
+        XCTAssertTrue(copyItem(app).exists, "A word is selected")
+        let web = app.webViews["lookup.popup.web"]
+        let gloss = web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "healthy")).firstMatch.frame
+        let next = web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "energetic")).firstMatch.frame
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        // The end handle's knob hangs just under the selection's last letter.
+        origin.withOffset(CGVector(dx: gloss.maxX, dy: gloss.maxY + 4))
+            .press(forDuration: 0.4, thenDragTo: origin.withOffset(CGVector(dx: next.maxX - 2, dy: min(next.midY, web.frame.maxY - 4))))
+        UITestSupport.settle(1.0)
+        UITestSupport.attachScreenshot(app, name: "popup-selection-handle-dragged", to: self)
+        XCTAssertEqual(moveCount(app), 0, "A handle drag never lifts the popup")
+        XCTAssertEqual(UITestSupport.lookupPopup(app).frame.minY, before.minY, accuracy: 1.5, "The popup stayed put")
+        XCTAssertEqual(UITestSupport.lookupPopup(app).frame.minX, before.minX, accuracy: 1.5, "The popup stayed put")
     }
 
     /// AC-4: holding blank space lifts the popup and drops the selection, so no edit menu is left behind.

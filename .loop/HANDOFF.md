@@ -1353,3 +1353,9 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Left: CI only_testing "ClipDeckTests ClipDeckUITests/LookupPopupTextSelectUITests ClipDeckUITests/LookupPopupHintUITests ClipDeckUITests/LookupPopupMoveResizeUITests ClipDeckUITests/LookupPopupEdgesUITests"
 - Files: Lookup/PopupGeometry.swift, Lookup/LookupPopupLayer.swift, PopupGeometryTests, LookupPopupTextSelectUITests
 - Gotchas: never compiled
+
+## 2026-12-07 12:40 · loop-tester · T-060 · round 2
+- Done: reviewed diff to bb88fa5 against CI 47858998032 (582/582) and 47849741989; AC-2, AC-5 pass, security rule held (page JS off, `.defaultClient` only, no handler, CSP same)
+- Left: Blocked, verify-only pass of LookupPopupTextSelectUITests: 3 new tests + 1 tightened (no selection after blank hold, reading hold, top row and ✕/Use-for-a-card holds, handle drag)
+- Files: ios/ClipDeckUITests/LookupPopupTextSelectUITests.swift (test only, uncommitted)
+- Gotchas: Could fix: a small nudge from the hint (portrait default) still arms the close circle; Brent to try on the iPhone
