@@ -51,3 +51,5 @@ CI run 47721509799 (PR #77, 1664f69 rebased on main e2766c1): plan, ipa, shards 
 Direction (orchestrator): the system nav-bar title is the part we can't control (truncation, the scroll shift). Drop it on the Library root: hide the root's navigation bar and draw the title row yourself inside the pinned header (still layout A).
 
 CI round 2 result: run 47727272893 (546366f): plan, ipa, shards 1, 2, 3 passed (LibraryHeaderUITests, LaunchUITests, ExpiryBannerUITests green). Shard 4: DictionaryManagerUITests.testTheButtonIsLeftmostInTheTrailingGroup line 52, Dictionaries.minX 254 == Settings.maxX 254: the header buttons' 44 pt targets touch (spacing 0), the test asked for strictly greater. Test-only fix: >=.
+
+Round 3 polish (orchestrator, from the run 47727272893 screenshots): library-header-scrolled showed tiles ghosting through the title and switch (the iOS 26 soft scroll-edge effect), and library-header-dark-ax showed the four buttons touching. The header now sits on a solid Theme.shell background (plain safeAreaInset, the pinnedTop helper removed) and the buttons are Spacing.xs apart.

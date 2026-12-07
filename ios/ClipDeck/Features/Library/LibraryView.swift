@@ -35,7 +35,8 @@ struct LibraryView: View {
                 case .subtitles: SubtitleBrowserView(folder: "Subtitles")
                 }
             }
-            .pinnedTop { pinnedHeader }
+            // Solid shell behind the header: scrolled tiles never show through the title or the switch.
+            .safeAreaInset(edge: .top, spacing: 0) { pinnedHeader.background(Theme.shell) }
             .background(Theme.shell)
             // The system bar (and its large title, which collapses, stretches and truncates) is hidden here; the title
             // row lives in the pinned header. The title stays set so pushed screens' back button reads "Clip Deck".
@@ -112,7 +113,7 @@ struct LibraryView: View {
     }
 
     private var headerButtons: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: Spacing.xs) {
             Button { showSettings = true } label: { headerGlyph("gearshape.fill") }
                 .accessibilityLabel("Anki settings")
                 .accessibilityIdentifier("library.settings")
@@ -168,19 +169,6 @@ struct LibraryView: View {
                 }
                 .padding(Spacing.l)
             }
-        }
-    }
-}
-
-private extension View {
-    /// Pins `bar` under the navigation bar; content scrolls under it. iOS 26 gets the system scroll-edge fade,
-    /// earlier versions a bar material (shortcut: pre-26 shows a hairline seam, fine while the app runs on iOS 26).
-    @ViewBuilder
-    func pinnedTop<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
-        if #available(iOS 26, *) {
-            safeAreaBar(edge: .top, spacing: 0) { bar() }
-        } else {
-            safeAreaInset(edge: .top, spacing: 0) { bar().background(.bar) }
         }
     }
 }
