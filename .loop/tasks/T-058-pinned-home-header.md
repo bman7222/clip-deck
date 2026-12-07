@@ -3,7 +3,7 @@ id: T-058
 title: The home screen header stays pinned at the top, and the title never runs into the Shows / Subtitles switch
 lane: frontend
 depends_on: []
-status: building
+status: done
 round: 2
 base_sha: a8ce9e6172d1a7a9e3775e519c95012443789403
 issue:
@@ -53,3 +53,40 @@ Direction (orchestrator): the system nav-bar title is the part we can't control 
 CI round 2 result: run 47727272893 (546366f): plan, ipa, shards 1, 2, 3 passed (LibraryHeaderUITests, LaunchUITests, ExpiryBannerUITests green). Shard 4: DictionaryManagerUITests.testTheButtonIsLeftmostInTheTrailingGroup line 52, Dictionaries.minX 254 == Settings.maxX 254: the header buttons' 44 pt targets touch (spacing 0), the test asked for strictly greater. Test-only fix: >=.
 
 Round 3 polish (orchestrator, from the run 47727272893 screenshots): library-header-scrolled showed tiles ghosting through the title and switch (the iOS 26 soft scroll-edge effect), and library-header-dark-ax showed the four buttons touching. The header now sits on a solid Theme.shell background (plain safeAreaInset, the pinnedTop helper removed) and the buttons are Spacing.xs apart.
+
+CI round 3: run 47736607022 (f7fa275): plan, ipa, shards 2, 3, 4 passed (LibraryHeaderUITests, DictionaryManagerUITests green). Shard 1: PlaybackOverlayUITests.testOverlayGivesWayToTheStyleCardLandscape line 231 "The style card opens" (landscape player, code T-058 doesn't touch; it passed in 47727272893 on nearly the same code). Treated as a flake: reran shard 1 only.
+
+## Test report (round 3)
+_by loop-tester · 2026-12-07_
+
+Evidence: CI run 47736607022 on f7fa275 (plan, ipa, shards 1-4 green; shard 1 reran once for the unrelated landscape flake PlaybackOverlayUITests.testOverlayGivesWayToTheStyleCardLandscape). Screenshots viewed: library-header-light, library-header-scrolled, library-header-dark-ax, library-tabs-dark. No local run (Swift can't build on Windows); no revert-the-code check possible.
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-1 title never changes size/position on scroll, overscroll, tab switch | Pass (by the orchestrator's round-2 direction, not `.inlineLarge`) | The system bar is hidden (`.toolbar(.hidden, for: .navigationBar)`, LibraryView.swift) and the title is our own `library.title` in the pinned header; `.navigationTitle("Clip Deck")` kept. LibraryHeaderUITests.testHeaderStaysPutOnBothTabs asserts all frames within 1 pt after swipe up/down/slow pull on both tabs and after tab switches (green, shard 4). Light vs scrolled screenshots: title, buttons and switch at identical positions. |
+| AC-2 switch row and banner pinned, tiles scroll under, no hard cut or seam | Pass, with a deviation | `.safeAreaInset(edge: .top)` with a solid `Theme.shell` background; banner sits inside the header above the switch. Scrolled screenshot: no ghosting, no seam. Deviation: it is a solid cover, not a scroll-edge fade, so tiles cut at the header's bottom edge. The spec allowed "or a material" and the orchestrator chose solid after the round-2 ghosting. See Could fix. |
+| AC-3 identifiers, 44 pt targets, Sync value | Pass | All ids kept in LibraryView.swift headerButtons; each button `minWidth/minHeight 44`, accessibilityValue "\(n) waiting" unchanged; buttons now Spacing.xs apart (DictionaryManagerUITests assertion relaxed to >=, green); four buttons hittable asserted after every step. |
+| AC-4 `-uiTestingShowCount <n>` flag, documented | Pass | ClipDeckApp.swift `placeholderShowCount` (clamped 0...200, requires isUITesting), RootView `seedPlaceholderShows`, CLAUDE.md line. Screenshots show "Show 01..." tiles and a scrolled grid. |
+| AC-5 LibraryHeaderUITests, both tests, 3 screenshots | Pass | Both tests green on shard 4; screenshots attached and viewed. Dark AX: buttons drop to their own row under the title, title unclipped, switch below with a gap, no overlap. |
+| AC-6 docs/DESIGN.md updated | Pass | Wireframe row and Library Screens row describe the pinned header, layout, and scroll-under. |
+
+### Findings
+Could fix
+Where: ios/ClipDeck/Features/Library/LibraryView.swift (pinnedHeader background)
+Problem: tiles end in a hard edge under the header (no fade). Brent's wording was "fade out under it".
+Proof: Read it and looked at library-header-scrolled.png.
+Trigger: scroll with tiles passing the header's bottom edge.
+Fix: optional. Add a short gradient from Theme.shell to clear under the header if Brent wants the fade; not needed for the stated goal.
+
+Could fix
+Where: library-header-dark-ax layout
+Problem: at AX large text the segmented control stacks its two options vertically and fills the width. That is the existing DeckSegmentedControl behaviour, not caused by this task.
+Proof: Looked at library-header-dark-ax.png.
+
+```text
+VERDICT: Pass
+SPEC: AC-1..AC-6 met (AC-1 and AC-2 via the custom pinned header and solid background instead of .inlineLarge and a scroll-edge effect, per orchestrator direction)
+CHECKS_RUN: CI run 47736607022 on f7fa275, all jobs green (shard 1 after one rerun of an unrelated landscape player flake); screenshots viewed
+UNVERIFIED: Brent's iPhone: pull the grid down hard and fling it on both tabs, light and dark; check whether the solid cut under the header looks right to him; the pushed Show screen's back button reads "Clip Deck" and the swipe-back gesture works
+REVIEWED_AT: f7fa275
+```
