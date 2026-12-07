@@ -1319,3 +1319,8 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Gotchas: overlap cause is the large title stretching/collapsing with the scroll view while the switch sits outside it (read, not run); position bug is onDisappear-only save with no context.save() plus a save of 0 when leaving before the async resume seek
 
 - 2026-12-06 orchestrator: plan approved; Brent chose header layout A. Builds of T-058 and T-059 wait for his go; their branches and worktrees are ready (loop/T-058-pinned-home-header, loop/T-059-always-resume-position under .worktrees/).
+
+## 2026-12-07 · loop-tester · T-058 · round 3
+- Done: read diff a8ce9e6..f7fa275, mapped AC-1..AC-6 to CI run 47736607022 (all green) and four screenshots; verdict Pass
+- Left: Brent to try pull-down and fling on iPhone; optional fade under the header (Could fix)
+- Gotchas: title is now our own view with the nav bar hidden, not .inlineLarge; solid shell background, no scroll-edge fade

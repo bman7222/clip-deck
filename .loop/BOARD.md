@@ -3,7 +3,7 @@ Goal: a pinned home header (title never overlaps the Shows / Subtitles switch) a
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
 |----|-------|------|------------|--------|-------|--------|
-| T-058 | The home screen header stays pinned at the top, and the title never runs into the Shows / Subtitles switch | frontend | — | todo | | |
+| T-058 | The home screen header stays pinned at the top, and the title never runs into the Shows / Subtitles switch | frontend | — | done | 3 | PR #77 (f7fa275) |
 | T-059 | An episode always reopens where you left off, even after the app is closed or killed | backend | — | todo | | |
 
 ## History (earlier goals)
