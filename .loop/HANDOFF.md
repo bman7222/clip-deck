@@ -1335,3 +1335,9 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Done: read diff 2a6a0c5..afa44cb, mapped AC-1..AC-6; xcresult shard 1 and 4 confirm all PlaybackResume tests and both ResumePositionUITests ran and passed (run 47785556938). Verdict Pass.
 - Left: Brent to swipe-kill and lock-test on iPhone
 - Gotchas: shard 3 LookupModeTesterUITests launch timeout is an unrelated flake; no revert-the-code check possible without a Mac
+
+## 2026-12-07 08:50 · loop-planner · T-060 · plan
+- Done: planned T-060 (frontend, model sonnet): selectable popup text; holds on non-text still move it; text told apart by one fixed client-world script (content JS stays off); new LookupPopupTextSelectUITests (shard 4) + copy-paste test in LookupInEditorUITests
+- Left: blocked on Brent's Q1 hint wording, Q2 furigana in copies, Q3 menu items (defaults recommended in the task); no GitHub issue (per orchestrator); home-header-and-resume moved to History
+- Files: .loop/BOARD.md, .loop/tasks/T-060-popup-text-select.md
+- Gotchas: three existing body-hold tests press the popup centre (may be text now) and must move to a blank point; if client-world JS can't run with content JS off, stop (Blocked), don't enable page JS

@@ -1,0 +1,58 @@
+---
+id: T-060
+title: Select and copy the dictionary popup's text; holding empty space still moves it
+lane: frontend
+depends_on: []
+status: todo
+round: 0
+base_sha:
+issue:
+spec:
+model: sonnet
+---
+
+## Select and copy the dictionary popup's text; holding empty space still moves it
+
+### What are we building?
+Today nothing in the dictionary popup can be selected: a long press anywhere on the definition lifts the popup to move it. After this task a long press on the popup's text selects it with the normal iOS handles and menu (Copy, Look Up, and so on), so a definition can be copied and pasted. Holding anything that is not text (the margins, the gaps between entries and sections, the empty space beside a short line such as the headword, the empty part of the top row, the "Hold to move" footer) still lifts and moves the popup as today. The same holds in the Make a Card editor's popup.
+
+### Why?
+Brent wants to copy definitions into cards, notes and other apps. Today the move gesture claims every long press, so the text can't be copied at all.
+
+### Done when
+- AC-1 In the player (portrait and landscape) and in Make a Card, a 1 s press on a definition word selects it, shows the selection handles, and opens the edit menu with Copy. The popup does not lift: `lookup.popup.moveCount` stays 0 and the frame is unchanged. Dragging a handle extends the selection without moving the popup.
+- AC-2 Copy works end to end. In Make a Card, select a word in the popup, tap Copy, then paste into a card field (for example `card.field.notes`). The field now contains the copied word (for 元気, the fixture gloss "healthy").
+- AC-3 A hold of 0.3 s or more on non-text space lifts and moves the popup exactly as today: the anticipation cue, the held look, 1:1 follow, and drop-on-close. This covers the empty space right of the headword, the body margins and gaps, the empty part of the top row between the handle and the buttons, and the hint. A hold on ✕ or Use for a card never lifts it. The edges still resize, the handle still moves, and a quick swipe still scrolls with no cue.
+- AC-4 Any selection is cleared when the popup lifts, so no edit menu floats over a moving popup. A hold on empty space never leaves a selection behind.
+- AC-5 The page itself still runs no script. `allowsContentJavaScript` stays false, the CSP and the navigation rule are unchanged, and the existing `LookupWebViewTests` pass. The only script is the app's own fixed text-hit test, run in an isolated content world with no message handler. New unit tests: it answers true on a text point, false on a blank point and false outside the web view, and a `<script>` in the page still never runs.
+- AC-6 The "Hold to move" hint reads as Brent chose (Q1). Copying follows Q2. VoiceOver is unchanged: the same popup label, value and handle actions, and the web text is still read. docs/DESIGN.md "Dictionary popup" (the Offline and Edges and body bullets) and docs/ARCHITECTURE.md (the `LookupWebView` line) describe the new rule.
+
+### How to check
+- Before pushing, scan the changed Swift files for lines with an odd number of `"`.
+- CI: `gh workflow run ios-simulator.yml --ref <branch> -f scope=tests -f only_testing="ClipDeckTests ClipDeckUITests/LookupPopupTextSelectUITests ClipDeckUITests/LookupInEditorUITests ClipDeckUITests/LookupPopupHintUITests ClipDeckUITests/LookupPopupEdgesUITests ClipDeckUITests/LookupPopupMoveResizeUITests ClipDeckUITests/LookupPopupUITests ClipDeckUITests/LookupPopupTopBarUITests ClipDeckUITests/LookupUseForCardUITests"`. When it is green for the pushed headSha, run one `-f scope=all` (the new class lands in shard 4).
+- Evidence: an attached screenshot of the popup with a selection and the edit menu, in portrait and landscape.
+- Brent, on the iPhone: select and copy, paste into another app, hold the margins and gaps to move, and try VoiceOver's double-tap-and-hold on a word.
+
+### Agent notes
+- Depends on: none. Brent: Opus plans, Sonnet builds.
+- Why it can't select today: `LookupPage.css` sets `-webkit-user-select:none;-webkit-touch-callout:none` on `body` (T-041 did this "so the press is free"). `LookupPopupView.holdable` adds `mover.hold`, a `DragGesture(minimumDistance: 0)` from `LookupPopupLayer.holdGesture`, simultaneously over the whole web view, and it lifts at 0.3 s. That is before WebKit's own long press selects anything (about 0.5 s).
+- How to tell text from empty space: with JavaScript off for content, no public native API reports what sits under a point. `WKContentView`'s UITextInput is private and unreliable, so don't use it. Instead, at a body touch-down, run one fixed script with `evaluateJavaScript(_:in: nil, contentWorld: .defaultClient)`. The point is converted into the web view's own coordinates (`convert(_:from: nil)`, since the layer's gestures are `.global`; zoom is 1). Only the two numbers are put into the script, never page text. The script returns true when the point lies within 4 pt of a client rect of a selectable, non-blank text node (`caretRangeFromPoint`, then `Range.getClientRects` on that node). It also returns true within 24 pt of either end of a live, non-collapsed selection, so pressing a selection handle never lifts the popup. A failed call or a point outside the web view counts as not text (today's behaviour). On lift, the same world runs `getSelection().removeAllRanges()`.
+- Security trade-off: page JS stays off, so sanitised dictionary HTML still can't run anything. The isolated world shares only the DOM. There is no `WKScriptMessageHandler`, so the page has no path back to native code. Isolated-world scripts aren't bound by the page CSP. The cost is one constant app-owned script. Turning content JS on (even behind a CSP `script-src`) was rejected. If CI shows a client-world script can't run with content JS off, stop and report Blocked. Don't loosen the page rule.
+- Gesture: a body touch stays "not yet lifted" until both 0.3 s have passed and the probe has answered "not text". An answer of "text" makes the touch phase nil, the same path a scroll takes today, so no cue and no lift. Keep the single-GestureState design (see the `holdGesture` doc comment and its CI history). Feed the answer in through `@State`, keyed by the touch's `began`, like `holdClock`. Add the same hold under the top row's empty space as a background beneath the buttons and beneath the 16 pt top resize zone.
+- CSS: drop both `body` properties. Consider 16 px side padding so no text sits under the 16 pt edge zones (edges win there). Give the selection the accent tint (`tintColor`).
+- Images: `GlossaryHTML` drops `img` and the CSP blocks images, so there are none. Nothing to keep.
+- Tests: add a new class `LookupPopupTextSelectUITests`, using `-uiTestingLookup 元気 -uiTestingDictionary` as `LookupPopupHintUITests` does. Find the gloss with `app.webViews.staticTexts` CONTAINS "healthy" and look for the menu item by label "Copy", as `LookupModeTesterUITests` does. Put AC-2 in `LookupInEditorUITests`, which uses its private helpers. Three existing body holds press the popup's centre, which may now be text. Move them to a blank point (right of the headword) or the hint: `LookupPopupHintUITests.testHoldingTheBodyLiftsThePopup` and `LookupPopupEdgesUITests.testHoldingTheBodyMovesThePopupWithTheIndicator` / `testADragWithoutAHoldDoesNotMoveThePopup`.
+- Design: invoke (don't just read) `gestures`, `apple-design`, `emil-design-eng`, `/impeccable`, and the others in `~/.claude/skills/dev-loop/references/frontend-design.md`. Follow docs/DESIGN.md. Name each skill used in the Implementation notes.
+- Code: `Features/Lookup/LookupPopup.swift` (view, `LookupWebView`), `LookupPopupLayer.swift` (`holdGesture`, `phase(of:)`), `LookupPage.swift` (css). Make a Card uses the same layer (`CardEditorView.swift` `lookupPopupLayer`), so it changes with it.
+- No Claude attribution in commits or PRs.
+
+### Out of scope
+- A Clip Deck lookup of text selected inside the popup, or an extra menu item for it (Q3).
+- Making the native message states ("No entries for …") selectable.
+- New VoiceOver actions. Changes to moving, resizing, placement or the reset button.
+
+### Open questions (answered by Brent 2026-12-07)
+- Q1 The hint wording, now that holding text selects it. A "Hold empty space to move" (recommended). B Keep "Hold to move". C "Hold a blank spot to move".
+- Q2 Furigana when copying. A Copy the word without its reading (元気). The reading can't be selected, so holding it moves the popup (recommended). B Copy the reading too, as WebKit joins it.
+- Q3 Selecting text in the popup: A The system menu only: Copy, Look Up, Translate, Share (recommended). B Also add a "Look up" item that searches Clip Deck's dictionaries, in a later task.
+- Answers: Q1 A, the hint reads "Hold empty space to move". Q2 A, copies leave out the reading (元気). Q3 A, the system menu only (Copy, Look Up, Translate, Share); no Clip Deck look-up item.
