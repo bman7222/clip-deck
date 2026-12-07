@@ -3,7 +3,7 @@ id: T-059
 title: An episode always reopens where you left off, even after the app is closed or killed
 lane: backend
 depends_on: []
-status: building
+status: done
 round: 1
 base_sha: 2a6a0c55b7da6935c3e68e8f124ea8a6d9bb5c91
 issue:
@@ -72,3 +72,34 @@ _by loop-backend · 2026-12-07 03:59_
   - Does the restore seek ever leave `currentMs` at a stale tick value once `hasRestored` is true? The integration test checks 3000 ± 50; if it fails, that is the race.
   - UI test (a) also passed on the old code path (onDisappear already wrote the value in memory); it is a regression guard. The kill/background fix is proven by the file-backed unit test plus Brent's iPhone checks (swipe-kill, lock).
   - Make a Card's `playSegment` pauses also save the position (the clip's end). That is where the user is, so intended.
+
+CI round 1: run 47785556938 (PR #78): plan, ipa, shards 1, 2, 4 passed (PlaybackResumeTests in ClipDeckTests, ResumePositionUITests in shard 4 green). Shard 3: LookupModeTesterUITests.testHoldAfterATapShowsCopyAndLookUp, "Timed out while evaluating UI query" inside UITestSupport.launchSeeded (line 18, waiting for the Library's Sample Show tile at launch), before the player opened. Treated as a runner flake: reran shard 3 only.
+
+## Test report (round 1)
+_by loop-tester · 2026-12-07_
+
+| Criterion | Result | Evidence |
+|-----------|--------|----------|
+| AC-1 `PlaybackResume.startMs` / `needsCheckpoint`, `loadDuration` uses `startMs` | Pass | PlayerModel.swift: `nonisolated enum PlaybackResume`, rule identical to the old one (`saved > 0 && saved < duration - 1000`), `abs(diff) >= 5000`; unit tests green in run 47785556938 shard 1 (xcresult queried) |
+| AC-2 `hasRestored` true on every path, no save before | Pass | `defer { hasRestored = true }` covers no-asset, failed load, no seek, after seek (PlayerModel.swift:164); `savePosition` guards it (PlayerView.swift:~1029); integration test `playerRestoresTheSavedPositionBeforeItCountsAsRestored` Success |
+| AC-3 one `savePosition()` from pause, onDisappear (before tearDown), scenePhase != active, 5 s checkpoint | Pass (read, plus UI tests) | PlayerView.swift diff: all four call sites. Checkpoint sits in child `PositionCheckpoint` instead of `.onChange(of: model?.currentMs)` on the body: a sound deviation (no 20 Hz body redraw). After a save `lastPositionMs == currentMs`, so no repeat saves; before restore the call is a cheap guarded no-op. |
+| AC-4 unit tests (startMs 5 cases, needsCheckpoint both ways, PlayerModel restore 3000 ± 50, file-backed second container) | Pass | xcresult shard 1: all 6 `PlaybackResumeTests` + 2 `PlaybackResumeIntegrationTests` = Success (ran, not skipped) |
+| AC-5 `ResumePositionUITests` (a) pause/back/reopen, (b) home + activate | Pass | xcresult shard 4: `testReopensWherePaused`, `testReopensWherePausedAfterTheAppWasInTheBackground` = Success. Deviation accepted: portrait + nav-bar back, `player.currentTime` label (player.back is landscape-only) |
+| AC-6 ARCHITECTURE.md line | Pass | docs/ARCHITECTURE.md Episode bullet |
+
+### Review notes
+- Swift 6: `PlaybackResume` is `nonisolated` (module default is MainActor), closure and child view are MainActor; no isolation problem, and it compiled in CI.
+- T-057 code (`restartingFromEnd`, overlay metrics) untouched; only additive hunks in PlayerView (isPlaying onChange gets one line first).
+- The `isPlaying` true->false line runs before the controls code, so it cannot affect T-057's logic.
+
+### Findings
+Could fix (not blocking): UI test (a) also passes on the old code, and no revert-the-code check was possible (no Mac). The kill-survival proof is the file-backed store test plus Brent's iPhone check.
+Could fix: shard 3 `LookupModeTesterUITests.testHoldAfterATapShowsCopyAndLookUp` timed out in `UITestSupport.launchSeeded` at launch, before the player. Unrelated to this diff (the test does not touch resume), green on rerun. Treated as a pre-existing flake.
+
+```text
+VERDICT: Pass
+SPEC: AC-1..AC-6 met
+CHECKS_RUN: CI run 47785556938 on afa44cb (plan, ipa, shards 1-4 success, shard 3 after one rerun); xcresult shard 1 and 4 queried: 8 unit tests and 2 UI tests ran and passed
+UNVERIFIED: Brent on iPhone: swipe the app away mid-episode, reopen (resumes within 5 s); lock the phone mid-episode (resumes exactly)
+REVIEWED_AT: afa44cb
+```
