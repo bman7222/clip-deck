@@ -1359,3 +1359,8 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Left: Blocked, verify-only pass of LookupPopupTextSelectUITests: 3 new tests + 1 tightened (no selection after blank hold, reading hold, top row and ✕/Use-for-a-card holds, handle drag)
 - Files: ios/ClipDeckUITests/LookupPopupTextSelectUITests.swift (test only, uncommitted)
 - Gotchas: Could fix: a small nudge from the hint (portrait default) still arms the close circle; Brent to try on the iPhone
+
+## 2026-12-07 23:20 · loop-tester · T-060 · round 2 addendum
+- Done: verify-only run 47881800808: LookupPopupTextSelectUITests 7/7 (xcresult read); verdict Pass
+- Left: Brent on the iPhone: handle drag extends the selection (CI screenshot inconclusive), VoiceOver, hint-nudge close (Could fix)
+- Files: .loop/tasks/T-060-popup-text-select.md (addendum), no code changes

@@ -3,7 +3,7 @@ id: T-060
 title: Select and copy the dictionary popup's text; holding empty space still moves it
 lane: frontend
 depends_on: []
-status: testing
+status: done
 round: 2
 base_sha: 679c84e
 issue:
@@ -125,4 +125,23 @@ SPEC: AC-2, AC-5 met; AC-1, AC-3, AC-4, AC-6 partly (pending the tests above; Vo
 CHECKS_RUN: CI 47858998032 attempt 2 (xcresult 582/582 Success, read locally); CI 47849741989 for InEditor/Popup/TopBar/UseForCard (from the orchestrator's evidence); odd-quote scan of the changed test file (clean). No local Swift build or test (Windows).
 UNVERIFIED: real iPhone: select and copy into another app, holds on margins and gaps, VoiceOver double-tap-and-hold on a word, the cue flicker on text, the hint-nudge close above.
 REVIEWED_AT: bb88fa5 (plus uncommitted test edits in ios/ClipDeckUITests/LookupPopupTextSelectUITests.swift)
+```
+
+### Round 2 addendum
+_by loop-tester · 2026-12-07 23:20_
+
+Verify-only run 47881800808 attempt 2 (attempt 1 had no macOS runner), on c64b6a3, only_testing LookupPopupTextSelectUITests. I read the xcresult myself: 7 of 7 Success, 0 TestIssues.
+- testHoldingBlankSpaceRightOfTheHeadwordLiftsThePopup (tightened): lifts and leaves no Copy menu. AC-4 second half: Pass.
+- testHoldingTheReadingLiftsThePopup: a hold on げんき lifts and selects nothing. Q2 A and the reading part of AC-3: Pass.
+- testHoldingTheTopRowLiftsButItsButtonsNeverDo: the top row's empty space lifts; ✕ and Use for a card, held 0.8 s then dragged off, never lift or move the popup. AC-3: Pass.
+- testDraggingASelectionHandleDoesNotMoveThePopup: moveCount 0 and the frame is unchanged after a press-and-drag from the end handle. "Without moving the popup": Pass. "Extends the selection": the screenshot `popup-selection-handle-dragged` still shows only "healthy" selected, with the menu back. The drag ended about 15 pt from where it started, on the same line once WebKit's handle offset is counted, so this is inconclusive. It is not evidence of a bug, but it doesn't prove the selection extends either. This part is Unverified (Brent on the iPhone).
+
+Final criteria: AC-1 Pass (except handle extension: Unverified), AC-2 Pass, AC-3 Pass, AC-4 Pass, AC-5 Pass, AC-6 Pass (VoiceOver: Unverified). Both Could fix findings above stay open (not blocking).
+
+```text
+VERDICT: Pass
+SPEC: AC-1..AC-6 met; AC-1 handle-drag extension and AC-6 VoiceOver unverified (device)
+CHECKS_RUN: CI 47858998032 attempt 2 (582/582); CI 47881800808 attempt 2 (LookupPopupTextSelectUITests 7/7, 0 issues); CI 47849741989 (InEditor, Popup, TopBar, UseForCard)
+UNVERIFIED: on the iPhone: dragging a selection handle extends the selection; VoiceOver double-tap-and-hold on a word; copy into another app; holds on margins and gaps; the cue flicker on text holds; the hint nudge arming the close circle (Could fix)
+REVIEWED_AT: c64b6a3
 ```
