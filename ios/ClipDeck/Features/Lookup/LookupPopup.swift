@@ -36,7 +36,7 @@ enum LookupPopupState: Equatable {
 
 /// The dictionary popup over the player: a native top row (the move handle, Use for a card when a handler is given,
 /// and ✕) over one scrolling web view that shows every entry. Where it sits and its size are the host's job
-/// (`LookupPopupLayer`); with a `mover` the handle and the four 16 pt edge zones drag it, and a "Hold to move" footer says so.
+/// (`LookupPopupLayer`); with a `mover` the handle and the four 16 pt edge zones drag it, and a "Hold empty space to move" footer says so.
 struct LookupPopupView: View {
     let state: LookupPopupState
     /// The spoken name of the popup.
@@ -48,6 +48,8 @@ struct LookupPopupView: View {
     var move: MovePhase?
     /// The edge being resized, which lights its grip.
     var activeEdge: PopupGeometry.Edge?
+    /// Lets the host ask the web view whether a touch is on text (T-060).
+    var textProbe: LookupTextProbe?
 
     nonisolated enum MovePhase: Equatable {
         /// A body hold still counting down to the lift: the anticipation cue (a slight shrink, the border turning accent).
@@ -60,7 +62,8 @@ struct LookupPopupView: View {
 
     struct Mover {
         let gesture: (PopupGeometry.Drag) -> AnyGesture<DragGesture.Value>
-        /// Press and hold on the body, then drag: moves the popup (T-041). The edge zones sit above it and win.
+        /// Press and hold on blank space, then drag: moves the popup (T-041). A hold on text selects it instead (T-060).
+        /// The edge zones sit above it and win.
         let hold: AnyGesture<Void>
         /// VoiceOver's Make larger / Make smaller: the right and bottom edges by this much.
         let grow: (CGSize) -> Void
@@ -107,6 +110,8 @@ struct LookupPopupView: View {
             .padding([.top, .horizontal], Spacing.xs)
             // Under the buttons, so the top zone takes only the touches the row's buttons leave.
             .background(alignment: .top) { edgeZone(.top) }
+            // Behind the edge zone and the buttons: the row's empty space is body too.
+            .background { holdArea }
             holdable(VStack(spacing: 0) {
                 content
                 if mover != nil { moveHint }
@@ -139,9 +144,13 @@ struct LookupPopupView: View {
         .accessibilityValue(spokenValue)
     }
 
-    /// A long press on the body (not the web view's text, which is not selectable here) lifts and moves the popup.
+    /// A long press on the body lifts and moves the popup unless it is on the web view's text, which it selects (T-060).
     @ViewBuilder private func holdable(_ content: some View) -> some View {
         if let mover { content.simultaneousGesture(mover.hold) } else { content }
+    }
+
+    @ViewBuilder private var holdArea: some View {
+        if let mover { Color.clear.contentShape(Rectangle()).gesture(mover.hold) }
     }
 
     /// The card with three faint layered shadows. On the shape only, so the web view is never drawn offscreen for a shadow.
@@ -156,7 +165,7 @@ struct LookupPopupView: View {
     /// Always shown while the popup can move (Brent, 2026-11-30). It sits under the definition, so it never covers it, and
     /// above the bottom edge's 16 pt resize zone, so holding the hint moves the popup. VoiceOver uses the handle's actions instead.
     private var moveHint: some View {
-        Label("Hold to move", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+        Label("Hold empty space to move", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
             .font(.deckCaption)
             .foregroundStyle(Theme.inkSoft)
             .lineLimit(1)
@@ -166,7 +175,7 @@ struct LookupPopupView: View {
             .padding(.top, Spacing.xs)
             .padding(.bottom, Self.edgeZoneSize)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Hold to move")
+            .accessibilityLabel("Hold empty space to move")
             .accessibilityIdentifier("lookup.popup.moveHint")
             .accessibilityHidden(!Self.exposesProbes)
     }
@@ -269,7 +278,7 @@ struct LookupPopupView: View {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         case .entries(let result):
             // It doesn't scroll while the popup is lifted, so the text stays put under the finger that moves it.
-            LookupWebView(html: LookupPage.html(result, palette: palette), scrolls: move != .lifted)
+            LookupWebView(html: LookupPage.html(result, palette: palette), scrolls: move != .lifted, probe: textProbe)
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Radius.panel, bottomTrailingRadius: Radius.panel))
                 // Fade, don't cut: the text fades out where it meets the hint, which says there is more to scroll.
                 .mask {
@@ -327,11 +336,12 @@ struct LookupPopupView: View {
     }
 }
 
-/// The popup body: one WKWebView with no way out. JavaScript is off, the data store keeps nothing, the page's
+/// The popup body: one WKWebView with no way out. Page JavaScript is off (the app's own text-hit script runs in an isolated world, `LookupTextProbe`), the data store keeps nothing, the page's
 /// Content-Security-Policy allows inline styles only, and every navigation but the first inline load (about:blank) is cancelled.
 struct LookupWebView: UIViewRepresentable {
     let html: String
     var scrolls = true
+    var probe: LookupTextProbe?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -345,7 +355,9 @@ struct LookupWebView: UIViewRepresentable {
         view.backgroundColor = .clear
         view.scrollView.backgroundColor = .clear
         view.scrollView.contentInsetAdjustmentBehavior = .never
+        view.tintColor = UIColor(Theme.accent)
         view.accessibilityIdentifier = "lookup.popup.web"
+        probe?.web = view
         return view
     }
 

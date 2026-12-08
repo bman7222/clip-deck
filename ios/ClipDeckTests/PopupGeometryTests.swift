@@ -174,6 +174,16 @@ struct PopupGeometryTests {
         #expect(!PopupGeometry.isOverDismissTarget(CGPoint(x: area.minX, y: area.minY), in: area))
     }
 
+    @Test func aStillHoldOnTheDismissTargetNeverArmsIt() {
+        let centre = PopupGeometry.dismissTargetCenter(in: area)
+        #expect(!PopupGeometry.armsDismissTarget(from: centre, to: centre, minTravel: 10, in: area), "no travel, no close")
+        let near = CGPoint(x: centre.x + 9, y: centre.y)
+        #expect(!PopupGeometry.armsDismissTarget(from: centre, to: near, minTravel: 10, in: area))
+        let from = CGPoint(x: centre.x, y: centre.y - 100)
+        #expect(PopupGeometry.armsDismissTarget(from: from, to: centre, minTravel: 10, in: area), "a drag onto it arms")
+        #expect(!PopupGeometry.armsDismissTarget(from: centre, to: CGPoint(x: centre.x, y: centre.y - 60), minTravel: 10, in: area), "off the circle")
+    }
+
     // MARK: The remembered frame
 
     @Test func theRememberedFrameSurvivesJSON() {

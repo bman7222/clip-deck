@@ -1335,3 +1335,43 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Done: read diff 2a6a0c5..afa44cb, mapped AC-1..AC-6; xcresult shard 1 and 4 confirm all PlaybackResume tests and both ResumePositionUITests ran and passed (run 47785556938). Verdict Pass.
 - Left: Brent to swipe-kill and lock-test on iPhone
 - Gotchas: shard 3 LookupModeTesterUITests launch timeout is an unrelated flake; no revert-the-code check possible without a Mac
+
+## 2026-12-07 08:50 · loop-planner · T-060 · plan
+- Done: planned T-060 (frontend, model sonnet): selectable popup text; holds on non-text still move it; text told apart by one fixed client-world script (content JS stays off); new LookupPopupTextSelectUITests (shard 4) + copy-paste test in LookupInEditorUITests
+- Left: blocked on Brent's Q1 hint wording, Q2 furigana in copies, Q3 menu items (defaults recommended in the task); no GitHub issue (per orchestrator); home-header-and-resume moved to History
+- Files: .loop/BOARD.md, .loop/tasks/T-060-popup-text-select.md
+- Gotchas: three existing body-hold tests press the popup centre (may be text now) and must move to a blank point; if client-world JS can't run with content JS off, stop (Blocked), don't enable page JS
+
+## 2026-12-07 10:00 · loop-frontend · T-060 · round 1
+- Done: text-hit probe (`LookupTextProbe`, isolated `.defaultClient` script, page JS still off) gates the popup's body hold: text selects, blank lifts; lift clears selection; top-row hold area; CSS user-select dropped; hint "Hold empty space to move"
+- Left: CI only_testing "ClipDeckTests ClipDeckUITests/LookupPopupTextSelectUITests ClipDeckUITests/LookupInEditorUITests ClipDeckUITests/LookupPopupHintUITests ClipDeckUITests/LookupPopupEdgesUITests ClipDeckUITests/LookupPopupMoveResizeUITests ClipDeckUITests/LookupPopupUITests ClipDeckUITests/LookupPopupTopBarUITests ClipDeckUITests/LookupUseForCardUITests"
+- Files: Lookup/LookupTextProbe.swift (new), LookupPopup.swift, LookupPopupLayer.swift, LookupPage.swift, LookupWebViewTests, LookupPopupTextSelectUITests (new), LookupInEditorUITests, LookupPopupHintUITests, docs/DESIGN.md, docs/ARCHITECTURE.md
+- Gotchas: never compiled; Edges tests untouched (no web view there); if client-world JS fails with content JS off, report Blocked
+
+## 2026-12-07 · loop-frontend · T-060 · round 2
+- Done: close circle arms only after 10 pt of finger travel (`PopupGeometry.armsDismissTarget`, used by isArmed and finish); selectGloss scrolls the gloss into view first
+- Left: CI only_testing "ClipDeckTests ClipDeckUITests/LookupPopupTextSelectUITests ClipDeckUITests/LookupPopupHintUITests ClipDeckUITests/LookupPopupMoveResizeUITests ClipDeckUITests/LookupPopupEdgesUITests"
+- Files: Lookup/PopupGeometry.swift, Lookup/LookupPopupLayer.swift, PopupGeometryTests, LookupPopupTextSelectUITests
+- Gotchas: never compiled
+
+## 2026-12-07 12:40 · loop-tester · T-060 · round 2
+- Done: reviewed diff to bb88fa5 against CI 47858998032 (582/582) and 47849741989; AC-2, AC-5 pass, security rule held (page JS off, `.defaultClient` only, no handler, CSP same)
+- Left: Blocked, verify-only pass of LookupPopupTextSelectUITests: 3 new tests + 1 tightened (no selection after blank hold, reading hold, top row and ✕/Use-for-a-card holds, handle drag)
+- Files: ios/ClipDeckUITests/LookupPopupTextSelectUITests.swift (test only, uncommitted)
+- Gotchas: Could fix: a small nudge from the hint (portrait default) still arms the close circle; Brent to try on the iPhone
+
+## 2026-12-07 23:20 · loop-tester · T-060 · round 2 addendum
+- Done: verify-only run 47881800808: LookupPopupTextSelectUITests 7/7 (xcresult read); verdict Pass
+- Left: Brent on the iPhone: handle drag extends the selection (CI screenshot inconclusive), VoiceOver, hint-nudge close (Could fix)
+- Files: .loop/tasks/T-060-popup-text-select.md (addendum), no code changes
+
+## 2026-12-07 · loop-frontend · T-060 · round 3
+- Done: selection cleared on both edges of `isMoving` (lift and drop), so a WebKit long press that selects after the lift is cleared on release
+- Left: CI only_testing "ClipDeckUITests/LookupPopupTextSelectUITests" (repeat testHoldingBlankSpaceRightOfTheHeadwordLiftsThePopup); optional ClipDeckUITests/LookupPopupHintUITests
+- Files: Lookup/LookupPopupLayer.swift
+- Gotchas: never compiled; menu may still flash mid-drag (WebKit long press not blocked, touch-cancel risk)
+
+## 2026-12-07 23:21 · loop-tester · T-060 · round 3
+- Done: reviewed the 1-line drop clear (2e4321f); it is safe for text holds (`isMoving` never changes for them); CI 47963524130 green, shard 4 xcresult 71/71; verdict Pass
+- Left: the shard 3 LookupModeUITests landscape handle failure is the known T-050 flake (subtitle UITextView, never touches the popup); Brent's device checks are unchanged
+- Gotchas: the failure was intermittent, so one green run is weak alone; if needed, run LookupPopupTextSelectUITests with -test-iterations 5

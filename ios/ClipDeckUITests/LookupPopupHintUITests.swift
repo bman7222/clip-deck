@@ -1,7 +1,7 @@
 import XCTest
 
-/// T-047: the popup always shows a "Hold to move" footer (`lookup.popup.moveHint`) under the definition, in both
-/// orientations, and a 0.6 s hold on the body lifts it (`lookup.popup.moveCount`, UI-test launches only, counts the lifts).
+/// T-047: the popup always shows a "Hold empty space to move" footer (`lookup.popup.moveHint`) under the definition, in both
+/// orientations, and a 0.6 s hold on blank space lifts it (`lookup.popup.moveCount`, UI-test launches only, counts the lifts).
 final class LookupPopupHintUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -31,13 +31,13 @@ final class LookupPopupHintUITests: XCTestCase {
         Int(app.descendants(matching: .any)["lookup.popup.moveCount"].label) ?? -1
     }
 
-    /// AC-2: the hint reads "Hold to move", sits inside the popup at its bottom, and is below the definition, never on it.
+    /// AC-2: the hint reads "Hold empty space to move", sits inside the popup at its bottom, and is below the definition, never on it.
     @MainActor
     private func checkHint(_ app: XCUIApplication, name: String) {
         let popup = UITestSupport.lookupPopup(app).frame
         let hint = app.descendants(matching: .any)["lookup.popup.moveHint"]
         XCTAssertTrue(hint.waitForExistence(timeout: 10), "The hint shows")
-        XCTAssertTrue(hint.label.hasPrefix("Hold to move"), "The hint reads \"Hold to move…\": \(hint.label)")
+        XCTAssertEqual(hint.label, "Hold empty space to move", "The hint reads as Brent chose (T-060 Q1)")
         let frame = hint.frame
         XCTAssertTrue(popup.insetBy(dx: -1, dy: -1).contains(frame), "The hint is inside the popup: \(frame) in \(popup)")
         XCTAssertGreaterThan(frame.minY, popup.maxY - 60, "The hint sits at the popup's bottom: \(frame) in \(popup)")
@@ -62,12 +62,11 @@ final class LookupPopupHintUITests: XCTestCase {
         checkHint(app, name: "popup-hint-landscape")
     }
 
-    /// AC-5: a 0.6 s hold on the body lifts the popup (past the 0.3 s hold), and the hint stays after the move.
+    /// AC-5: a 0.6 s hold on blank space (the hint; the middle of the popup is text now, T-060) lifts the popup, and the hint stays.
     @MainActor func testHoldingTheBodyLiftsThePopup() throws {
         let app = openPopup(landscape: false)
         XCTAssertEqual(moveCount(app), 0, "Nothing lifted yet")
-        let popup = UITestSupport.lookupPopup(app)
-        popup.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.6)
+        app.descendants(matching: .any)["lookup.popup.moveHint"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.6)
         UITestSupport.settle(0.4)
         XCTAssertGreaterThanOrEqual(moveCount(app), 1, "The hold lifted the popup")
         XCTAssertFalse(app.descendants(matching: .any)["lookup.popup.moveIndicator"].exists, "The held look goes when the finger lifts")

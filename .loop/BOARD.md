@@ -1,12 +1,18 @@
 # Board: clip-deck
+Goal: select and copy the dictionary popup's text; holding empty space still moves it · Branch: loop/popup-text-select · Updated: 2026-12-07
+
+| ID | Title | Lane | Depends on | Status | Round | Result |
+|----|-------|------|------------|--------|-------|--------|
+| T-060 | Select and copy the dictionary popup's text; holding empty space still moves it | frontend | — | done | 3 | PR #79 |
+
+## History (earlier goals)
+
 Goal: a pinned home header (title never overlaps the Shows / Subtitles switch) and episodes always resume where you left off · Branch: loop/home-header-and-resume · Updated: 2026-12-06
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
 |----|-------|------|------------|--------|-------|--------|
 | T-058 | The home screen header stays pinned at the top, and the title never runs into the Shows / Subtitles switch | frontend | — | done | 3 | PR #77 (f7fa275) |
 | T-059 | An episode always reopens where you left off, even after the app is closed or killed | backend | — | done | 1 | PR #78 (afa44cb) |
-
-## History (earlier goals)
 
 Goal: bigger touch areas for the overlay's play and skip buttons · Branch: loop/bigger-touch-areas · Updated: 2026-12-02
 

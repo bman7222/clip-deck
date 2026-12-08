@@ -112,6 +112,10 @@ cd ios && xcodegen generate   # after adding files or editing project.yml
   ("Clip Deck" title row, the four buttons, the Shows / Subtitles switch) on a solid background, the system bar hidden there;
   T-059 (PR #78) the playback position is saved to the store on pause, leave, background and every 5 s of playback, never
   before the resume seek finishes (`PlaybackResume`, PlayerModel.swift).
+- 2026-12-07: v0.7.4 (T-060, PR #79): the dictionary popup's text can be selected and copied (system menu; copies leave out
+  the furigana); holding anything that isn't text still moves it (hint "Hold empty space to move"). The app's text check
+  (`LookupTextProbe`) runs in an isolated `.defaultClient` world; page JavaScript stays off. The close circle arms only after
+  the finger moves 10 pt.
 - Not yet verified on a real iPhone: SideStore install and the daily refresh, landscape and the panel, MKV import from Files
   (incl. iCloud, multiple audio tracks, HEVC 10-bit, ASS styles), the expiry banner date, VoiceOver, sync with desktop Anki,
   the popup gestures (edge grips, hold-to-move with scrolling, drop-on-close, haptics),

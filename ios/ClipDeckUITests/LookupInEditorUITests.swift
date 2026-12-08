@@ -143,6 +143,48 @@ final class LookupInEditorUITests: XCTestCase {
         XCTAssertTrue((sentence.value as? String)?.contains("x") == true, "The typed letter is in the Sentence")
     }
 
+    /// T-060 AC-2: a hold on a definition word selects it, Copy puts it on the pasteboard, and it pastes into a card field.
+    @MainActor
+    func testCopyingADefinitionWordPastesIntoANotesField() throws {
+        let app = XCUIApplication()
+        launch(app, dictionary: true)
+        openEditor(app)
+        lookUpGenki(app)
+
+        let gloss = app.webViews["lookup.popup.web"].staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "healthy")).firstMatch
+        XCTAssertTrue(gloss.waitForExistence(timeout: 20), "The popup shows the gloss")
+        let copy = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Copy")).firstMatch
+        // A stalled main thread can turn the press into a tap on a loaded runner, so hold again once.
+        for attempt in 0..<2 where !copy.exists {
+            gloss.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 10, dy: gloss.frame.height / 2)).press(forDuration: 1.2)
+            _ = copy.waitForExistence(timeout: attempt == 0 ? 6 : 10)
+        }
+        UITestSupport.attachScreenshot(app, name: "editor-popup-selection-menu", to: self)
+        XCTAssertTrue(copy.exists, "A hold on a definition word shows the edit menu with Copy")
+        XCTAssertEqual(app.descendants(matching: .any)["lookup.popup.moveCount"].label, "0", "The popup did not lift")
+        UITestSupport.tap(copy, patience: 6) { !copy.exists }
+
+        let popup = UITestSupport.lookupPopup(app)
+        UITestSupport.tap(app.buttons["lookup.popup.close"], patience: 8) { !popup.exists }
+        let notes = field(app, "notes")
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let size = app.windows.firstMatch.frame.size
+        for _ in 0..<4 where !notes.isHittable {
+            origin.withOffset(CGVector(dx: size.width / 2, dy: size.height * 0.88)).press(
+                forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: size.width / 2, dy: size.height * 0.45)))
+            UITestSupport.settle(0.4)
+        }
+        XCTAssertTrue(notes.waitForExistence(timeout: 10), "The Notes field shows")
+        notes.tap()
+        notes.press(forDuration: 1.0)
+        let paste = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Paste")).firstMatch
+        XCTAssertTrue(paste.waitForExistence(timeout: 10), "The field offers Paste")
+        paste.tap()
+        XCTAssertTrue(
+            UITestSupport.wait(timeout: 10) { (notes.value as? String)?.contains("healthy") == true },
+            "Notes holds the copied word: \(notes.value ?? "nil")")
+    }
+
     @MainActor
     func testPopupKeepsItsOwnPlaceInTheEditor() throws {
         let app = XCUIApplication()

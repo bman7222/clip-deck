@@ -76,10 +76,10 @@ nonisolated enum LookupPage {
     private static func css(_ palette: Palette) -> String {
         [
             "html{-webkit-text-size-adjust:100%}",
-            "body{margin:0;padding:2px 12px 12px;font:-apple-system-body;line-height:1.35;color:\(palette.ink);background:transparent;overflow-wrap:anywhere;-webkit-user-select:none;-webkit-touch-callout:none}",
+            "body{margin:0;padding:2px 16px 12px;font:-apple-system-body;line-height:1.35;color:\(palette.ink);background:transparent;overflow-wrap:anywhere}",
             ".entry+.entry{margin-top:12px;padding-top:12px;border-top:1px solid \(palette.shell)}",
             ".head{font-size:1.7em;font-weight:700;line-height:1.5}",
-            "rt{font-size:.45em;font-weight:400;color:\(palette.inkSoft)}",
+            "rt{font-size:.45em;font-weight:400;color:\(palette.inkSoft);-webkit-user-select:none}",
             ".reasons{font-size:.8em;color:\(palette.inkSoft)}",
             ".badges{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}",
             ".freq{font-size:.75em;padding:1px 6px;border-radius:6px;background:\(palette.shell);color:\(palette.inkSoft)}",
