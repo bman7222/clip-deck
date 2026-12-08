@@ -3,8 +3,8 @@ id: T-060
 title: Select and copy the dictionary popup's text; holding empty space still moves it
 lane: frontend
 depends_on: []
-status: done
-round: 2
+status: building
+round: 3
 base_sha: 679c84e
 issue:
 spec:
@@ -145,3 +145,8 @@ CHECKS_RUN: CI 47858998032 attempt 2 (582/582); CI 47881800808 attempt 2 (Lookup
 UNVERIFIED: on the iPhone: dragging a selection handle extends the selection; VoiceOver double-tap-and-hold on a word; copy into another app; holds on margins and gaps; the cue flicker on text holds; the hint nudge arming the close circle (Could fix)
 REVIEWED_AT: c64b6a3
 ```
+
+## Fix round 3
+Out of the PR #79 landing run, CI 47955510590 (shards 1–3 and ipa green; shard 4 failed):
+1. **Product, intermittent: a blank-space hold can leave a word selected with its Copy menu.** `testHoldingBlankSpaceRightOfTheHeadwordLiftsThePopup` failed at line 86 ("A hold on blank space leaves no selection behind"). It passed in 47881800808, so it depends on timing. Likely cause: `LookupPopupLayer.swift:112` clears the selection only when the lift starts (0.3 s), but WebKit's own long press (about 0.5 s) still runs inside the web view and selects a word after that clear. Fix: no stray selection or menu survives a move. At least, clear on both edges of `isMoving` (lift and release). Better, if it can be done reliably, also stop WebKit's long press from selecting while the popup is lifted, so no menu flashes during the drag. Don't break text holds: those never lift.
+2. Unrelated (T-057's test, untouched code): `TouchAreaSettingsUITests.testSliderMovesTheReadoutAndResetRestoresTheDefault` line 33, "slider stayed at 96 pt". Treated as a flake and rerun in the next full run. No change needed unless it fails again.
