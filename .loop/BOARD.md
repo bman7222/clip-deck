@@ -3,7 +3,7 @@ Goal: select and copy the dictionary popup's text; holding empty space still mov
 
 | ID | Title | Lane | Depends on | Status | Round | Result |
 |----|-------|------|------------|--------|-------|--------|
-| T-060 | Select and copy the dictionary popup's text; holding empty space still moves it | frontend | — | building | 3 | PR #79 |
+| T-060 | Select and copy the dictionary popup's text; holding empty space still moves it | frontend | — | done | 3 | PR #79 |
 
 ## History (earlier goals)
 

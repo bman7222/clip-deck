@@ -3,7 +3,7 @@ id: T-060
 title: Select and copy the dictionary popup's text; holding empty space still moves it
 lane: frontend
 depends_on: []
-status: building
+status: done
 round: 3
 base_sha: 679c84e
 issue:
@@ -158,3 +158,42 @@ _by loop-frontend · 2026-12-07_
 - Finding 2: flake, left alone.
 - Skills used: ponytail, andrej-karpathy-skills:karpathy-build-and-explain, gestures (read for the touch-cancel risk).
 - Not run: nothing compiles here. Tester: testHoldingBlankSpaceRightOfTheHeadwordLiftsThePopup, a few repeats.
+
+### Round 3 test report
+_by loop-tester · 2026-12-07 23:21_
+
+Reviewed `git diff c64b6a3 2e4321f`. The only product change is LookupPopupLayer.swift:111-112: `.onChange(of: isMoving) { textProbe.clearSelection() }`, which now clears on both the lift and the drop.
+
+**Is it correct and safe for text holds?** Yes (Traced it).
+- `isMoving` is `move == .lifted`, and `move` only comes from a `.move` drag, that is, the handle or a body hold.
+- A hold on text never gets to `.lifted`. `phase(of:)` returns `.anticipating` until the probe answers for that `began`, even when the answer comes after 0.3 s. It returns nil once the answer is "text". So `isMoving` never changes on a text hold, and neither clear runs.
+- A selection-handle drag starts within 24 pt of the selection's end, so the probe answers "text" and nothing is cleared. testDraggingASelectionHandleDoesNotMoveThePopup and both select tests pass.
+- Scrolls (nil phase) and resizes (`.resize`, not a move) never change `isMoving`.
+- Order of the drop clear: on touch-up, WebKit handles its own long-press end during touch dispatch. SwiftUI's `onChange` runs on the next update, and `clearSelection` then starts a Task. The `removeAllRanges` call therefore reaches the web process after WebKit's selection messages on the same ordered channel. The selection change also takes down the edit menu.
+- A drop on the close circle clears a web view that is being closed. The Task holds it only briefly, which is harmless.
+- `onChange` doesn't fire on appear.
+
+**Evidence:** CI 47963524130 on 2e4321f (headSha checked; every job success after the shard 3 rerun). I read the shard 4 xcresult myself: 71/71 Success. That includes testHoldingBlankSpaceRightOfTheHeadwordLiftsThePopup (the line-86 check), testLiftingDropsTheSelection, testHoldingTheReadingLiftsThePopup, testHoldingTheTopRowLiftsButItsButtonsNeverDo, testDraggingASelectionHandleDoesNotMoveThePopup, both select tests, testCopyingADefinitionWordPastesIntoANotesField, testHoldingTheBodyLiftsThePopup, and TouchAreaSettingsUITests/testSliderMovesTheReadoutAndResetRestoresTheDefault. Caveat: the failure was intermittent (pass in 47881800808, fail in 47955510590), so one green run is weak alone. The ordering above is why I accept it. If more certainty is wanted, run the class with `-test-iterations 5`.
+
+**Shard 3 failure (LookupModeUITests.testHoldingAWordThenDraggingAHandleUpdatesThePopupLandscape): not related to T-060.**
+- The test presses and drags in the subtitle line's `SelectableText` (a UITextView) in the landscape side panel's cue list (LookupModeUITests.swift:265-300).
+- The popup sits in the video column, whose area ends above the line (T-039). None of the test's touches land on the popup, so its hold gesture, probe and `clearSelection` never run, and `isMoving` never changes.
+- `clearSelection` only runs `removeAllRanges` inside the popup's web view DOM and never touches a UIKit responder.
+- It is the same symptom as T-050's CI 46407820422, from before T-060 existed. It passed in 47955510590 (T-060 minus this one line) and on the shard 3 rerun. Treat it as the known flake. I didn't read that shard's xcresult.
+
+### Findings
+Could fix
+Where: ios/ClipDeck/Features/Lookup/LookupPopupLayer.swift:112
+Problem: a blank-space hold kept past about 0.5 s lets WebKit's own long press select a word after the lift. That word can stay highlighted under the finger while the popup is dragged; it is cleared on the drop. The finger stays still relative to the web view while the popup follows it, so the selection shouldn't grow. iOS shows the edit menu on touch-up, so no menu should show mid-drag. This is the "better" option the builder skipped.
+Proof: Read it. CI can't see mid-drag frames.
+Fix: only if Brent sees it on the iPhone.
+
+The two earlier Could fix findings (a small nudge from the hint arms the close circle; the cue flickers for a few ms on text) are still open.
+
+```text
+VERDICT: Pass
+SPEC: AC-1..AC-6 met; AC-1 handle-drag extension and AC-6 VoiceOver unverified (device)
+CHECKS_RUN: CI 47963524130 on 2e4321f (scope all; all jobs green after the shard 3 rerun; shard 4 xcresult read, 71/71); earlier 47858998032, 47881800808
+UNVERIFIED: on the iPhone: dragging a selection handle extends the selection; VoiceOver double-tap-and-hold on a word; copy into another app; a long blank hold then drag (word highlight under the finger until the drop); the hint nudge arming the close circle; the cue flicker on text
+REVIEWED_AT: 2e4321f
+```

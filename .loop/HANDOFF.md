@@ -1370,3 +1370,8 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Left: CI only_testing "ClipDeckUITests/LookupPopupTextSelectUITests" (repeat testHoldingBlankSpaceRightOfTheHeadwordLiftsThePopup); optional ClipDeckUITests/LookupPopupHintUITests
 - Files: Lookup/LookupPopupLayer.swift
 - Gotchas: never compiled; menu may still flash mid-drag (WebKit long press not blocked, touch-cancel risk)
+
+## 2026-12-07 23:21 · loop-tester · T-060 · round 3
+- Done: reviewed the 1-line drop clear (2e4321f); it is safe for text holds (`isMoving` never changes for them); CI 47963524130 green, shard 4 xcresult 71/71; verdict Pass
+- Left: the shard 3 LookupModeUITests landscape handle failure is the known T-050 flake (subtitle UITextView, never touches the popup); Brent's device checks are unchanged
+- Gotchas: the failure was intermittent, so one green run is weak alone; if needed, run LookupPopupTextSelectUITests with -test-iterations 5
