@@ -1364,3 +1364,9 @@ Pass on CI run 46789401670 (all green). Round-3 restartHideTimer guard reviewed,
 - Done: verify-only run 47881800808: LookupPopupTextSelectUITests 7/7 (xcresult read); verdict Pass
 - Left: Brent on the iPhone: handle drag extends the selection (CI screenshot inconclusive), VoiceOver, hint-nudge close (Could fix)
 - Files: .loop/tasks/T-060-popup-text-select.md (addendum), no code changes
+
+## 2026-12-07 · loop-frontend · T-060 · round 3
+- Done: selection cleared on both edges of `isMoving` (lift and drop), so a WebKit long press that selects after the lift is cleared on release
+- Left: CI only_testing "ClipDeckUITests/LookupPopupTextSelectUITests" (repeat testHoldingBlankSpaceRightOfTheHeadwordLiftsThePopup); optional ClipDeckUITests/LookupPopupHintUITests
+- Files: Lookup/LookupPopupLayer.swift
+- Gotchas: never compiled; menu may still flash mid-drag (WebKit long press not blocked, touch-cancel risk)

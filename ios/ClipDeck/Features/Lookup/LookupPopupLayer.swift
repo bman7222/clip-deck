@@ -108,8 +108,8 @@ struct LookupPopupLayer: View {
                 let isText = await textProbe.isText(atWindow: start)
                 if !Task.isCancelled { probed = Probed(began: began, isText: isText) }
             }
-            // A lift drops any selection, so no edit menu floats over the moving popup.
-            .onChange(of: isMoving) { if isMoving { textProbe.clearSelection() } }
+            // WebKit's own long press (about 0.5 s) can still select a word after the lift at 0.3 s, so clear on the drop too: no selection or menu outlives a move.
+            .onChange(of: isMoving) { textProbe.clearSelection() }
             // A body hold ends with its gesture state, which always resets: a release, or a cancel, which counts as one.
             .onChange(of: live) { old, new in
                 guard new == nil, let old, old.began != nil, phase(of: old) == .lifted else { return }

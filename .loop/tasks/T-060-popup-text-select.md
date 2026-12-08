@@ -150,3 +150,11 @@ REVIEWED_AT: c64b6a3
 Out of the PR #79 landing run, CI 47955510590 (shards 1–3 and ipa green; shard 4 failed):
 1. **Product, intermittent: a blank-space hold can leave a word selected with its Copy menu.** `testHoldingBlankSpaceRightOfTheHeadwordLiftsThePopup` failed at line 86 ("A hold on blank space leaves no selection behind"). It passed in 47881800808, so it depends on timing. Likely cause: `LookupPopupLayer.swift:112` clears the selection only when the lift starts (0.3 s), but WebKit's own long press (about 0.5 s) still runs inside the web view and selects a word after that clear. Fix: no stray selection or menu survives a move. At least, clear on both edges of `isMoving` (lift and release). Better, if it can be done reliably, also stop WebKit's long press from selecting while the popup is lifted, so no menu flashes during the drag. Don't break text holds: those never lift.
 2. Unrelated (T-057's test, untouched code): `TouchAreaSettingsUITests.testSliderMovesTheReadoutAndResetRestoresTheDefault` line 33, "slider stayed at 96 pt". Treated as a flake and rerun in the next full run. No change needed unless it fails again.
+
+## Implementation notes (round 3) · sonnet
+_by loop-frontend · 2026-12-07_
+- Finding 1: `LookupPopupLayer` now clears the selection on both edges of `isMoving` (lift and drop), not only the lift. WebKit's own long press (about 0.5 s) can select a word after the 0.3 s lift while the finger is still down; the drop clears it, so no selection or Copy menu outlives a move. One line changed (LookupPopupLayer.swift:111-112).
+- Not done: stopping WebKit's long press while lifted (the "better" option). Disabling the web view's interaction or its private recognizers mid-touch can cancel the touch that moves the popup, and nothing here compiles to prove it doesn't. A menu may still flash during a drag, then goes on drop. Brent to judge on the iPhone.
+- Finding 2: flake, left alone.
+- Skills used: ponytail, andrej-karpathy-skills:karpathy-build-and-explain, gestures (read for the touch-cancel risk).
+- Not run: nothing compiles here. Tester: testHoldingBlankSpaceRightOfTheHeadwordLiftsThePopup, a few repeats.
